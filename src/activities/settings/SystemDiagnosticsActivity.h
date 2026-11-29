@@ -14,5 +14,5 @@ class SystemDiagnosticsActivity final : public Activity {
   bool storageReadySeen = false;
   int selectedAction = 0;  // 0=force clean, 1=SD update, 2=other OTA slot
   ButtonNavigator buttonNavigator;
-  static constexpr int ACTION_COUNT = 3;
+  static constexpr int ACTION_COUNT = 4;
 };

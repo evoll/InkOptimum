@@ -733,6 +733,8 @@ enum class StrId : uint16_t {
   STR_SET_AS_TIMEOUT_SLEEP_OVERLAY,
   STR_DIAGNOSTICS,
   STR_DIAG_FIRMWARE,
+  STR_SUPPORT_SAVE,
+  STR_SUPPORT_SAVED,
   STR_DIAG_DEVICE,
   STR_DIAG_FREE_HEAP,
   STR_DIAG_SD_CARD,
@@ -1082,7 +1084,7 @@ inline LangStrings getLanguageStrings(Language lang) {
 }
 
 // FNV-1a hash of the ordered StrId names (SD language pack compatibility check)
-constexpr uint32_t I18N_KEY_HASH = 0xBF0D3832u;
+constexpr uint32_t I18N_KEY_HASH = 0x166668DAu;
 
 // Helper function to get language count
 constexpr uint8_t getLanguageCount() { return static_cast<uint8_t>(Language::_COUNT); }

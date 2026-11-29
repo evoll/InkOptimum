@@ -27,6 +27,9 @@ class DiagnosticManager {
   void logf(const char* category, const char* format, ...);
   bool snapshot(const char* activity = nullptr, const char* book = nullptr);
   bool createReport();
+  // /diagnostics/inkoptimum-support.json: device facts plus the settings file with secrets removed, no book identity.
+  bool createSupportFile();
+  static bool isSecretKey(const char* key);
   // Same text as the report file, built in memory (used by the web interface download).
   String buildReport();
   void clearFiles();
@@ -34,6 +37,7 @@ class DiagnosticManager {
   static constexpr const char* LOG_PATH = "/diagnostics/inkmod.log";
   static constexpr const char* OLD_LOG_PATH = "/diagnostics/inkmod.log.old";
   static constexpr const char* REPORT_PATH = "/diagnostics/inkmod-diagnostic.txt";
+  static constexpr const char* SUPPORT_PATH = "/diagnostics/inkoptimum-support.json";
 
  private:
   uint8_t flags_ = 0;

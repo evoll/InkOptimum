@@ -23,6 +23,7 @@
 #include "activities/util/ConfirmationActivity.h"
 #include "SdFirmwareUpdateActivity.h"
 #include "SettingsList.h"
+#include "diagnostics/DiagnosticManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "network/FirmwareFlasher.h"
@@ -200,6 +201,12 @@ void SystemDiagnosticsActivity::loop() {
       renderer.clearScreen();
       renderer.displayBuffer(HalDisplay::FULL_REFRESH);
       requestUpdate(true);
+    } else if (selectedAction == 3) {
+      const bool ok = DIAGNOSTICS.createSupportFile();
+      GUI.drawPopup(renderer, ok ? tr(STR_SUPPORT_SAVED) : tr(STR_ERROR_GENERAL_FAILURE));
+      renderer.displayBuffer();
+      delay(1200);
+      requestUpdate(true);
     } else if (selectedAction == 1) {
       startActivityForResult(std::make_unique<SdFirmwareUpdateActivity>(renderer, mappedInput),
                              [this](const ActivityResult&) { requestUpdate(true); });
@@ -257,7 +264,7 @@ void SystemDiagnosticsActivity::render(RenderLock&&) {
   }
   y += metrics.verticalSpacing;
   const char* actions[ACTION_COUNT] = {tr(STR_DIAG_FORCE_SCREEN_CLEAR), tr(STR_SD_FIRMWARE_UPDATE),
-                                       tr(STR_BOOT_OTHER_SLOT)};
+                                       tr(STR_BOOT_OTHER_SLOT), tr(STR_SUPPORT_SAVE)};
   for (int i = 0; i < ACTION_COUNT && y + lineH < pageHeight - metrics.buttonHintsHeight; ++i) {
     if (i == selectedAction) renderer.fillRect(left - 4, y - 2, right - left + 8, lineH + 4, true);
     renderer.drawText(UI_10_FONT_ID, left, y, actions[i], i != selectedAction);

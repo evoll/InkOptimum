@@ -1,10 +1,16 @@
 #include "DiagnosticManager.h"
 
+#include <ArduinoJson.h>
+#include <BoardConfig.h>
+#include <HalGPIO.h>
 #include <HalPowerManager.h>
 #include <HalStorage.h>
 #include <MemoryBudget.h>
 #include <esp_system.h>
 #include <stdarg.h>
+
+#include <string>
+#include <vector>
 
 #include "AppVersion.h"
 
@@ -96,6 +102,48 @@ bool DiagnosticManager::createReport() {
   const String report = buildReport();
   Storage.ensureDirectoryExists("/diagnostics");
   return Storage.writeFile(REPORT_PATH, report);
+}
+
+bool DiagnosticManager::isSecretKey(const char* key) {
+  if (!key) return false;
+  const std::string k(key);
+  for (const char* part : {"pass", "Pass", "token", "Token", "secret", "Secret", "hash", "Hash", "salt", "Salt", "Pin",
+                           "credential", "Credential", "apiKey", "ApiKey"}) {
+    if (k.find(part) != std::string::npos) return true;
+  }
+  return k == "pin" || (k.rfind("pin", 0) == 0 && k.size() > 3 && k[3] >= 'A' && k[3] <= 'Z');
+}
+
+bool DiagnosticManager::createSupportFile() {
+  begin();
+  if (!Storage.ready()) return false;
+  const auto mem = MemoryBudget::snapshot();
+  JsonDocument doc;
+  doc["firmware"] = INKMOD_VERSION;
+  doc["variant"] = INKMOD_FIRMWARE_VARIANT;
+  doc["device"] = BoardConfig::isX4Pro() ? "X4 Pro" : BoardConfig::isX4Classic() ? "X4 Classic" : gpio.deviceIsX3() ? "X3" : "X4";
+  doc["uptimeMs"] = millis();
+  doc["resetReason"] = static_cast<int>(esp_reset_reason());
+  doc["batteryPercent"] = powerManager.getBatteryPercentage();
+  doc["freeHeap"] = mem.freeHeap;
+  doc["largestFreeBlock"] = mem.maxAllocHeap;
+  doc["sdTotalBytes"] = static_cast<uint64_t>(Storage.getCardTotalBytes());
+  doc["crashReport"] = Storage.exists("/crash_report.txt");
+  JsonDocument settings;
+  const String raw = Storage.readFile("/.inkmod/inkmod-settings.json");
+  if (raw.length() > 0 && !deserializeJson(settings, raw.c_str())) {
+    JsonObject root = settings.as<JsonObject>();
+    std::vector<std::string> drop;
+    for (JsonPair kv : root) {
+      if (isSecretKey(kv.key().c_str())) drop.emplace_back(kv.key().c_str());
+    }
+    for (const auto& k : drop) root.remove(k.c_str());
+    doc["settings"] = root;
+  }
+  String out;
+  serializeJsonPretty(doc, out);
+  Storage.ensureDirectoryExists("/diagnostics");
+  return Storage.writeFile(SUPPORT_PATH, out);
 }
 
 String DiagnosticManager::buildReport() {
