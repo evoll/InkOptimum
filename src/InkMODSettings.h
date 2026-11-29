@@ -387,7 +387,7 @@ class InkMODSettings {
   uint8_t clockFormat = 0;
   // Clock app power saving: after 15 s without input the device sleeps and wakes once a minute to redraw the face.
   uint8_t clockPowerSaving = 0;
-  // Face shown by the Clock app (0 big digits, 1 digits with date, 2 analog); remembered across restarts.
+  // Face shown by the Clock app (0 big digits, 1 digits with date, 2 analog, 3 word grid); remembered across restarts.
   uint8_t clockFace = 0;
   // When set, a manual clock sync also looks the UTC offset up by IP address (see lib/TimezoneDetect).
   uint8_t clockAutoOffset = 0;

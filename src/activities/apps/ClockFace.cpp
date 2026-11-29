@@ -6,6 +6,7 @@
 #include <cmath>
 
 #include "fontIds.h"
+#include "util/WordClock.h"
 
 namespace ClockFace {
 namespace {
@@ -95,6 +96,57 @@ void drawAnalog(GfxRenderer& r, const int hour24, const int minute, const int cx
 
 }  // namespace
 
+// Face 3: the Russian word clock. Lit words are black cells with white letters, the rest small grey-free filler.
+static void drawWordGrid(GfxRenderer& r, const int hour, const int minute, const char* date, const int areaTop,
+                  const int areaHeight) {
+  const int width = r.getScreenWidth();
+  const auto frame = word_clock::at(hour, minute);
+  const int dateRoom = date ? r.getLineHeight(UI_10_FONT_ID) + 12 : 0;
+  const int dotsRoom = 28;
+  const int cellW = (width - 32) / word_clock::kColumns;
+  const int cellH = std::min(cellW + 10, (areaHeight - dateRoom - dotsRoom) / word_clock::kRows);
+  const int left = (width - cellW * word_clock::kColumns) / 2;
+  const int top = areaTop + std::max(0, (areaHeight - dateRoom - dotsRoom - cellH * word_clock::kRows) / 2);
+  int activeFont = UI_12_FONT_ID;
+  // A wide capital must not cross its cell: fall back to the smaller UI font.
+  for (const char* letter : {"Ш", "Щ", "Ы", "Ю"}) {
+    if (r.getTextWidth(activeFont, letter, EpdFontFamily::BOLD) > cellW - 2) activeFont = UI_10_FONT_ID;
+  }
+  const auto& rows = word_clock::rows();
+  for (int row = 0; row < word_clock::kRows; ++row) {
+    size_t offset = 0;
+    for (int column = 0; column < word_clock::kColumns; ++column) {
+      const size_t start = offset++;
+      while (offset < rows[row].size() && (static_cast<unsigned char>(rows[row][offset]) & 0xC0) == 0x80) ++offset;
+      const std::string letter = rows[row].substr(start, offset - start);
+      bool active = false;
+      for (int i = 0; i < frame.spanCount; ++i) {
+        const auto& span = frame.spans[i];
+        if (span.row == row && column >= span.column && column < span.column + span.length) active = true;
+      }
+      const int x = left + column * cellW;
+      const int y = top + row * cellH;
+      if (active) r.fillRect(x, y, cellW, cellH, true);
+      const int font = active ? activeFont : SMALL_FONT_ID;
+      const auto style = active ? EpdFontFamily::BOLD : EpdFontFamily::REGULAR;
+      r.drawText(font, x + (cellW - r.getTextWidth(font, letter.c_str(), style)) / 2,
+                 y + (cellH - r.getLineHeight(font)) / 2, letter.c_str(), !active, style);
+    }
+  }
+  const int dotsY = top + word_clock::kRows * cellH + 8;
+  for (int dot = 0; dot < 4; ++dot) {
+    const int x = width / 2 - 47 + dot * 28;
+    if (dot < frame.minuteDots) {
+      r.fillRoundedRect(x, dotsY, 10, 10, 5, Color::Black);
+    } else {
+      r.drawRoundedRect(x, dotsY, 10, 10, 1, 5, true);
+    }
+  }
+  if (date) {
+    r.drawText(UI_10_FONT_ID, (width - r.getTextWidth(UI_10_FONT_ID, date)) / 2, dotsY + dotsRoom - 4, date);
+  }
+}
+
 void draw(GfxRenderer& r, const int face, const bool use12h, const int hour, const int minute, const char* date,
           const int areaTop, const int areaHeight) {
   const int width = r.getScreenWidth();
@@ -120,6 +172,9 @@ void draw(GfxRenderer& r, const int face, const bool use12h, const int hour, con
       }
       break;
     }
+    case 3:
+      drawWordGrid(r, hour, minute, date, areaTop, areaHeight);
+      break;
     default:
       drawDigits(r, use12h, hour, minute, 0, areaTop, width, areaHeight);
       break;
