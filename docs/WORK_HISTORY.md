@@ -408,3 +408,9 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 - Character spacing: already exists as "Letter spacing" (0..3 px, `LetterSpacing.h`). CrossInk's -5..+5 range would need negative advances through the layout hash and section cache; left as is.
 - Ruled lines (CrossInk): NOT implemented. In CrossInk this is a layout feature (line height and text offset per block stored in the section cache, descender clearance, a font-ink probe), so a render-only imitation would put rules at wrong heights relative to our compressed line pitch and cannot be checked without looking at a page on a device. Kept on the open list.
 - Not tested on a device.
+
+## 2026-11-30 (46) — review of witchhunt (+367 commits), papyrix GT911; no code change
+
+- papyrix `b78938f` (GT911 bus at 400 kHz before the reset to stop phantom touches on Sticky): our SDK's `InputManager::beginGt911` already does `Wire.begin(sda, scl, 400000)` before the reset dance and powers the touch rail first, so X4 Pro is covered; nothing to port.
+- witchhunt subjects read in full: the useful, architecture-neutral ideas are already ours (left-edge Back swipe, tap-or-swipe touch modes, wide line-spacing range, case-folded dictionary lookup). The rest depends on witchhunt's own engines (grid tables, glyph blitters, BLE owner, PSRAM-only Wi-Fi exits) and is listed in `docs/UPSTREAM_SYNC.md` as not portable; the table/list-marker/inline-id fixes stay a candidate only if our buffered-table path shows the same bugs on a real book.
+- Nothing built: documentation only.
