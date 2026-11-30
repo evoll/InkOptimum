@@ -421,3 +421,9 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 - The face is a Clock-app face rather than a sleep-screen mode: our sleep screens are static pictures, while the Clock app and its standby already redraw every minute. `kFaceCount` 3 -> 4, the `clockFace` setting range 0..3 (old values keep their meaning). The Confirm key cycles faces as before.
 - `test/word_clock/`: grid is rectangular, exact hours with the right plural (час/часа/часов), first half names the next hour in the genitive, second half counts down ("без ..."), minute dots, 23:50 and 12:30 wrap.
 - Layout on the real panel (cell size against the 480 px width, letter fit in the UI fonts) is computed, not seen: needs a look on a device.
+
+## 2026-11-30 (48) — new upstream heads checked (crosspoint +4, witchhunt +33); no code change
+
+- crosspoint #4643 (repair invalid UTF-8 in TXT/Markdown -> XHTML): N/A, our `lib/Txt` pages plain text natively and has no XHTML conversion. #4600 (no cover retries, Cover Grid "Loading"): N/A, our thumbnail path already stops at "No known cover image" and the home screen has no Cover Grid. #4584 (reader overlay painted twice): N/A, we have no toolbar overlay in the reader. #4609 (shared built-in font tables, ~20 files with a generator script): not taken, flash is at 90.3% / 90.7% (classic / x3x4 build) and the change reaches into `EpdFont`, `GfxRenderer` and the font generator; revisit only if flash gets tight. #4633 was already recorded in 44.
+- witchhunt +33: all BLE remote / secondary-heap lending work for the C3 and X3/X4 remote keys. We have no BLE remote and no secondary-RAM lend, so nothing to port.
+- Nothing built: documentation only.
