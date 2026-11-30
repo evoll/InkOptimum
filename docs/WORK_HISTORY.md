@@ -424,6 +424,14 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 
 ## 2026-11-30 (48) — new upstream heads checked (crosspoint +4, witchhunt +33); no code change
 
-- crosspoint #4643 (repair invalid UTF-8 in TXT/Markdown -> XHTML): N/A, our `lib/Txt` pages plain text natively and has no XHTML conversion. #4600 (no cover retries, Cover Grid "Loading"): N/A, our thumbnail path already stops at "No known cover image" and the home screen has no Cover Grid. #4584 (reader overlay painted twice): N/A, we have no toolbar overlay in the reader. #4609 (shared built-in font tables, ~20 files with a generator script): not taken, flash is at 90.3% / 90.7% (classic / x3x4 build) and the change reaches into `EpdFont`, `GfxRenderer` and the font generator; revisit only if flash gets tight. #4633 was already recorded in 44.
-- witchhunt +33: all BLE remote / secondary-heap lending work for the C3 and X3/X4 remote keys. We have no BLE remote and no secondary-RAM lend, so nothing to port.
+- crosspoint #4643 (repair invalid UTF-8 in TXT/Markdown -> XHTML): N/A, our `lib/Txt` pages plain text natively and has no XHTML conversion. #4600 (no cover retries, Cover Grid "Loading"): N/A, our thumbnail path already stops at "No known cover image" and the home screen has no Cover Grid. #4584 (reader overlay painted twice): CORRECTED in 49 — wanted, still open (needs the reader overlay). #4609 (shared built-in font tables): CORRECTED in 49 — taken. #4633 was already recorded in 44.
+- witchhunt +33: all BLE remote / secondary-heap lending work for the C3 and X3/X4 remote keys. CORRECTED in 49: this was wrong — we do carry the BLE page turner (`lib/BlePageTurner`, `docs/BLE.md`, opt-in `*-ble` envs); the witchhunt BLE work is being compared against it.
 - Nothing built: documentation only.
+
+## 2026-11-30 (49) — crosspoint #4609: compact built-in glyphs and shared font tables
+
+- Ported manually (the upstream patch does not apply to our EpdFont/GfxRenderer). Built-in fonts now store 8-byte glyph records and share identical tables via `lib/EpdFont/scripts/share_builtin_tables.py` (run from `platformio.ini`). `EpdFontData::glyphAt(index, decoded)` decodes on demand; `EpdFontFamily::GlyphData` carries a decoded copy and re-points `glyph` on copy; `EpdFont::findGlyph/getGlyph` take a scratch glyph; callers in `GfxRenderer` updated.
+- Flash: classic 90.3% -> 87.7%, x4pro 88.0%, x3x4 88.1% (was 90.7%). Builds: x4classic, x4pro, x3x4 release, 0 errors.
+- Tests: new `test/builtin_glyphs` (6) and `test/test_builtin_font_tables.py`; native suite 1050/1050.
+- Not device-tested: check text rendering in all built-in fonts (sizes, bold/italic, Cyrillic).
+- Still to do from the user's list: #4584 (reader overlay double paint, needs the crosspoint reader toolbar) and the BLE comparison with witchhunt (SDK fix 2dcb3f95 for connection parameters).

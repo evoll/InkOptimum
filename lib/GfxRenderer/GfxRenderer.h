@@ -382,7 +382,8 @@ class GfxRenderer {
   void cleanupGrayscaleWithFrameBuffer() const;
 
   // Font helpers
-  const uint8_t* getGlyphBitmap(const EpdFontData* fontData, const EpdGlyph* glyph) const;
+  // `glyphIndex` is the glyph's table index (EpdFontFamily::GlyphData::index); only compressed built-ins read it.
+  const uint8_t* getGlyphBitmap(const EpdFontData* fontData, const EpdGlyph* glyph, uint32_t glyphIndex = 0) const;
 
   // Low level functions
   uint8_t* getFrameBuffer() const;

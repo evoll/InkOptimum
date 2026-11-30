@@ -60,7 +60,7 @@ void EpdFontFamily::getTextDimensions(const char* string, int* w, int* h, const 
 
     if (!isCombining && !hasRealGlyph && syntheticGlyph::isSolid(cp)) {
       const EpdFontData* data = getData(style);
-      const uint16_t advanceX = syntheticGlyph::solidAdvanceX(data, getGlyph('M', style));
+      const uint16_t advanceX = syntheticGlyph::solidAdvanceX(data, getGlyphData('M', style).glyph);
       const int glyphHeight = syntheticGlyph::solidHeight(data, cp);
       const int glyphWidth = syntheticGlyph::solidWidth(cp, advanceX, glyphHeight);
       const int glyphLeft = syntheticGlyph::solidLeft(cp, advanceX, glyphWidth);
@@ -86,7 +86,7 @@ void EpdFontFamily::getTextDimensions(const char* string, int* w, int* h, const 
 
     if (!isCombining && !hasRealGlyph && syntheticGlyph::isGreekFallback(cp)) {
       const EpdFontData* data = getData(style);
-      const uint16_t advanceX = syntheticGlyph::greekAdvanceX(data, getGlyph('M', style), cp);
+      const uint16_t advanceX = syntheticGlyph::greekAdvanceX(data, getGlyphData('M', style).glyph, cp);
       const int glyphHeight = syntheticGlyph::greekHeight(data, cp);
       const int glyphWidth = syntheticGlyph::greekWidth(cp, advanceX, glyphHeight);
       const int glyphLeft = syntheticGlyph::greekLeft(cp, advanceX, glyphWidth);
@@ -112,7 +112,7 @@ void EpdFontFamily::getTextDimensions(const char* string, int* w, int* h, const 
 
     if (!isCombining && !hasRealGlyph && syntheticGlyph::isReplacementFallback(cp)) {
       const EpdFontData* data = getData(style);
-      const uint16_t advanceX = syntheticGlyph::replacementAdvanceX(data, getGlyph('M', style));
+      const uint16_t advanceX = syntheticGlyph::replacementAdvanceX(data, getGlyphData('M', style).glyph);
       const int glyphHeight = syntheticGlyph::replacementHeight(data);
       const int glyphWidth = syntheticGlyph::replacementWidth(advanceX, glyphHeight);
       const int glyphLeft = syntheticGlyph::replacementLeft(advanceX, glyphWidth);
@@ -136,7 +136,8 @@ void EpdFontFamily::getTextDimensions(const char* string, int* w, int* h, const 
       continue;
     }
 
-    const EpdGlyph* glyph = getGlyph(cp, style);
+    const GlyphData glyphData = getGlyphData(cp, style);
+    const EpdGlyph* glyph = glyphData.glyph;
     if (!glyph) {
       if (!isCombining) {
         lastBaseX += fp4::toPixel(prevAdvanceFP);
@@ -182,18 +183,23 @@ void EpdFontFamily::getTextDimensions(const char* string, int* w, int* h, const 
 const EpdFontData* EpdFontFamily::getData(const Style style) const { return getFont(style)->data; }
 
 EpdFontFamily::GlyphData EpdFontFamily::findGlyphData(const uint32_t cp, const Style style) const {
+  GlyphData result;
   const EpdFont* font = getFont(style);
-  if (const EpdGlyph* glyph = font->findGlyph(cp)) {
-    return {font->data, glyph};
+  if (const EpdGlyph* glyph = font->findGlyph(cp, result.decoded, &result.index)) {
+    result.fontData = font->data;
+    result.glyph = glyph;
+    return result;
   }
 
   if (font != regular) {
-    if (const EpdGlyph* glyph = regular->findGlyph(cp)) {
-      return {regular->data, glyph};
+    if (const EpdGlyph* glyph = regular->findGlyph(cp, result.decoded, &result.index)) {
+      result.fontData = regular->data;
+      result.glyph = glyph;
+      return result;
     }
   }
 
-  return {nullptr, nullptr};
+  return {};
 }
 
 EpdFontFamily::GlyphData EpdFontFamily::getGlyphData(const uint32_t cp, const Style style) const {
@@ -204,11 +210,12 @@ EpdFontFamily::GlyphData EpdFontFamily::getGlyphData(const uint32_t cp, const St
   if (cp != REPLACEMENT_GLYPH) {
     return getGlyphData(REPLACEMENT_GLYPH, style);
   }
-  return {nullptr, nullptr};
+  return {};
 }
 
-const EpdGlyph* EpdFontFamily::getGlyph(const uint32_t cp, const Style style) const {
-  return getGlyphData(cp, style).glyph;
+std::optional<EpdGlyph> EpdFontFamily::getGlyph(const uint32_t cp, const Style style) const {
+  const GlyphData glyphData = getGlyphData(cp, style);
+  return glyphData.glyph ? std::optional<EpdGlyph>(*glyphData.glyph) : std::nullopt;
 }
 
 uint32_t EpdFontFamily::getFallbackCodepoint(const uint32_t cp, const Style style) const {

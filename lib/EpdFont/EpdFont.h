@@ -10,8 +10,10 @@ class EpdFont {
   ~EpdFont() = default;
   void getTextDimensions(const char* string, int* w, int* h) const;
 
-  const EpdGlyph* findGlyph(uint32_t cp) const;
-  const EpdGlyph* getGlyph(uint32_t cp) const;
+  // Compact built-in glyphs expand into `scratch`; SD and TTF fonts return their own cache entry. `index` (optional)
+  // receives the glyph's table index for built-ins (needed to find compressed bitmaps), 0 otherwise.
+  const EpdGlyph* findGlyph(uint32_t cp, EpdGlyph& scratch, uint32_t* index = nullptr) const;
+  const EpdGlyph* getGlyph(uint32_t cp, EpdGlyph& scratch, uint32_t* index = nullptr) const;
 
   /// Returns the kerning adjustment (4.4 fixed-point in pixels) between two codepoints.
   /// Returns 0 if no kerning data exists for the pair.

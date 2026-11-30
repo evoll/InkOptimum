@@ -24,7 +24,8 @@ uint8_t resolveSdCardStyle(const SdCardFont& font, const EpdFontFamily::Style st
 }
 }  // namespace
 
-const uint8_t* GfxRenderer::getGlyphBitmap(const EpdFontData* fontData, const EpdGlyph* glyph) const {
+const uint8_t* GfxRenderer::getGlyphBitmap(const EpdFontData* fontData, const EpdGlyph* glyph,
+                                           const uint32_t glyphIndex) const {
   // Vector (TTF) fonts keep glyph bitmaps in their own cache; checked first so the
   // SdCardFont overflow cast below never sees a TtfEpdFont context. nullptr = empty glyph.
   if (fontData->vectorBitmapHandler != nullptr) {
@@ -36,7 +37,6 @@ const uint8_t* GfxRenderer::getGlyphBitmap(const EpdFontData* fontData, const Ep
       LOG_ERR("GFX", "Compressed font but no FontDecompressor set");
       return nullptr;
     }
-    uint32_t glyphIndex = static_cast<uint32_t>(glyph - fontData->glyph);
     // For page-buffer hits the pointer is stable for the page lifetime.
     // For hot-group hits it is valid only until the next getBitmap() call — callers
     // must consume it (draw the glyph) before requesting another bitmap.
@@ -307,7 +307,7 @@ static void drawPixelClipped(const GfxRenderer& renderer, const int x, const int
 static SyntheticSolidGlyphMetrics getSyntheticSolidGlyphMetrics(const EpdFontFamily& font,
                                                                 const EpdFontFamily::Style style, const uint32_t cp) {
   const EpdFontData* data = font.getData(style);
-  const uint16_t advanceX = syntheticGlyph::solidAdvanceX(data, font.getGlyph('M', style));
+  const uint16_t advanceX = syntheticGlyph::solidAdvanceX(data, font.getGlyphData('M', style).glyph);
   const int height = syntheticGlyph::solidHeight(data, cp);
   const int width = syntheticGlyph::solidWidth(cp, advanceX, height);
   const int ascender = data && data->ascender > 0 ? data->ascender : height;
@@ -319,7 +319,7 @@ static SyntheticSolidGlyphMetrics getSyntheticSolidGlyphMetrics(const EpdFontFam
 static SyntheticSolidGlyphMetrics getSyntheticGreekGlyphMetrics(const EpdFontFamily& font,
                                                                 const EpdFontFamily::Style style, const uint32_t cp) {
   const EpdFontData* data = font.getData(style);
-  const uint16_t advanceX = syntheticGlyph::greekAdvanceX(data, font.getGlyph('M', style), cp);
+  const uint16_t advanceX = syntheticGlyph::greekAdvanceX(data, font.getGlyphData('M', style).glyph, cp);
   const int height = syntheticGlyph::greekHeight(data, cp);
   const int width = syntheticGlyph::greekWidth(cp, advanceX, height);
   const int ascender = data && data->ascender > 0 ? data->ascender : height;
@@ -331,7 +331,7 @@ static SyntheticSolidGlyphMetrics getSyntheticGreekGlyphMetrics(const EpdFontFam
 static SyntheticSolidGlyphMetrics getSyntheticReplacementGlyphMetrics(const EpdFontFamily& font,
                                                                       const EpdFontFamily::Style style) {
   const EpdFontData* data = font.getData(style);
-  const uint16_t advanceX = syntheticGlyph::replacementAdvanceX(data, font.getGlyph('M', style));
+  const uint16_t advanceX = syntheticGlyph::replacementAdvanceX(data, font.getGlyphData('M', style).glyph);
   const int height = syntheticGlyph::replacementHeight(data);
   const int width = syntheticGlyph::replacementWidth(advanceX, height);
   const int ascender = data && data->ascender > 0 ? data->ascender : height;
@@ -505,11 +505,12 @@ static void drawSyntheticGreekGlyphRotated90CW(const GfxRenderer& renderer, cons
 static void renderCharScaled(const GfxRenderer& renderer, GfxRenderer::RenderMode renderMode,
                              const EpdFontFamily& fontFamily, const uint32_t cp, int cursorX, int cursorY,
                              const bool pixelState, const EpdFontFamily::Style style) {
-  const EpdGlyph* glyph = fontFamily.getGlyph(cp, style);
+  const auto glyphData = fontFamily.getGlyphData(cp, style);
+  const EpdGlyph* glyph = glyphData.glyph;
   if (!glyph) return;
 
-  const EpdFontData* fontData = fontFamily.getData(style);
-  const uint8_t* bitmap = renderer.getGlyphBitmap(fontData, glyph);
+  const EpdFontData* fontData = glyphData.fontData;
+  const uint8_t* bitmap = renderer.getGlyphBitmap(fontData, glyph, glyphData.index);
   if (!bitmap) return;
 
   const int srcW = glyph->width;
@@ -609,7 +610,7 @@ static void renderCharImpl(const GfxRenderer& renderer, GfxRenderer::RenderMode 
     }
   }
 
-  const uint8_t* bitmap = renderer.getGlyphBitmap(fontData, glyph);
+  const uint8_t* bitmap = renderer.getGlyphBitmap(fontData, glyph, glyphData.index);
 
   if (bitmap != nullptr) {
     // For Normal:  outer loop advances screenY, inner loop advances screenX
@@ -1044,7 +1045,8 @@ void GfxRenderer::drawText(const int fontId, const int x, const int y, const cha
       continue;
     }
 
-    const EpdGlyph* glyph = glyphFont->getGlyph(cp, style);
+    const auto glyphHolder = glyphFont->getGlyphData(cp, style);
+    const EpdGlyph* glyph = glyphHolder.glyph;
     if (!glyph) {
       prevAdvanceFP = 0;
       lastBaseLeft = 0;
@@ -2334,7 +2336,8 @@ int GfxRenderer::getSpaceWidth(const int fontId, const EpdFontFamily::Style styl
     return 0;
   }
 
-  const EpdGlyph* spaceGlyph = fontIt->second.getGlyph(' ', style);
+  const auto spaceGlyphHolder = fontIt->second.getGlyphData(' ', style);
+  const EpdGlyph* spaceGlyph = spaceGlyphHolder.glyph;
   return spaceGlyph ? fp4::toPixel(spaceGlyph->advanceX) : 0;  // snap 12.4 fixed-point to nearest pixel
 }
 
@@ -2352,7 +2355,8 @@ int GfxRenderer::getSpaceAdvance(const int fontId, const uint32_t leftCp, const 
   const auto fontIt = fontMap.find(fontId);
   if (fontIt == fontMap.end()) return 0;
   const auto& font = fontIt->second;
-  const EpdGlyph* spaceGlyph = font.getGlyph(' ', style);
+  const auto spaceGlyphHolder = font.getGlyphData(' ', style);
+  const EpdGlyph* spaceGlyph = spaceGlyphHolder.glyph;
   const int32_t spaceAdvanceFP = spaceGlyph ? static_cast<int32_t>(spaceGlyph->advanceX) : 0;
   // Combine space advance + flanking kern into one fixed-point sum before snapping.
   // Snapping the combined value avoids the +/-1 px error from snapping each component separately.
@@ -2453,7 +2457,8 @@ int GfxRenderer::getTextAdvanceXRaw(const int fontId, const char* text, EpdFontF
       continue;
     }
 
-    const EpdGlyph* glyph = font.getGlyph(cp, style);
+    const auto glyphHolder = font.getGlyphData(cp, style);
+    const EpdGlyph* glyph = glyphHolder.glyph;
     prevAdvanceFP = glyph ? glyph->advanceX : 0;
     if ((style & (EpdFontFamily::SUP | EpdFontFamily::SUB | EpdFontFamily::SMALL_CAPS)) != 0) {
       prevAdvanceFP = (prevAdvanceFP + 1) / 2;
@@ -2518,7 +2523,8 @@ void GfxRenderer::drawTextRotated90CW(const int fontId, const int x, const int y
   uint32_t prevCp = 0;
   while ((cp = utf8NextCodepoint(reinterpret_cast<const uint8_t**>(&text)))) {
     if (utf8IsCombiningMark(cp)) {
-      const EpdGlyph* combiningGlyph = font.getGlyph(cp, style);
+      const auto combiningHolder = font.getGlyphData(cp, style);
+      const EpdGlyph* combiningGlyph = combiningHolder.glyph;
       if (!combiningGlyph) continue;
       const int raiseBy = combiningMark::raiseAboveBase(combiningGlyph->top, combiningGlyph->height, lastBaseTop);
       const int combiningX = x - raiseBy;
@@ -2581,7 +2587,8 @@ void GfxRenderer::drawTextRotated90CW(const int fontId, const int x, const int y
       continue;
     }
 
-    const EpdGlyph* glyph = font.getGlyph(cp, style);
+    const auto glyphHolder = font.getGlyphData(cp, style);
+    const EpdGlyph* glyph = glyphHolder.glyph;
 
     if (!glyph) {
       // Advance was already flushed into lastBaseY above; clear base metrics so the

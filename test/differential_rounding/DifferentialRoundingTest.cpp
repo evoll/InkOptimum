@@ -225,19 +225,20 @@ void testKernLookup() {
 
 void testGlyphLookup() {
   printf("testGlyphLookup...\n");
+  EpdGlyph scratch;
 
-  ASSERT_TRUE(testFont.getGlyph('T') != nullptr);
-  ASSERT_TRUE(testFont.getGlyph('a') != nullptr);
-  ASSERT_TRUE(testFont.getGlyph('o') != nullptr);
-  ASSERT_TRUE(testFont.getGlyph('x') != nullptr);
-  ASSERT_EQ(testFont.getGlyph('T')->advanceX, 137);
-  ASSERT_EQ(testFont.getGlyph('a')->advanceX, 130);
-  ASSERT_EQ(testFont.getGlyph('o')->advanceX, 145);
-  ASSERT_EQ(testFont.getGlyph('x')->advanceX, 136);
+  ASSERT_TRUE(testFont.getGlyph('T', scratch) != nullptr);
+  ASSERT_TRUE(testFont.getGlyph('a', scratch) != nullptr);
+  ASSERT_TRUE(testFont.getGlyph('o', scratch) != nullptr);
+  ASSERT_TRUE(testFont.getGlyph('x', scratch) != nullptr);
+  ASSERT_EQ(testFont.getGlyph('T', scratch)->advanceX, 137);
+  ASSERT_EQ(testFont.getGlyph('a', scratch)->advanceX, 130);
+  ASSERT_EQ(testFont.getGlyph('o', scratch)->advanceX, 145);
+  ASSERT_EQ(testFont.getGlyph('x', scratch)->advanceX, 136);
 
   // No U+FFFD in font, so unknown codepoints return nullptr
-  ASSERT_TRUE(testFont.getGlyph('Z') == nullptr);
-  ASSERT_TRUE(testFont.getGlyph('b') == nullptr);
+  ASSERT_TRUE(testFont.getGlyph('Z', scratch) == nullptr);
+  ASSERT_TRUE(testFont.getGlyph('b', scratch) == nullptr);
 
   printf("  All glyph lookups correct\n");
   PASS();

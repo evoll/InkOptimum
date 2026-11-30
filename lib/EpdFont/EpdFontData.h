@@ -78,6 +78,16 @@ typedef struct {
   uint32_t dataOffset;  ///< Pointer into EpdFont->bitmap (or within-group offset for compressed fonts)
 } EpdGlyph;
 
+// Firmware-generated built-in faces only (see lib/EpdFont/scripts/share_builtin_tables.py): the same fields as
+// EpdGlyph in 8 bytes (dataLength is derived from the bitmap size). SD fonts and scalable fonts keep EpdGlyph.
+struct EpdBuiltinGlyph {
+  uint8_t width, height;
+  uint16_t advanceX;
+  int8_t left, top;
+  uint16_t dataOffset;
+};
+static_assert(sizeof(EpdBuiltinGlyph) == 8, "compact glyph record must stay 8 bytes");
+
 /// Compressed font group: a DEFLATE-compressed block of glyph bitmaps
 typedef struct {
   uint32_t compressedOffset;  ///< Byte offset into compressed data array
@@ -161,7 +171,26 @@ typedef struct {
   /// leaves the word as it is. nullptr for built-in and SD fonts, which hold no glyph IDs.
   bool (*shapeHandler)(void* ctx, const uint32_t* cps, unsigned count, uint8_t script, const char* lang,
                        std::string* out);
+
+  /// Compact glyph records of a packed built-in face; when set, `glyph` is nullptr and glyphAt() decodes.
+  const EpdBuiltinGlyph* builtinGlyphs = nullptr;
+
+  /// Glyph `index` of a built-in or generic font. Compact records expand into `decoded` (the returned reference);
+  /// otherwise the reference is the table entry itself. SD caches identify resident glyphs by that address.
+  const EpdGlyph& glyphAt(uint32_t index, EpdGlyph& decoded) const {
+    if (!builtinGlyphs) return glyph[index];
+    const auto& g = builtinGlyphs[index];
+    const unsigned pixels = unsigned(g.width) * g.height;
+    const auto length = static_cast<uint16_t>(is2Bit ? (pixels + 3) / 4 : (pixels + 7) / 8);
+    decoded = {g.width, g.height, g.advanceX, g.left, g.top, length, g.dataOffset};
+    return decoded;
+  }
 } EpdFontData;
+
+constexpr EpdFontData withBuiltinGlyphs(EpdFontData font, const EpdBuiltinGlyph* glyphs) {
+  font.builtinGlyphs = glyphs;
+  return font;
+}
 
 namespace syntheticGlyph {
 
