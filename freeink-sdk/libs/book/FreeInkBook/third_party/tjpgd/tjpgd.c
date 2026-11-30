@@ -1023,6 +1023,10 @@ JRESULT jd_prepare (
 				jd->qtid[i] = seg[8 + 3 * i];				/* Get dequantizer table ID for this component */
 				if (jd->qtid[i] > 3) return JDR_FMT3;		/* Err: Invalid ID */
 			}
+			/* A one-component frame's scan is non-interleaved (T.81 A.2.2): its MCU is one block whatever sampling
+			   factor the frame declares. Taken as 2x2, a grayscale 0x22 file read past its data (JDR_FMT1) or, with an
+			   even block count both ways, decoded with its blocks out of place (witchhunt aac918970). */
+			if (jd->ncomp == 1) jd->msx = jd->msy = 1;
 			break;
 
 		case 0xDD:	/* DRI - Define Restart Interval */

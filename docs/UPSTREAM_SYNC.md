@@ -176,3 +176,9 @@ crosspoint #4609 (shared/compact built-in font tables) is ported (see WORK_HISTO
 
 ## 2026-12-01 — #4584 taken
 crosspoint #4584 (reader overlay painted twice) ported together with the reader toolbar overlay (WORK_HISTORY 50). Stage 2 candidates: Text/More panels with option pickers.
+
+## 2026-12-01 (second check) — crosspoint 4c36e7cc (+3), witchhunt ec19d81c8 (+11)
+- crosspoint #4663 (CJK/symbol interval presets in `fontconvert_sdcard.py`): taken by hand (our script differs). #4661 (TTF idle prewarm in reading direction): N/A, we have no idle-prewarm in the reader. #4620 (shorter blank time before the sleep image): not taken, it rewrites `SleepActivity` which differs here; candidate if the sleep screen feels slow.
+- witchhunt: `aac918970` tjpgd one block per MCU for one-component frames: taken (SDK `third_party/tjpgd/tjpgd.c`). The other 10 are C3 BLE radio work (radio off beside Wi-Fi, resume on page) on its own radio owner: not portable, see docs/BLE.md.
+- Pins now: crosspoint `4c36e7cc`, witchhunt `ec19d81c8`; CrossInk `d53849e1`, Paperio `766496c4`, papyrix `b78938f` unchanged.
+

@@ -459,3 +459,9 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 - Differences from crosspoint: no option-picker popup (values step on tap instead), no font-family row (family stays in Settings), no in-sheet More list.
 - Builds: x4classic 88.0%, x4pro 88.3%, x3x4 88.4%, 0 errors. Not device-tested: tap feedback delay (a re-pagination per tap), sheet repaint after re-layout.
 
+## 2026-12-01 (53) — upstream check: tjpgd grayscale MCU fix, CJK/symbol presets
+
+- tjpgd (SDK `third_party/tjpgd/tjpgd.c`): a one-component frame is one block per MCU whatever sampling factor the header declares (witchhunt `aac918970`). Before: a grayscale JPEG marked 0x22 failed with JDR_FMT1 (empty frame in place of the picture) or decoded with blocks out of place. Builds: x4classic, x4pro, x3x4 release, 0 errors; not tested with a real 0x22 grayscale JPEG.
+- `fontconvert_sdcard.py` presets: cjk + kanbun/Ainu/compat/sesame, symbols + letterlike and enclosed alphanumerics (crosspoint #4663).
+- Skipped: crosspoint #4661 (no idle prewarm here), #4620 (SleepActivity rewrite, differs). Details in UPSTREAM_SYNC.
+
