@@ -453,3 +453,9 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 - `test/test_ble_learning.py` and `test/test_builtin_font_tables.py` are registered in ctest (`BleLearning`, `BuiltinFontTables`); both pass.
 - Not ported: witchhunt's radio owner and standing C3 heap lend (tied to its engine); the radio stays off by default.
 
+## 2026-12-01 (52) — toolbar reader menu, stage 2: Text panel
+
+- The Text tool of the toolbar now opens a sheet panel with three live rows: Font size (tap = next size, wraps to the smallest; uses `sdFontSystem.changeReaderFontSize`), Line spacing (+10 %, wraps 200 -> 70), Paragraph alignment (cycles the 5 modes). Each tap saves, re-paginates (`reindexCurrentSection`) and the render task puts the open sheet back over the new page. More still opens the regular full-screen reader menu.
+- Differences from crosspoint: no option-picker popup (values step on tap instead), no font-family row (family stays in Settings), no in-sheet More list.
+- Builds: x4classic 88.0%, x4pro 88.3%, x3x4 88.4%, 0 errors. Not device-tested: tap feedback delay (a re-pagination per tap), sheet repaint after re-layout.
+

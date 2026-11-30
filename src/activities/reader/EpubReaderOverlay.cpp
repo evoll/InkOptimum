@@ -1,11 +1,14 @@
 // Toolbar reader menu for the EPUB reader (crosspoint #4410 chrome + #4584 double-paint fix).
 // Settings -> Reader -> Reader menu style -> Toolbar. A bottom sheet is painted over the page that is already on
 // screen: scrub row (chapter back / progress / chapter forward) and a Contents / Text / More tool row. Contents opens
-// a paged chapter list; Text and More open the regular full-screen reader menu (stage 1: no in-sheet option pickers).
+// a paged chapter list; Text a short list of live text settings (a tap steps the value); More opens the regular
+// full-screen reader menu.
 #include <GfxRenderer.h>
 #include <I18n.h>
 
 #include <algorithm>
+
+#include "SdCardFontSystem.h"
 
 #include "util/ButtonNavigator.h"
 #include "EpubReaderActivity.h"
@@ -17,6 +20,7 @@
 namespace {
 constexpr unsigned long PANEL_HOLD_MS = 600;
 constexpr int PANEL_HOLD_STEP = 10;
+constexpr int TEXT_ROW_COUNT = 3;  // font size, line spacing, alignment
 int clampPct(int v) { return v < 0 ? 0 : (v > 100 ? 100 : v); }
 }  // namespace
 
@@ -24,6 +28,62 @@ void EpubReaderActivity::releaseToolbarUi() {
   RenderLock lock;  // the render task may be painting through it
   delete toolbarUi;
   toolbarUi = nullptr;
+}
+
+std::string EpubReaderActivity::textRowName(const int row) const {
+  switch (row) {
+    case 0: return tr(STR_FONT_SIZE);
+    case 1: return tr(STR_LINE_SPACING);
+    case 2: return tr(STR_PARA_ALIGNMENT);
+    default: return "";
+  }
+}
+
+std::string EpubReaderActivity::textRowValue(const int row) const {
+  static constexpr StrId kAlign[] = {StrId::STR_JUSTIFY, StrId::STR_ALIGN_LEFT, StrId::STR_CENTER, StrId::STR_ALIGN_RIGHT,
+                                     StrId::STR_BOOK_S_STYLE};
+  switch (row) {
+    case 0:
+      if (SETTINGS.sdFontFamilyName[0] != '\0') return SETTINGS.sdFontFamilyName;
+      return std::to_string(InkMODSettings::getReaderFontPointSize(static_cast<InkMODSettings::FONT_SIZE>(SETTINGS.fontSize))) + " pt";
+    case 1: return std::to_string(SETTINGS.lineHeightPercent) + "%";
+    case 2: return I18N.get(kAlign[SETTINGS.paragraphAlignment % (sizeof(kAlign) / sizeof(kAlign[0]))]);
+    default: return "";
+  }
+}
+
+// A tap steps the value (wraps at the end) and re-lays the book out under the open sheet.
+void EpubReaderActivity::applyTextRow(const int row) {
+  bool changed = false;
+  switch (row) {
+    case 0:
+      if (sdFontSystem.changeReaderFontSize(/*larger=*/true)) {
+        changed = true;
+      } else {
+        // Largest size reached: wrap back to the smallest.
+        for (int i = 0; i < 24 && sdFontSystem.changeReaderFontSize(/*larger=*/false); ++i) changed = true;
+      }
+      break;
+    case 1: {
+      int v = SETTINGS.lineHeightPercent + 10;
+      if (v > InkMODSettings::MAX_LINE_HEIGHT_PERCENT) v = InkMODSettings::MIN_LINE_HEIGHT_PERCENT;
+      SETTINGS.lineHeightPercent = static_cast<uint8_t>(v);
+      changed = true;
+      break;
+    }
+    case 2:
+      SETTINGS.paragraphAlignment = static_cast<uint8_t>((SETTINGS.paragraphAlignment + 1) % 5);
+      changed = true;
+      break;
+    default:
+      break;
+  }
+  if (!changed) return;
+  {
+    RenderLock lock;
+    discardOverlayPage();  // the snapshot is laid out with the old settings
+  }
+  reindexCurrentSection();  // saves, re-paginates; renderBook puts the open sheet back on top
 }
 
 void EpubReaderActivity::discardToolbarUiOnExit() {
@@ -65,6 +125,17 @@ void EpubReaderActivity::renderOverlay() {
   model.panel = true;
   model.denseRows = !mappedInput.hasTouch();
   model.selectedIndex = panelCursorShown ? panelIndex : -1;
+  if (current == Overlay::Text) {
+    model.panelTitle = tr(STR_TOOL_TEXT);
+    model.activeTool = 1;
+    model.itemCount = TEXT_ROW_COUNT;
+    model.rowText = [this](int i) { return textRowName(i); };
+    model.rowValue = [this](int i) { return textRowValue(i); };
+    toolbarUi->setModel(model);
+    toolbarUi->render();
+    return;
+  }
+  model.activeTool = 0;
   model.panelTitle = tr(STR_SELECT_CHAPTER);
   model.itemCount = epub->getTocItemsCount();
   model.rowText = [this](int i) {
@@ -103,6 +174,9 @@ void EpubReaderActivity::openOverlay(Overlay target) {
   panelCursorShown = !mappedInput.hasTouch();
   if (target == Overlay::Toolbar) {
     focusedTool = 0;
+  } else if (target == Overlay::Text) {
+    panelIndex = 0;
+    toolbarUi->nav().reset();
   } else if (target == Overlay::Contents) {
     RenderLock lock;
     const int toc = epub ? epub->getTocIndexForSpineIndex(currentSpineIndex) : -1;
@@ -166,7 +240,6 @@ void EpubReaderActivity::handleOverlayInput() {
   if (!toolbarUi || !epub) return;
   const auto routed = toolbarUi->route(mappedInput);
   const Overlay current = overlay.load();
-  const auto toolOverlay = [](int tool) { return tool == 0 ? Overlay::Contents : Overlay::Toolbar; };
   const auto openFullMenu = [this] {
     forceFullReaderMenu = true;
     readerMenuRequested = true;
@@ -180,8 +253,10 @@ void EpubReaderActivity::handleOverlayInput() {
     focusedTool = tool;
     if (tool == 0) {
       openOverlay(Overlay::Contents);
+    } else if (tool == 1) {
+      openOverlay(Overlay::Text);
     } else {
-      openFullMenu();  // Text / More: the regular reader menu (stage 1)
+      openFullMenu();  // More: the regular reader menu
     }
   };
 
@@ -234,11 +309,15 @@ void EpubReaderActivity::handleOverlayInput() {
     return;
   }
 
-  // Contents panel.
-  const int count = epub->getTocItemsCount();
+  // Contents / Text panels.
+  const int count = current == Overlay::Text ? TEXT_ROW_COUNT : epub->getTocItemsCount();
   const int pageRows = std::max(1, toolbarUi->visibleRows());
   const auto activateRow = [this, count] {
     if (panelIndex < 0 || panelIndex >= count) return;
+    if (overlay.load() == Overlay::Text) {
+      applyTextRow(panelIndex);
+      return;
+    }
     const auto item = epub->getTocItem(panelIndex);
     overlay.store(Overlay::None);
     releaseToolbarUi();
@@ -278,7 +357,7 @@ void EpubReaderActivity::handleOverlayInput() {
       dismissPanel();
       return;
     case ReaderToolbarUi::Event::Tool:
-      if (routed.value == 0) return;  // already on Contents
+      if ((routed.value == 0 && current == Overlay::Contents) || (routed.value == 1 && current == Overlay::Text)) return;
       runTool(routed.value);
       return;
     case ReaderToolbarUi::Event::Row:

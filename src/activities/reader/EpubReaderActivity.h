@@ -223,7 +223,7 @@ class EpubReaderActivity final : public Activity {
   bool returnToReaderMenuOnBack = false;
   bool readerMenuRequested = false;
   // Toolbar reader menu (Settings -> Reader menu style = Toolbar): bottom sheet painted over the page.
-  enum class Overlay { None, Toolbar, Contents };
+  enum class Overlay { None, Toolbar, Contents, Text };
   // Written by the loop task, read by the render task, which paints the overlay as soon as it sees it open.
   std::atomic<Overlay> overlay{Overlay::None};
   int focusedTool = 0;  // 0 = Contents, 1 = Text, 2 = More
@@ -246,6 +246,9 @@ class EpubReaderActivity final : public Activity {
   void overlayPageDrawn();
   void discardOverlayPage();
   void handleOverlayInput();
+  std::string textRowName(int row) const;
+  std::string textRowValue(int row) const;
+  void applyTextRow(int row);
   void overlayJumpToSpine(int spine, const std::string& anchor);
   void applyOrientation(uint8_t orientation);
   void executeLongPressMenuAction();
