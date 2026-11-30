@@ -446,3 +446,10 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 - Builds: x4classic 88.0%, x4pro 88.3%, x3x4 88.4%, 0 errors. Not device-tested: sheet layout, refresh over the grayscale page (tiled path), panel->toolbar restore, scrub.
 - Correction to 48: the earlier "N/A" for #4584 is replaced by this port; BLE comparison with witchhunt is still open.
 
+## 2026-12-01 (51) — BLE: comparison with witchhunt, connection parameters, tests in ctest
+
+- Our BLE port was re-checked against `docs/BLE.md`: the "not done" list was stale. EPUB, TXT and XTC readers already accept the remote, the book menu has the Bluetooth entry. `docs/BLE.md` rewritten accordingly.
+- `BleKeyboardHost::onConnParamsUpdateRequest` (freeink-sdk, local patch): accepts the remote's interval/latency, forces the 8 s supervision timeout, clamps latency so the timeout stays valid. Same behaviour as witchhunt's SDK 2dcb3f95 (the commit itself could not be fetched, own implementation). Compiled only in the `*-ble` envs: not built, not device-tested.
+- `test/test_ble_learning.py` and `test/test_builtin_font_tables.py` are registered in ctest (`BleLearning`, `BuiltinFontTables`); both pass.
+- Not ported: witchhunt's radio owner and standing C3 heap lend (tied to its engine); the radio stays off by default.
+

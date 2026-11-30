@@ -572,9 +572,21 @@ class ClientCB : public NimBLEClientCallbacks {
   void onConfirmPasskey(NimBLEConnInfo& connInfo, uint32_t) override {
     NimBLEDevice::injectConfirmPasskey(connInfo, true);
   }
-  // Reject peripheral connection-parameter updates — some keyboards request one
-  // on the first keypress and drop the link if it's negotiated.
-  bool onConnParamsUpdateRequest(NimBLEClient*, const ble_gap_upd_params*) override { return false; }
+  // Peripheral connection-parameter updates (witchhunt SDK 2dcb3f95 behaviour, own implementation): accept the
+  // remote's interval and latency — some remotes and keyboards request them on the first keypress and drop the link
+  // if they are refused — but keep the host's 8 s supervision timeout (a slow chapter render must not sever the
+  // link), and clamp the latency so the timeout stays valid (timeout > (1 + latency) * interval * 2).
+  // NimBLE hands the request over as const; the stack reads the fields again when the reply is built.
+  bool onConnParamsUpdateRequest(NimBLEClient*, const ble_gap_upd_params* params) override {
+    auto* p = const_cast<ble_gap_upd_params*>(params);
+    constexpr uint16_t kSupervision = 800;  // 10 ms units = 8 s, as set in begin()
+    p->supervision_timeout = kSupervision;
+    const uint32_t interval = p->itvl_max ? p->itvl_max : 24;  // 1.25 ms units
+    // (1 + latency) * interval * 1.25 ms * 2 < 8000 ms  ->  latency < 3200 / interval - 1
+    const uint32_t maxLatency = interval >= 3200 ? 0 : (3200 / interval) - 1;
+    if (p->latency > maxLatency) p->latency = static_cast<uint16_t>(maxLatency);
+    return true;
+  }
 };
 
 ScanCB g_scanCb;
@@ -678,8 +690,7 @@ bool BleKeyboardHost::begin(const char* hostName) {
   // auto-reconnect (HCI 0x08 "Connection Timeout" -> BLE_HS err 520). Request a low
   // interval for keypress responsiveness with an 8s supervision timeout (units:
   // interval 1.25ms, timeout 10ms) so a slow page render can't sever the connection.
-  // Peripheral-initiated updates are still rejected (see onConnParamsUpdateRequest), so
-  // these host-chosen params hold for the life of the link.
+  // Peripheral-initiated updates are accepted but keep this 8 s timeout (see onConnParamsUpdateRequest).
   g_client->setConnectionParams(/*minInterval=*/12, /*maxInterval=*/24, /*latency=*/0, /*timeout=*/800);
   g_client->setClientCallbacks(&g_clientCb, false);
 
