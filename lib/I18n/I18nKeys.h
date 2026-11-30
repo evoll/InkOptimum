@@ -1055,6 +1055,9 @@ enum class StrId : uint16_t {
   STR_NIGHT_FROM_HOUR,
   STR_NIGHT_UNTIL_HOUR,
   STR_WEATHER_GRAPH,
+  STR_READER_MENU_STYLE,
+  STR_MENU_STYLE_LIST,
+  STR_MENU_STYLE_TOOLBAR,
   // Sentinel - must be last
   _COUNT
 };
@@ -1084,7 +1087,7 @@ inline LangStrings getLanguageStrings(Language lang) {
 }
 
 // FNV-1a hash of the ordered StrId names (SD language pack compatibility check)
-constexpr uint32_t I18N_KEY_HASH = 0x166668DAu;
+constexpr uint32_t I18N_KEY_HASH = 0x58BD4050u;
 
 // Helper function to get language count
 constexpr uint8_t getLanguageCount() { return static_cast<uint8_t>(Language::_COUNT); }

@@ -173,3 +173,6 @@ Taken: crosspoint #4619 (one open archive in `Epub::load`), Paperio 2.3.4 sectio
 
 ## 2026-11-30 (addendum) — #4609 taken
 crosspoint #4609 (shared/compact built-in font tables) is ported (see WORK_HISTORY 49). #4584 and the witchhunt BLE series remain open items; the earlier "N/A" notes for them were wrong.
+
+## 2026-12-01 — #4584 taken
+crosspoint #4584 (reader overlay painted twice) ported together with the reader toolbar overlay (WORK_HISTORY 50). Stage 2 candidates: Text/More panels with option pickers.

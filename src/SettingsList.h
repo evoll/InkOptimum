@@ -630,6 +630,9 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
                                 InkMODSettings::FILE_BROWSER,
                                 InkMODSettings::DICTIONARY_LOOKUP,
                                 InkMODSettings::CREATE_CLIPPING}));
+    add(SettingInfo::Enum(StrId::STR_READER_MENU_STYLE, &InkMODSettings::readerMenuStyle,
+                          {StrId::STR_MENU_STYLE_LIST, StrId::STR_MENU_STYLE_TOOLBAR}, "readerMenuStyle",
+                          StrId::STR_CAT_READER));
     add(SettingInfo::Enum(StrId::STR_DOUBLE_PWR_BTN, &InkMODSettings::doublePwrBtn,
                           {StrId::STR_IGNORE,
                            StrId::STR_SLEEP,

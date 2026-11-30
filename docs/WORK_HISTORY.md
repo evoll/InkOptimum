@@ -435,3 +435,14 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 - Tests: new `test/builtin_glyphs` (6) and `test/test_builtin_font_tables.py`; native suite 1050/1050.
 - Not device-tested: check text rendering in all built-in fonts (sizes, bold/italic, Cyrillic).
 - Still to do from the user's list: #4584 (reader overlay double paint, needs the crosspoint reader toolbar) and the BLE comparison with witchhunt (SDK fix 2dcb3f95 for connection parameters).
+
+## 2026-12-01 (50) — toolbar reader menu (crosspoint reader toolbar + #4584), stage 1
+
+- New setting Reader > "Reader menu style" (`readerMenuStyle`, List = default / Toolbar). With Toolbar, Confirm / centre tap in the EPUB reader paints a bottom sheet over the page instead of opening the full-screen menu: scrub row (chapter back, progress track, chapter forward; tap or drag the track to jump) and a Contents / Text / More tool row.
+- Files: `ReaderToolbarUi.{h,cpp}` and `components/icons/readerToolbarIcons.*` (copied from crosspoint, FreeInkUI-based; settings include adapted), `EpubReaderOverlay.cpp` (state, input, painting; own implementation on our reader), hooks in `EpubReaderActivity.{h,cpp}` (overlay state, loop dispatch, `overlayPageDrawn()` after a page render, release in `onExit`).
+- #4584 is included in the port: `overlayPaintsAfterRender` counter + `overlay` published only after its state is ready, so an overlay opened while a page renders is painted once, not twice.
+- Contents opens a paged chapter list (buttons, touch, swipe, hold-to-jump 10 rows). Text and More hand over to the regular full-screen reader menu for now (stage 1): the in-sheet option pickers and the More list from crosspoint need an option-popup component and a refactor of `onReaderMenuConfirm` (menu-internal toggles such as rotate/auto page turn) that we do not have.
+- Adaptations: no async refresh/baseline resync on our renderer (plain FAST refresh); closing re-renders the page; `ReaderToolbarUi` is held by pointer and not included in the reader header (FreeInkUI's `local` identifier clashes with PNGdec's zutil.h macro in SleepActivity.cpp).
+- Builds: x4classic 88.0%, x4pro 88.3%, x3x4 88.4%, 0 errors. Not device-tested: sheet layout, refresh over the grayscale page (tiled path), panel->toolbar restore, scrub.
+- Correction to 48: the earlier "N/A" for #4584 is replaced by this port; BLE comparison with witchhunt is still open.
+

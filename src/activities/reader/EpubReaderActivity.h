@@ -10,6 +10,7 @@
 #include <ReaderWork.h>
 
 #include <atomic>
+#include <memory>
 #include <vector>
 #include <optional>
 #include <string>
@@ -22,6 +23,8 @@
 #include "LinkNoteTitle.h"
 #include "ReaderUtils.h"
 #include "activities/Activity.h"
+
+class ReaderToolbarUi;  // defined in ReaderToolbarUi.h; kept out of this header (FreeInkUI vs PNGdec macro clash)
 
 class EpubReaderActivity final : public Activity {
   std::shared_ptr<Epub> epub;
@@ -219,6 +222,31 @@ class EpubReaderActivity final : public Activity {
   // the existing behaviour of the same activities when launched by a shortcut.
   bool returnToReaderMenuOnBack = false;
   bool readerMenuRequested = false;
+  // Toolbar reader menu (Settings -> Reader menu style = Toolbar): bottom sheet painted over the page.
+  enum class Overlay { None, Toolbar, Contents };
+  // Written by the loop task, read by the render task, which paints the overlay as soon as it sees it open.
+  std::atomic<Overlay> overlay{Overlay::None};
+  int focusedTool = 0;  // 0 = Contents, 1 = Text, 2 = More
+  int panelIndex = 0;
+  bool panelCursorShown = false;
+  bool panelHoldJumped = false;
+  bool overlayPageStored = false;  // clean-page snapshot, backs panel -> toolbar restores
+  bool forceFullReaderMenu = false;  // Text / More tools hand over to the regular full-screen menu
+  // Counts the overlay paints the render task makes after a page: tells openOverlay() that the chrome it is opening
+  // was already painted while it waited for the RenderLock (crosspoint #4584).
+  std::atomic<uint32_t> overlayPaintsAfterRender{0};
+  ReaderToolbarUi* toolbarUi = nullptr;  // owned; only while the overlay is open
+  void releaseToolbarUi();
+  void discardToolbarUiOnExit();  // after Activity::onExit() has stopped the render task: no lock needed
+  bool usesToolbarMenu() const;
+  void openOverlay(Overlay target);
+  void closeOverlayToPage();
+  void renderOverlay();
+  void paintOverlayNow();
+  void overlayPageDrawn();
+  void discardOverlayPage();
+  void handleOverlayInput();
+  void overlayJumpToSpine(int spine, const std::string& anchor);
   void applyOrientation(uint8_t orientation);
   void executeLongPressMenuAction();
   void pageTurn(bool isForwardTurn, const char* source = "unknown");

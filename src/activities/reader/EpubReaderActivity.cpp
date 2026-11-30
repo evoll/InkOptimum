@@ -1448,7 +1448,9 @@ void EpubReaderActivity::onExit() {
   // A radio still stopped for this book's build may start again on the next screen.
   if (radioReleasedForBuild.exchange(false)) bleturner::afterPaint();
   pageRendered.store(false, std::memory_order_release);
+  overlay.store(Overlay::None);
   Activity::onExit();
+  discardToolbarUiOnExit();
 
   readerWork.cancel();
   BookFontSystem::detach();
@@ -1690,6 +1692,11 @@ void EpubReaderActivity::loop() {
     }
   }
 
+  if (overlay.load() != Overlay::None) {
+    handleOverlayInput();
+    return;
+  }
+
   // X4 Pro: center-third tap follows the exact same path as a physical Confirm release.
   // Keep this event in a local so it is not lost before the menu-opening block below.
   const bool touchReaderMenuTap = ReaderUtils::isTouchReaderMenuTap(mappedInput);
@@ -1762,7 +1769,13 @@ void EpubReaderActivity::loop() {
   }
 
   // Enter reader menu activity. Center touch uses the same path as Confirm.
+  if (openReaderMenuTriggered && usesToolbarMenu() && !forceFullReaderMenu && section &&
+      pageRendered.load(std::memory_order_acquire)) {
+    openOverlay(Overlay::Toolbar);
+    return;
+  }
   if (openReaderMenuTriggered) {
+    forceFullReaderMenu = false;
     int currentPage = 0;
     int totalPages = 0;
     float bookProgress = 0.0f;
@@ -5175,6 +5188,7 @@ void EpubReaderActivity::render(RenderLock&& lock) {
                    layout.marginLeft);
     pageShownAtMs = millis();
     pageRendered.store(true, std::memory_order_release);
+    overlayPageDrawn();  // an open toolbar overlay goes back on top of the freshly drawn page
     LOG_DBG("ERS", "Rendered page in %dms", millis() - start);
   }
   if (!saveProgress(currentSpineIndex, section->currentPage, section->pageCount)) {

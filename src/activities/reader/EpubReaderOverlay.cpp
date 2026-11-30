@@ -1,0 +1,337 @@
+// Toolbar reader menu for the EPUB reader (crosspoint #4410 chrome + #4584 double-paint fix).
+// Settings -> Reader -> Reader menu style -> Toolbar. A bottom sheet is painted over the page that is already on
+// screen: scrub row (chapter back / progress / chapter forward) and a Contents / Text / More tool row. Contents opens
+// a paged chapter list; Text and More open the regular full-screen reader menu (stage 1: no in-sheet option pickers).
+#include <GfxRenderer.h>
+#include <I18n.h>
+
+#include <algorithm>
+
+#include "util/ButtonNavigator.h"
+#include "EpubReaderActivity.h"
+#include "InkMODSettings.h"
+#include "MappedInputManager.h"
+#include "ReaderToolbarUi.h"
+#include "activities/RenderLock.h"
+
+namespace {
+constexpr unsigned long PANEL_HOLD_MS = 600;
+constexpr int PANEL_HOLD_STEP = 10;
+int clampPct(int v) { return v < 0 ? 0 : (v > 100 ? 100 : v); }
+}  // namespace
+
+void EpubReaderActivity::releaseToolbarUi() {
+  RenderLock lock;  // the render task may be painting through it
+  delete toolbarUi;
+  toolbarUi = nullptr;
+}
+
+void EpubReaderActivity::discardToolbarUiOnExit() {
+  delete toolbarUi;
+  toolbarUi = nullptr;
+}
+
+bool EpubReaderActivity::usesToolbarMenu() const {
+  return SETTINGS.readerMenuStyle == InkMODSettings::READER_MENU_TOOLBAR;
+}
+
+void EpubReaderActivity::discardOverlayPage() {
+  if (!overlayPageStored) return;
+  renderer.restoreBwBuffer();  // restores and frees the copy; the caller redraws the page afterwards anyway
+  overlayPageStored = false;
+}
+
+// Paints the chrome onto the framebuffer. Caller holds the RenderLock (or is the render task).
+void EpubReaderActivity::renderOverlay() {
+  if (!epub || !section || !toolbarUi) return;
+  ReaderToolbarUi::Model model;
+  const Overlay current = overlay.load();
+  model.activeTool = (current == Overlay::Toolbar && !panelCursorShown) ? -1 : focusedTool;
+  std::string chapterTitle, pageInfo;
+  if (current == Overlay::Toolbar) {
+    const int tocIndex = epub->getTocIndexForSpineIndex(currentSpineIndex);
+    chapterTitle = tocIndex >= 0 ? epub->getTocItem(tocIndex).title : std::string(tr(STR_UNNAMED));
+    const int pageCount = section->pageCount;
+    const float percent = getCurrentBookProgressPercent();
+    pageInfo = std::to_string(section->currentPage + 1) + "/" + std::to_string(pageCount) + "   " +
+               std::to_string(clampPct(static_cast<int>(percent + 0.5f))) + "%";
+    model.chapterTitle = chapterTitle.c_str();
+    model.pageInfo = pageInfo.c_str();
+    model.progressPermille = static_cast<int>(percent * 10.0f + 0.5f);
+    toolbarUi->setModel(model);
+    toolbarUi->render();
+    return;
+  }
+  model.panel = true;
+  model.denseRows = !mappedInput.hasTouch();
+  model.selectedIndex = panelCursorShown ? panelIndex : -1;
+  model.panelTitle = tr(STR_SELECT_CHAPTER);
+  model.itemCount = epub->getTocItemsCount();
+  model.rowText = [this](int i) {
+    const auto item = epub->getTocItem(i);
+    const int depth = item.level > 1 ? (item.level - 1) * 2 : 0;
+    return std::string(depth, ' ') + item.title;
+  };
+  toolbarUi->setModel(model);
+  toolbarUi->render();
+}
+
+// Loop task: chrome onto the page that is already in the framebuffer + one FAST refresh.
+void EpubReaderActivity::paintOverlayNow() {
+  RenderLock lock;
+  renderOverlay();
+  renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+}
+
+// Render task, right after a page finished: the overlay was open while the page was rendering.
+void EpubReaderActivity::overlayPageDrawn() {
+  if (overlay.load() == Overlay::None || !toolbarUi) return;
+  // Snapshot of the clean page: stepping back from the panel to the toolbar restores it without a re-render.
+  discardOverlayPage();
+  overlayPageStored = renderer.storeBwBuffer();
+  // openOverlay() compares this counter after it gets the lock: if it moved, the chrome is already painted.
+  ++overlayPaintsAfterRender;
+  renderOverlay();
+  renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+}
+
+void EpubReaderActivity::openOverlay(Overlay target) {
+  const Overlay previous = overlay.load();
+  const uint32_t paintsBefore = overlayPaintsAfterRender.load();
+  if (!toolbarUi) toolbarUi = new ReaderToolbarUi(renderer);
+  if (previous == Overlay::None) toolbarUi->begin();
+  panelCursorShown = !mappedInput.hasTouch();
+  if (target == Overlay::Toolbar) {
+    focusedTool = 0;
+  } else if (target == Overlay::Contents) {
+    RenderLock lock;
+    const int toc = epub ? epub->getTocIndexForSpineIndex(currentSpineIndex) : -1;
+    panelIndex = std::max(0, toc);
+    toolbarUi->nav().reset(panelIndex);
+    toolbarUi->nav().top = panelIndex;
+  }
+  panelHoldJumped = false;
+  // Publish only now that the state is set up: the render task paints the overlay as soon as it sees it open.
+  overlay.store(target);
+
+  if (!section || !pageRendered.load(std::memory_order_acquire)) {
+    requestUpdate();  // no page on screen yet: the render task draws the overlay after it
+    return;
+  }
+  RenderLock lock;  // the render task shares the framebuffer
+  if (previous == Overlay::None && overlayPaintsAfterRender.load() != paintsBefore) {
+    // A page render was in flight: it finished while this waited for the lock, saw the overlay open, snapshotted the
+    // clean page and painted the chrome. Painting again would snapshot the page with the chrome on it and push a
+    // second refresh (crosspoint #4584).
+    return;
+  }
+  if (previous == Overlay::None) {
+    overlayPageStored = renderer.storeBwBuffer();
+  } else if (overlayPageStored) {
+    renderer.restoreBwBuffer();  // wipe the previous chrome back to the clean page
+    overlayPageStored = renderer.storeBwBuffer();
+  }
+  renderOverlay();
+  renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+}
+
+void EpubReaderActivity::closeOverlayToPage() {
+  overlay.store(Overlay::None);
+  releaseToolbarUi();
+  {
+    RenderLock lock;
+    discardOverlayPage();
+  }
+  requestUpdate();  // redraw the clean page (with its grayscale pass)
+}
+
+void EpubReaderActivity::overlayJumpToSpine(const int spine, const std::string& anchor) {
+  {
+    RenderLock lock(*this);
+    clearLogicalPageCarry();
+    currentSpineIndex = spine;
+    pendingAnchor = anchor;
+    nextPageNumber = 0;
+    pendingPageJump = 0;
+    section.reset();
+    logicalStatusCacheSpineIndex = -1;
+    logicalStatusCacheLocalPageCount = -1;
+    invalidateEpubTocPageWindow();
+    discardOverlayPage();  // the stored page belongs to the old chapter
+  }
+  requestUpdate();  // renderBook redraws the page and puts the open overlay back on top (overlayPageDrawn)
+}
+
+void EpubReaderActivity::handleOverlayInput() {
+  if (!toolbarUi || !epub) return;
+  const auto routed = toolbarUi->route(mappedInput);
+  const Overlay current = overlay.load();
+  const auto toolOverlay = [](int tool) { return tool == 0 ? Overlay::Contents : Overlay::Toolbar; };
+  const auto openFullMenu = [this] {
+    forceFullReaderMenu = true;
+    readerMenuRequested = true;
+    closeOverlayToPage();
+  };
+  const auto gotoSpine = [this](int target) {
+    target = std::clamp(target, 0, epub->getSpineItemsCount() - 1);
+    if (target != currentSpineIndex) overlayJumpToSpine(target, std::string());
+  };
+  const auto runTool = [&](int tool) {
+    focusedTool = tool;
+    if (tool == 0) {
+      openOverlay(Overlay::Contents);
+    } else {
+      openFullMenu();  // Text / More: the regular reader menu (stage 1)
+    }
+  };
+
+  if (current == Overlay::Toolbar) {
+    switch (routed.event) {
+      case ReaderToolbarUi::Event::Dismiss:
+        closeOverlayToPage();
+        return;
+      case ReaderToolbarUi::Event::Tool:
+        runTool(routed.value);
+        return;
+      case ReaderToolbarUi::Event::PrevChapter:
+        gotoSpine(currentSpineIndex - 1);
+        return;
+      case ReaderToolbarUi::Event::NextChapter:
+        gotoSpine(currentSpineIndex + 1);
+        return;
+      case ReaderToolbarUi::Event::Scrub:
+        gotoSpine(static_cast<int>((static_cast<float>(routed.permille) / 1000.0f) *
+                                       static_cast<float>(epub->getSpineItemsCount() - 1) +
+                                   0.5f));
+        return;
+      default:
+        break;
+    }
+    if (routed.routed) return;
+    if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
+      closeOverlayToPage();
+      return;
+    }
+    if (mappedInput.wasReleased(MappedInputManager::Button::Left)) {
+      focusedTool = (focusedTool + 2) % 3;
+      panelCursorShown = true;
+      paintOverlayNow();
+      return;
+    }
+    if (mappedInput.wasReleased(MappedInputManager::Button::Right)) {
+      focusedTool = (focusedTool + 1) % 3;
+      panelCursorShown = true;
+      paintOverlayNow();
+      return;
+    }
+    if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
+      runTool(focusedTool);
+      return;
+    }
+    const bool prev = mappedInput.wasReleased(MappedInputManager::Button::Up);
+    const bool next = mappedInput.wasReleased(MappedInputManager::Button::Down);
+    if (prev || next) gotoSpine(currentSpineIndex + (next ? 1 : -1));
+    return;
+  }
+
+  // Contents panel.
+  const int count = epub->getTocItemsCount();
+  const int pageRows = std::max(1, toolbarUi->visibleRows());
+  const auto activateRow = [this, count] {
+    if (panelIndex < 0 || panelIndex >= count) return;
+    const auto item = epub->getTocItem(panelIndex);
+    overlay.store(Overlay::None);
+    releaseToolbarUi();
+    if (item.spineIndex != -1) {
+      overlayJumpToSpine(item.spineIndex, item.anchor);
+    } else {
+      closeOverlayToPage();
+    }
+  };
+  const auto dismissPanel = [this] {
+    overlay.store(Overlay::Toolbar);
+    focusedTool = 0;
+    if (overlayPageStored) {
+      {
+        RenderLock lock;
+        renderer.restoreBwBuffer();
+        overlayPageStored = renderer.storeBwBuffer();
+      }
+      paintOverlayNow();
+      return;
+    }
+    requestUpdate();
+  };
+  const auto pageList = [this, count, pageRows](int direction) {
+    if (count <= 0) return;
+    const bool moved = toolbarUi->nav().scrollBy(direction * pageRows, count);
+    if (panelCursorShown) {
+      panelIndex = std::clamp(panelIndex + direction * pageRows, 0, count - 1);
+      paintOverlayNow();
+      return;
+    }
+    if (moved) paintOverlayNow();
+  };
+
+  switch (routed.event) {
+    case ReaderToolbarUi::Event::Dismiss:
+      dismissPanel();
+      return;
+    case ReaderToolbarUi::Event::Tool:
+      if (routed.value == 0) return;  // already on Contents
+      runTool(routed.value);
+      return;
+    case ReaderToolbarUi::Event::Row:
+      // The right-edge strip pages the sheet (upper half = previous, lower half = next).
+      if (routed.x >= renderer.getScreenWidth() - 44) {
+        pageList(routed.y >= renderer.getScreenHeight() - (renderer.getScreenHeight() * 62) / 200 ? 1 : -1);
+        return;
+      }
+      panelIndex = routed.value;
+      panelCursorShown = false;
+      activateRow();
+      return;
+    default:
+      break;
+  }
+  const auto swipe = mappedInput.wasSwipe();
+  if (swipe == MappedInputManager::SwipeDir::Up || swipe == MappedInputManager::SwipeDir::Down) {
+    pageList(swipe == MappedInputManager::SwipeDir::Up ? 1 : -1);
+    return;
+  }
+  if (routed.routed) return;
+  if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
+    dismissPanel();
+    return;
+  }
+  if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
+    activateRow();
+    return;
+  }
+  if (count > 0) {
+    const bool up = mappedInput.isPressed(MappedInputManager::Button::Up) ||
+                    mappedInput.isPressed(MappedInputManager::Button::Left);
+    const bool down = mappedInput.isPressed(MappedInputManager::Button::Down) ||
+                      mappedInput.isPressed(MappedInputManager::Button::Right);
+    if (!panelHoldJumped && (up || down) && mappedInput.getHeldTime() >= PANEL_HOLD_MS) {
+      panelIndex = std::clamp(panelIndex + (down ? PANEL_HOLD_STEP : -PANEL_HOLD_STEP), 0, count - 1);
+      panelHoldJumped = true;
+      panelCursorShown = true;
+      paintOverlayNow();
+      return;
+    }
+    const bool releasedUp = mappedInput.wasReleased(MappedInputManager::Button::Up) ||
+                            mappedInput.wasReleased(MappedInputManager::Button::Left);
+    const bool releasedDown = mappedInput.wasReleased(MappedInputManager::Button::Down) ||
+                              mappedInput.wasReleased(MappedInputManager::Button::Right);
+    if (releasedUp || releasedDown) {
+      if (!panelHoldJumped) {
+        panelIndex = releasedUp ? ButtonNavigator::previousIndex(panelIndex, count)
+                                : ButtonNavigator::nextIndex(panelIndex, count);
+        panelCursorShown = true;
+        paintOverlayNow();
+      }
+      panelHoldJumped = false;
+    }
+  }
+}
