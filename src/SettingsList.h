@@ -632,6 +632,9 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
                                 InkMODSettings::CREATE_CLIPPING}));
     add(SettingInfo::Toggle(StrId::STR_EARLY_FIRST_PAGE, &InkMODSettings::earlyFirstPage, "earlyFirstPage",
                             StrId::STR_CAT_READER));
+    add(SettingInfo::Enum(StrId::STR_RULED_LINES, &InkMODSettings::ruledLines,
+                          {StrId::STR_NONE_OPT, StrId::STR_LIGHT, StrId::STR_MEDIUM, StrId::STR_DARK}, "ruledLines",
+                          StrId::STR_CAT_READER));
     add(SettingInfo::Enum(StrId::STR_READER_MENU_STYLE, &InkMODSettings::readerMenuStyle,
                           {StrId::STR_MENU_STYLE_LIST, StrId::STR_MENU_STYLE_TOOLBAR}, "readerMenuStyle",
                           StrId::STR_CAT_READER));

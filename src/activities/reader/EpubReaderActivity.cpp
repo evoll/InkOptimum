@@ -76,6 +76,7 @@
 #include "MappedInputManager.h"
 #include "ProgressMapper.h"
 #include "QrDisplayActivity.h"
+#include "ReaderRuling.h"
 #include "ReaderUtils.h"
 #include "RecentBooksStore.h"
 #include "SdCardFontSystem.h"
@@ -5402,6 +5403,12 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
   const auto composePageBuffer = [&]() {
     page->render(renderer, fontId, orientedMarginLeft, pageRenderY, foregroundBlack);
     finalizeBufferComposition();
+    if (SETTINGS.ruledLines && !pageHasImages && foregroundBlack) {
+      ReaderRuling{SETTINGS.ruledLines, orientedMarginLeft,
+                   renderer.getScreenWidth() - orientedMarginLeft - orientedMarginRight, contentBottom,
+                   SETTINGS.getReaderLineCompression()}
+          .drawPage(renderer, *page, fontId, pageRenderY);
+    }
   };
 
   const auto composeGrayscaleBuffer = [&]() {

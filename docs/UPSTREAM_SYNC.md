@@ -169,7 +169,7 @@ Ported/adapted: cf27f9e3 (TLS buffers, Range restart, BMP palette), a6be7fd0, d2
 
 ## 2026-11-30 review pass (pins: crosspoint `20128df0`, witchhunt `a7581c28`, CrossInk `d53849e1`, Paperio `ccbdfdc2`, papyrix `b78938f`)
 
-Taken: crosspoint #4619 (one open archive in `Epub::load`), Paperio 2.3.4 section title in the status bar, CrossInk support-file idea (as a Diagnostics action). N/A or already ours: crosspoint #4603/#4604/#4633/#4580 (library builder, dictionary spacing, BMP converter); papyrix `b78938f`/`72ca2d3` (Sticky only; our SDK's `beginGt911` already starts the bus at 400 kHz before the reset dance and powers the touch rail first); witchhunt line spacing 80/85% (ours is a 70..175% percent slider), dictionary case suggestions (our index is hash-based and case-folded), left-edge Back swipe and touch modes (present). Not portable as is: witchhunt EPUB table fixes (their grid-table engine; ours is the Crosspoint buffered table), BLE radio owner, no-restart Wi-Fi exits (PSRAM boards, different network stack), glyph blitter transposes (their renderer). Open: Paperio games and word-clock sleep, CrossInk ruled lines.
+Taken: crosspoint #4619 (one open archive in `Epub::load`), Paperio 2.3.4 section title in the status bar, CrossInk support-file idea (as a Diagnostics action). N/A or already ours: crosspoint #4603/#4604/#4633/#4580 (library builder, dictionary spacing, BMP converter); papyrix `b78938f`/`72ca2d3` (Sticky only; our SDK's `beginGt911` already starts the bus at 400 kHz before the reset dance and powers the touch rail first); witchhunt line spacing 80/85% (ours is a 70..175% percent slider), dictionary case suggestions (our index is hash-based and case-folded), left-edge Back swipe and touch modes (present). Not portable as is: witchhunt EPUB table fixes (their grid-table engine; ours is the Crosspoint buffered table), BLE radio owner, no-restart Wi-Fi exits (PSRAM boards, different network stack), glyph blitter transposes (their renderer). Open: Paperio games (to be separate plugins). CrossInk ruled lines: ported 2026-12-02 as an overlay (WORK_HISTORY 58).
 
 ## 2026-11-30 (addendum) — #4609 taken
 crosspoint #4609 (shared/compact built-in font tables) is ported (see WORK_HISTORY 49). #4584 and the witchhunt BLE series remain open items; the earlier "N/A" notes for them were wrong.
@@ -185,3 +185,6 @@ crosspoint #4584 (reader overlay painted twice) ported together with the reader 
 ## 2026-12-01 (third check) — crosspoint f7e5e655 (+2), witchhunt 522c9067a (+6)
 Taken: crosspoint #4659 (TOC soft hyphens), #4664 (SD-font per-family fallbacks); witchhunt decoder fixes 7d7a68de4, 9cb38a71a, 3024f99ac, d2991ae5c (see WORK_HISTORY 56). Pins: crosspoint `f7e5e655`, witchhunt `522c9067a`.
 
+
+### Addendum 2026-12-02
+CrossInk ruled lines: draw side ported (`ReaderRuling.h`, setting `ruledLines`), layout grid not. witchhunt #880 cache cipher: N/A (protected Adobe/LCP books only). Games: deferred by decision, later as separate plugins.

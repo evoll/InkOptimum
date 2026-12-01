@@ -302,6 +302,8 @@ class GfxRenderer {
 
   // Drawing
   void drawPixel(int x, int y, bool state = true) const;
+  /// True when the framebuffer pixel (logical x, y) is black (bit clear). False outside the panel and in a grayscale strip.
+  bool isPixelBlack(int x, int y) const;
   void drawLine(int x1, int y1, int x2, int y2, bool state = true) const;
   void drawLine(int x1, int y1, int x2, int y2, int lineWidth, bool state) const;
   void drawArc(int maxRadius, int cx, int cy, int xDir, int yDir, int lineWidth, bool state) const;
