@@ -312,7 +312,7 @@ static bool findNextIdatChunk(PngDecodeContext& ctx) {
 
     // Skip this chunk's data + 4-byte CRC
     // Use seek to skip efficiently
-    if (!ctx.file->seekCur(chunkLen + 4)) return false;
+    if (!ctx.file->seekCur(static_cast<int64_t>(chunkLen) + 4)) return false;  // data + CRC, unwrapped
 
     // If we hit IEND, there are no more chunks
     if (memcmp(chunkType, "IEND", 4) == 0) {
@@ -624,6 +624,11 @@ bool PngToBmpConverter::pngFileToBmpStreamInternal(FsFile& pngFile, Print& bmpOu
 
     uint8_t chunkType[4];
     if (pngFile.read(chunkType, 4) != 4) break;
+    // `rest`: what is left of a chunk after `read` bytes of it, CRC included, in 64 bits (chunkLen + 4 wrapped to a
+    // short seek). A seek past the end of the file fails and leaves the position, and walking on from there read the
+    // chunk's data as chunk headers (witchhunt d2991ae5c): a damaged file, refused.
+    const auto rest = [chunkLen](const uint32_t read) { return static_cast<int64_t>(chunkLen) - read + 4; };
+    bool skipped = true;
 
     if (memcmp(chunkType, "PLTE", 4) == 0) {
       int entries = chunkLen / 3;
@@ -631,17 +636,18 @@ bool PngToBmpConverter::pngFileToBmpStreamInternal(FsFile& pngFile, Print& bmpOu
       ctx.paletteSize = entries;
       size_t palBytes = entries * 3;
       pngFile.read(ctx.palette, palBytes);
-      // Skip any remaining palette data
-      if (chunkLen > palBytes) pngFile.seekCur(chunkLen - palBytes);
-      pngFile.seekCur(4);  // CRC
+      skipped = pngFile.seekCur(rest(static_cast<uint32_t>(palBytes)));  // rest of the palette + CRC
     } else if (memcmp(chunkType, "IDAT", 4) == 0) {
       ctx.chunkBytesRemaining = chunkLen;
       foundIdat = true;
     } else if (memcmp(chunkType, "IEND", 4) == 0) {
       break;
     } else {
-      // Skip unknown chunk
-      pngFile.seekCur(chunkLen + 4);
+      skipped = pngFile.seekCur(rest(0));  // unknown chunk: data + CRC
+    }
+    if (!skipped) {
+      LOG_ERR("PNG", "Chunk of %u bytes runs past the end of the file", static_cast<unsigned>(chunkLen));
+      break;
     }
   }
 

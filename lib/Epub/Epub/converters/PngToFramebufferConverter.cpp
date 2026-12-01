@@ -520,7 +520,7 @@ bool findNextIdatChunk(StreamingPngContext& ctx) {
       return true;
     }
 
-    if (!ctx.file->seekCur(chunkLen + 4)) return false;
+    if (!ctx.file->seekCur(static_cast<int64_t>(chunkLen) + 4)) return false;  // data + CRC, unwrapped
     if (memcmp(chunkType, "IEND", 4) == 0) return false;
   }
 }
@@ -879,25 +879,29 @@ bool decodeToFramebufferStreaming(const std::string& imagePath, GfxRenderer& ren
 
     uint8_t chunkType[4];
     if (pngFile.read(chunkType, 4) != 4) break;
+    // `rest`: what is left of a chunk after `read` bytes of it, CRC included, in 64 bits (chunkLen + 4 wrapped to a
+    // short seek). A seek past the end of the file fails and leaves the position, and walking on from there read the
+    // chunk's data as chunk headers (witchhunt d2991ae5c): a damaged file, refused.
+    const auto rest = [chunkLen](const uint32_t read) { return static_cast<int64_t>(chunkLen) - read + 4; };
+    bool skipped = true;
 
     if (memcmp(chunkType, "PLTE", 4) == 0) {
       const int entries = std::min<int>(256, chunkLen / 3);
       ctx.paletteSize = entries;
       const size_t palBytes = static_cast<size_t>(entries) * 3U;
       if (palBytes && pngFile.read(ctx.palette, palBytes) != static_cast<int>(palBytes)) break;
-      if (chunkLen > palBytes) pngFile.seekCur(chunkLen - palBytes);
-      pngFile.seekCur(4);
+      skipped = pngFile.seekCur(rest(static_cast<uint32_t>(palBytes)));
     } else if (memcmp(chunkType, "tRNS", 4) == 0) {
       if (colorType == PNG_COLOR_PALETTE) {
         const int count = std::min<int>(256, chunkLen);
         if (count && pngFile.read(ctx.paletteAlpha, count) != count) break;
-        if (chunkLen > static_cast<uint32_t>(count)) pngFile.seekCur(chunkLen - count);
+        skipped = pngFile.seekCur(rest(static_cast<uint32_t>(count)));
         ctx.hasPaletteAlpha = true;
       } else if (colorType == PNG_COLOR_GRAYSCALE && chunkLen >= 2) {
         uint8_t buf[2];
         if (pngFile.read(buf, 2) != 2) break;
         readBE16Buf(buf, ctx.transparentGray);
-        if (chunkLen > 2) pngFile.seekCur(chunkLen - 2);
+        skipped = pngFile.seekCur(rest(2));
         ctx.hasGrayTransparent = true;
       } else if (colorType == PNG_COLOR_RGB && chunkLen >= 6) {
         uint8_t buf[6];
@@ -905,19 +909,22 @@ bool decodeToFramebufferStreaming(const std::string& imagePath, GfxRenderer& ren
         readBE16Buf(buf, ctx.transparentRed);
         readBE16Buf(buf + 2, ctx.transparentGreen);
         readBE16Buf(buf + 4, ctx.transparentBlue);
-        if (chunkLen > 6) pngFile.seekCur(chunkLen - 6);
+        skipped = pngFile.seekCur(rest(6));
         ctx.hasRgbTransparent = true;
       } else {
-        pngFile.seekCur(chunkLen);
+        skipped = pngFile.seekCur(rest(0));
       }
-      pngFile.seekCur(4);
     } else if (memcmp(chunkType, "IDAT", 4) == 0) {
       ctx.chunkBytesRemaining = chunkLen;
       foundIdat = true;
     } else if (memcmp(chunkType, "IEND", 4) == 0) {
       break;
     } else {
-      pngFile.seekCur(chunkLen + 4);
+      skipped = pngFile.seekCur(rest(0));
+    }
+    if (!skipped) {
+      LOG_ERR("PNG", "Chunk of %u bytes runs past the end of the file", static_cast<unsigned>(chunkLen));
+      break;
     }
   }
 

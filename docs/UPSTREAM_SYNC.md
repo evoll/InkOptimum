@@ -182,3 +182,6 @@ crosspoint #4584 (reader overlay painted twice) ported together with the reader 
 - witchhunt: `aac918970` tjpgd one block per MCU for one-component frames: taken (SDK `third_party/tjpgd/tjpgd.c`). The other 10 are C3 BLE radio work (radio off beside Wi-Fi, resume on page) on its own radio owner: not portable, see docs/BLE.md.
 - Pins now: crosspoint `4c36e7cc`, witchhunt `ec19d81c8`; CrossInk `d53849e1`, Paperio `766496c4`, papyrix `b78938f` unchanged.
 
+## 2026-12-01 (third check) — crosspoint f7e5e655 (+2), witchhunt 522c9067a (+6)
+Taken: crosspoint #4659 (TOC soft hyphens), #4664 (SD-font per-family fallbacks); witchhunt decoder fixes 7d7a68de4, 9cb38a71a, 3024f99ac, d2991ae5c (see WORK_HISTORY 56). Pins: crosspoint `f7e5e655`, witchhunt `522c9067a`.
+

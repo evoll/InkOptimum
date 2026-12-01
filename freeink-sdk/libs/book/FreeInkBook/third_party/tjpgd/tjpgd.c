@@ -1013,20 +1013,22 @@ JRESULT jd_prepare (
 			for (i = 0; i < jd->ncomp; i++) {
 				b = seg[7 + 3 * i];							/* Get sampling factor */
 				if (i == 0) {	/* Y component */
-					if (b != 0x11 && b != 0x22 && b != 0x21) {	/* Check sampling factor */
-						return JDR_FMT3;					/* Err: Supports only 4:4:4, 4:2:0 or 4:2:2 */
+					if (jd->ncomp == 1) {
+						/* A one-component frame is non-interleaved (T.81 A.2.2): its MCU is one block and its
+						   sampling factor plays no part, so any factor decodes (ImageMagick writes gray 1x2). */
+						jd->msx = jd->msy = 1;
+					} else {
+						if (b != 0x11 && b != 0x22 && b != 0x21) {	/* Check sampling factor */
+							return JDR_FMT3;				/* Err: Supports only 4:4:4, 4:2:0 or 4:2:2 */
+						}
+						jd->msx = b >> 4; jd->msy = b & 15;	/* Size of MCU [blocks] */
 					}
-					jd->msx = b >> 4; jd->msy = b & 15;		/* Size of MCU [blocks] */
 				} else {		/* Cb/Cr component */
 					if (b != 0x11) return JDR_FMT3;			/* Err: Sampling factor of Cb/Cr must be 1 */
 				}
 				jd->qtid[i] = seg[8 + 3 * i];				/* Get dequantizer table ID for this component */
 				if (jd->qtid[i] > 3) return JDR_FMT3;		/* Err: Invalid ID */
 			}
-			/* A one-component frame's scan is non-interleaved (T.81 A.2.2): its MCU is one block whatever sampling
-			   factor the frame declares. Taken as 2x2, a grayscale 0x22 file read past its data (JDR_FMT1) or, with an
-			   even block count both ways, decoded with its blocks out of place (witchhunt aac918970). */
-			if (jd->ncomp == 1) jd->msx = jd->msy = 1;
 			break;
 
 		case 0xDD:	/* DRI - Define Restart Interval */

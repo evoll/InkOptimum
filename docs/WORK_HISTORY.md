@@ -479,3 +479,10 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 - Persistent ZIP entry index: not built. `ZipFile::loadFileStatSlim` already walks the central directory from a cursor through a windowed reader (a few block reads even for several hundred entries), so the expected saving is tens of ms per far jump; the new `zipEntryLookup` metric will show whether that is wrong. Revisit with data.
 - Builds: x4classic 88.1%, x4pro 88.3%, x3x4 88.5%, 0 errors; native suite passes. Not device-tested: preview look (clear + FAST refresh, then the full render's second refresh), SD-font glyph prewarm in the preview, and whether it feels faster at all (compare `earlyFirstPage` with `chapterOpenCold`).
 
+## 2026-12-01 (56) — upstream check 3: decoder hardening, TOC soft hyphens, SD-font fallbacks
+
+- witchhunt (6 new): `7d7a68de4` tjpgd one-component frames of any declared sampling (replaces our narrower fix: gray 1x2 from ImageMagick now decodes), `9cb38a71a` ProgressiveJpeg (one SOF2 a file; one-component frame normalised to 1x1; a scan may not name a component twice), `3024f99ac` uzlib (a symbol that is no code of an incomplete tree ends the stream; negative distance rejected), `d2991ae5c` PNG chunk walk: chunk length + 4 in 64 bits, a failed seek refuses the file (applied to both our walkers: `PngToFramebufferConverter`, `PngToBmpConverter`; our decoder is not their `PngStreamDecoder`). Their new fixtures/tests were not ported (our ProgressiveJpeg host test needs djpeg, which is not here).
+- crosspoint (2 new): #4659 soft hyphens (U+00AD) stripped from TOC titles when the book cache is built (`BOOK_CACHE_VERSION` 8: existing book caches rebuild once); #4664 per-family fallback fonts for SD font builds (`build-sd-fonts.py`, `sd-fonts.yaml`, applied as a patch; no firmware effect).
+- Builds: x4classic, x4pro, x3x4 release, 0 errors. Not tested: hostile PNG/JPEG/deflate files (no fixtures here), a Calibre-hyphenated book's TOC.
+- Pins: crosspoint `f7e5e655`, witchhunt `522c9067a`; others unchanged.
+

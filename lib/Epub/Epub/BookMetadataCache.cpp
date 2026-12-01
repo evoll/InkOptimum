@@ -13,7 +13,7 @@
 
 namespace {
 constexpr uint32_t BOOK_CACHE_MAGIC = 0x425843FF;  // bytes: 0xFF, "CXB"
-constexpr uint8_t BOOK_CACHE_VERSION = 7;
+constexpr uint8_t BOOK_CACHE_VERSION = 8;  // v8: TOC titles stored without soft hyphens
 constexpr char bookBinFile[] = "/book.bin";
 constexpr char tmpBookBinFile[] = "/book.bin.tmp";
 constexpr char bakBookBinFile[] = "/book.bin.bak";
@@ -687,7 +687,11 @@ void BookMetadataCache::createTocEntry(const std::string& title, const std::stri
     LOG_DBG("BMC", "createTocEntry: Could not find spine item for TOC href %s", href.c_str());
   }
 
-  if (!writeTempString(tocFile, tocWriteBuffer, title) || !writeTempString(tocFile, tocWriteBuffer, href) ||
+  // Tools that pre-hyphenate a book (Calibre's "Insert soft hyphens") also add U+00AD to the nav document's titles; a
+  // title is drawn as stored and the fonts draw U+00AD as a hyphen (crosspoint #4659).
+  std::string storedTitle = title;
+  for (size_t pos = 0; (pos = storedTitle.find("\xC2\xAD", pos)) != std::string::npos;) storedTitle.erase(pos, 2);
+  if (!writeTempString(tocFile, tocWriteBuffer, storedTitle) || !writeTempString(tocFile, tocWriteBuffer, href) ||
       !writeTempString(tocFile, tocWriteBuffer, anchor) ||
       !appendTempBytes(tocFile, tocWriteBuffer, &level, sizeof(level)) ||
       !appendTempBytes(tocFile, tocWriteBuffer, &spineIndex, sizeof(spineIndex))) {

@@ -273,6 +273,7 @@ ProgressiveJpeg::Status ProgressiveJpeg::parse(Reader& r, bool headerOnly) {
   uint8_t ncomp = 0, hmax = 1, vmax = 1;
   uint16_t mcusX = 0, mcusY = 0, restartInterval = 0;
   bool frame = false;
+  bool sofSeen = false;  // one frame a file (T.81 B.2.1): the band geometry comes from the first
   int pending = 0;
 
   for (;;) {
@@ -325,6 +326,8 @@ ProgressiveJpeg::Status ProgressiveJpeg::parse(Reader& r, bool headerOnly) {
       if (len != 2 || !r.bytes(d, 2)) return Status::ParseError;
       restartInterval = static_cast<uint16_t>(d[0] << 8 | d[1]);
     } else if (m == 0xC2) {  // SOF2: progressive, Huffman
+      if (sofSeen) return Status::ParseError;  // a second SOF2 changing the sampling sent the interleaved loop past the band
+      sofSeen = true;
       uint8_t sof[6];
       if (len < 6 || !r.bytes(sof, 6) || sof[0] != 8) return Status::Unsupported;
       const uint16_t h = static_cast<uint16_t>(sof[1] << 8 | sof[2]);
@@ -342,6 +345,9 @@ ProgressiveJpeg::Status ProgressiveJpeg::parse(Reader& r, bool headerOnly) {
         if (comps[c].h > hmax) hmax = comps[c].h;
         if (comps[c].v > vmax) vmax = comps[c].v;
       }
+      // A one-component frame's scans are non-interleaved, one block an MCU (T.81 A.2.2): the declared sampling factor
+      // plays no part (witchhunt 9cb38a71a).
+      if (ncomp == 1) comps[0].h = comps[0].v = hmax = vmax = 1;
       // Luma at full resolution is what the store holds.
       if (comps[0].h != hmax || comps[0].v != vmax) return Status::Unsupported;
       for (uint8_t c = 0; c < ncomp; ++c) {
@@ -379,6 +385,8 @@ ProgressiveJpeg::Status ProgressiveJpeg::parse(Reader& r, bool headerOnly) {
         for (uint8_t c = 0; c < ncomp; ++c)
           if (comps[c].id == sc[0]) idx[i] = c;
         if (idx[i] == 0xFF) return Status::ParseError;
+        for (uint8_t seen = 0; seen < i; ++seen)
+          if (idx[seen] == idx[i]) return Status::ParseError;  // a scan's components are distinct (T.81 B.2.3)
         td[i] = sc[1] >> 4 & 3;
         ta[i] = sc[1] & 3;
       }
