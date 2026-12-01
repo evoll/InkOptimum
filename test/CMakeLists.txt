@@ -161,6 +161,7 @@ add_subdirectory(legacy_import)
 add_subdirectory(word_clock)
 add_subdirectory(builtin_glyphs)
 add_subdirectory(write_behind)
+add_subdirectory(reader_timings)
 
 # Python-driven checks (need python3 and a host C++ compiler)
 find_package(Python3 COMPONENTS Interpreter)

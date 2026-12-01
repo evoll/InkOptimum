@@ -6,6 +6,7 @@
 #include <HalStorage.h>
 #include <InflateReader.h>
 #include <Logging.h>
+#include <ReaderTimings.h>
 #include <ReaderWork.h>
 
 #include <algorithm>
@@ -111,6 +112,7 @@ bool ZipFile::loadFileStatSlim(const char* filename, FileStatSlim* fileStat) {
     return false;
   }
 
+  reader_timings::Scoped lookupTimer(reader_timings::stats().zipEntryLookup);  // a real central-directory walk
   const ScopedOpenClose zip{*this};
   if (!zip) return false;
 

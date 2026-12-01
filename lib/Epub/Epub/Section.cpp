@@ -1,3 +1,4 @@
+#include <ReaderTimings.h>
 #include "BookFont.h"
 #include "HeadingFont.h"
 #include "Epub/LayoutQuirks.h"
@@ -279,6 +280,11 @@ uint32_t Section::onPageComplete(std::unique_ptr<Page> page) {
     LOG_ERR("SCT", "Section exceeds the 65535-page cache limit");
     return 0;
   }
+  if (pageCount == 0 && firstPagePreview) {
+    auto preview = std::move(firstPagePreview);
+    firstPagePreview = nullptr;
+    preview(*page);
+  }
   if (!page->serialize(file)) {
     LOG_ERR("SCT", "Failed to serialize page %d", pageCount);
     return 0;
@@ -506,6 +512,13 @@ bool Section::createSectionFile(const int fontId, const float lineCompression, c
                                 const std::function<void()>& popupFn, bool* imagesWereSuppressed,
                                 bool* layoutAbortedForLowMemory,
                                 const reader::ReaderCancellationToken* cancellationToken, bool* cancelled) {
+  reader_timings::Scoped buildTimer(reader_timings::stats().sectionBuild);
+  struct PagesRecorder {
+    const uint16_t& pages;
+    ~PagesRecorder() {
+      if (pages > 0) reader_timings::stats().sectionPages.add(pages);
+    }
+  } pagesRecorder{pageCount};
   // The bidi line pass keeps one heap workspace for the whole build; it goes back when the build ends.
   struct BidiMemoryRelease {
     ~BidiMemoryRelease() { BidiLine::releaseBuildMemory(); }

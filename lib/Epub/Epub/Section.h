@@ -79,6 +79,10 @@ class Section {
   // stops right after the XHTML source is cached when the chapter references
   // images and reports it through skippedForImages; nothing else is written.
   bool noFramebufferScratch = false;
+  // Called once with page 0 of a section while createSectionFile() is still laying out the rest (the caller draws it so
+  // a cold chapter shows text before the whole chapter is paginated). Cleared after the call; the page is const and is
+  // serialized as usual afterwards.
+  std::function<void(const Page&)> firstPagePreview;
   bool skippedForImages = false;
 
   // Look up the page number for an anchor id from the section cache file.

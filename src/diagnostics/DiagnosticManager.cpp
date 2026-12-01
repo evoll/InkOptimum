@@ -1,3 +1,4 @@
+#include <ReaderTimings.h>
 #include "DiagnosticManager.h"
 
 #include <ArduinoJson.h>
@@ -129,6 +130,25 @@ bool DiagnosticManager::createSupportFile() {
   doc["largestFreeBlock"] = mem.maxAllocHeap;
   doc["sdTotalBytes"] = static_cast<uint64_t>(Storage.getCardTotalBytes());
   doc["crashReport"] = Storage.exists("/crash_report.txt");
+  {
+    // Reading-path timings of this session (ms unless noted): where a chapter open spends its time.
+    auto& st = reader_timings::stats();
+    JsonObject timings = doc["timings"].to<JsonObject>();
+    const auto put = [&timings](const char* name, const reader_timings::Stat& stat) {
+      if (stat.count == 0) return;
+      JsonObject o = timings[name].to<JsonObject>();
+      o["count"] = stat.count;
+      o["last"] = stat.last;
+      o["avg"] = stat.average();
+      o["max"] = stat.max;
+    };
+    put("sectionBuild", st.sectionBuild);
+    put("sectionPagesBuilt", st.sectionPages);  // pages per built section, not ms
+    put("zipEntryLookup", st.zipEntryLookup);
+    put("chapterOpenCold", st.chapterOpenCold);
+    put("earlyFirstPage", st.earlyFirstPage);
+    put("chapterOpenWarm", st.chapterOpenWarm);
+  }
   JsonDocument settings;
   const String raw = Storage.readFile("/.inkmod/inkmod-settings.json");
   if (raw.length() > 0 && !deserializeJson(settings, raw.c_str())) {

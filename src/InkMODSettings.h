@@ -455,6 +455,8 @@ class InkMODSettings {
   // Reader menu: 0 = full-screen list (default), 1 = bottom-sheet toolbar over the page (crosspoint)
   enum READER_MENU_STYLE { READER_MENU_LIST = 0, READER_MENU_TOOLBAR = 1, READER_MENU_STYLE_COUNT };
   uint8_t readerMenuStyle = READER_MENU_LIST;
+  // Cold chapter open at its start: draw page 0 as soon as it is laid out, before the rest of the chapter is (off by default).
+  uint8_t earlyFirstPage = 0;
   // How the power button wakes the device from deep sleep, independent of what a press does while awake.
   // AUTO keeps the old rule: a short tap wakes only when the short-press action is Sleep.
   enum POWER_WAKE_MODE : uint8_t { POWER_WAKE_AUTO = 0, POWER_WAKE_SHORT = 1, POWER_WAKE_LONG = 2, POWER_WAKE_MODE_COUNT };

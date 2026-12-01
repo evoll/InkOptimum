@@ -1,3 +1,4 @@
+#include <ReaderTimings.h>
 #include "util/NightScheduleRuntime.h"
 #include "EpubReaderActivity.h"
 #include "BookFontSystem.h"
@@ -4306,6 +4307,10 @@ void EpubReaderActivity::render(RenderLock&& lock) {
     return;
   }
 
+  // Time from a chapter request to its first page on screen (build vs cache), see the support file.
+  const uint32_t chapterOpenStartMs = section ? 0 : reader_timings::nowMs();
+  const uint32_t buildsAtStart = reader_timings::stats().sectionBuild.count;
+
   const auto showPendingSyncSaveError = [this]() {
     if (!pendingSyncSaveError) return;
     pendingSyncSaveError = false;
@@ -4571,6 +4576,17 @@ void EpubReaderActivity::render(RenderLock&& lock) {
         if (!section) {
           layoutAbortedForLowMemory = true;
         } else {
+          // Cold open at the chapter start: show page 0 as soon as it is laid out (Settings > Reader > Show first page
+          // early). Only in the Normal build mode, and never for a jump to a page, anchor or percentage.
+          if (SETTINGS.earlyFirstPage && buildMode == reader::ReaderMemoryMode::Normal && nextPageNumber == 0 &&
+              !pendingPercentJump && pendingAnchor.empty() && chapterOpenStartMs != 0 &&
+              overlay.load() == Overlay::None) {
+            const int previewFontId = config.fontId;
+            section->firstPagePreview = [this, previewFontId, &layout, chapterOpenStartMs](const Page& firstPage) {
+              drawEarlyFirstPage(firstPage, previewFontId, layout.marginTop, layout.marginLeft);
+              reader_timings::stats().earlyFirstPage.add(reader_timings::nowMs() - chapterOpenStartMs);
+            };
+          }
           bool attemptImagesSuppressed = false;
           bool attemptLowMemory = false;
           bool attemptCancelled = false;
@@ -4583,6 +4599,7 @@ void EpubReaderActivity::render(RenderLock&& lock) {
           imagesWereSuppressed = imagesWereSuppressed || attemptImagesSuppressed;
           layoutAbortedForLowMemory = attemptLowMemory;
           cancelled = attemptCancelled;
+          section->firstPagePreview = nullptr;  // captures render() locals
         }
 
         if (buildSucceeded) {
@@ -5189,6 +5206,11 @@ void EpubReaderActivity::render(RenderLock&& lock) {
     pageShownAtMs = millis();
     pageRendered.store(true, std::memory_order_release);
     overlayPageDrawn();  // an open toolbar overlay goes back on top of the freshly drawn page
+    if (chapterOpenStartMs != 0) {
+      auto& st = reader_timings::stats();
+      (st.sectionBuild.count != buildsAtStart ? st.chapterOpenCold : st.chapterOpenWarm)
+          .add(reader_timings::nowMs() - chapterOpenStartMs);
+    }
     LOG_DBG("ERS", "Rendered page in %dms", millis() - start);
   }
   if (!saveProgress(currentSpineIndex, section->currentPage, section->pageCount)) {
@@ -5288,6 +5310,24 @@ void EpubReaderActivity::prefetchNextSection(const uint16_t viewportWidth, const
 bool EpubReaderActivity::saveProgress(int spineIndex, int currentPage, int pageCount) {
   return EpubReaderUtils::saveProgress(*epub, spineIndex, currentPage, pageCount);
 }
+// Lightweight first look at page 0 while the chapter is still being laid out: text only, no status bar (the page count
+// is not known yet), one fast refresh. The full render (status bar, anti-aliasing, refresh bookkeeping) follows as
+// soon as the section is complete, and is what counts for the refresh schedule.
+void EpubReaderActivity::drawEarlyFirstPage(const Page& page, const int fontId, const int marginTop,
+                                            const int marginLeft) {
+  if (page.hasImages() || page.elements.empty()) return;  // images keep the regular path (progressive decode, popups)
+  renderer.clearScreen(ReaderUtils::readerBackgroundColor());
+  auto* fcm = renderer.getFontCacheManager();
+  {
+    auto scope = fcm->createPrewarmScope();
+    page.renderText(renderer, fontId, marginLeft, marginTop);  // scan pass: SD-font glyphs are loaded in one go
+    scope.endScanAndPrewarm();
+  }
+  page.render(renderer, fontId, marginLeft, marginTop, ReaderUtils::readerForegroundBlack());
+  renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+  LOG_DBG("ERS", "Early first page drawn");
+}
+
 void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fontId, const int orientedMarginTop,
                                         const int orientedMarginRight, const int orientedMarginBottom,
                                         const int orientedMarginLeft) {

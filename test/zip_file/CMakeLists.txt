@@ -8,6 +8,7 @@ add_executable(ZipFileTest ZipFileTest.cpp
 target_include_directories(ZipFileTest BEFORE PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/shims
   ${ZIP_TEST_ROOT}/lib/ZipFile
+  ${ZIP_TEST_ROOT}/lib/ReaderTimings
   ${ZIP_TEST_ROOT}/lib/InflateReader
   ${ZIP_TEST_ROOT}/lib/ReaderWork
   ${ZIP_TEST_ROOT}/lib/uzlib/src)

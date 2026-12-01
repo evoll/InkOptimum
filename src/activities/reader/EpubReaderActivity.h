@@ -242,6 +242,7 @@ class EpubReaderActivity final : public Activity {
   void openOverlay(Overlay target);
   void closeOverlayToPage();
   void renderOverlay();
+  void drawEarlyFirstPage(const Page& page, int fontId, int marginTop, int marginLeft);
   void paintOverlayNow();
   void overlayPageDrawn();
   void discardOverlayPage();
