@@ -1,5 +1,6 @@
 #define HAL_STORAGE_IMPL
 #include "HalStorage.h"
+#include "WriteBehind.h"
 
 #include <FS.h>
 #include <Logging.h>
@@ -142,6 +143,7 @@ class HalFile::Impl {
  public:
   Impl(FsFile&& fsFile) : file(std::move(fsFile)) {}
   FsFile file;
+  WriteBehind wb;
 };
 
 HalFile::HalFile() = default;
@@ -264,7 +266,15 @@ bool HalStorage::removeDir(const char* path) { HAL_STORAGE_WRAPPED_CALL(removeDi
 uint64_t HalStorage::getCardTotalBytes() { HAL_STORAGE_WRAPPED_CALL(sdTotalBytes); }
 uint64_t HalStorage::getCardUsedBytes() { HAL_STORAGE_WRAPPED_CALL(sdUsedBytes); }
 
+// Pending write-behind bytes go to the card before anything else touches the file. Takes the storage lock itself, so
+// it must run before (not inside) HAL_FILE_WRAPPED_CALL.
+#define HAL_FILE_DRAIN()                                     \
+  do {                                                       \
+    if (impl && impl->wb.active()) drainWriteBehind();     \
+  } while (0)
+
 #define HAL_FILE_WRAPPED_CALL(method, ...) \
+  HAL_FILE_DRAIN();                        \
   HalStorage::StorageLock lock;            \
   assert(impl != nullptr);                 \
   return impl->file.method(__VA_ARGS__);
@@ -275,19 +285,64 @@ uint64_t HalStorage::getCardUsedBytes() { HAL_STORAGE_WRAPPED_CALL(sdUsedBytes);
 
 void HalFile::flush() { HAL_FILE_WRAPPED_CALL(flush, ); }
 size_t HalFile::getName(char* name, size_t len) { HAL_FILE_WRAPPED_CALL(getName, name, len); }
-size_t HalFile::size() { HAL_FILE_FORWARD_CALL(size, ); }
-size_t HalFile::fileSize() { HAL_FILE_FORWARD_CALL(fileSize, ); }
-uint64_t HalFile::fileSize64() { HAL_FILE_FORWARD_CALL(fileSize, ); }
+size_t HalFile::size() {
+  HAL_FILE_DRAIN();
+  HAL_FILE_FORWARD_CALL(size, );
+}
+size_t HalFile::fileSize() {
+  HAL_FILE_DRAIN();
+  HAL_FILE_FORWARD_CALL(fileSize, );
+}
+uint64_t HalFile::fileSize64() {
+  HAL_FILE_DRAIN();
+  HAL_FILE_FORWARD_CALL(fileSize, );
+}
 bool HalFile::seek(size_t pos) { HAL_FILE_WRAPPED_CALL(seekSet, pos); }
 bool HalFile::seek64(uint64_t pos) { HAL_FILE_WRAPPED_CALL(seekSet, pos); }
 bool HalFile::seekCur(int64_t offset) { HAL_FILE_WRAPPED_CALL(seekCur, offset); }
 bool HalFile::seekSet(size_t offset) { HAL_FILE_WRAPPED_CALL(seekSet, offset); }
-int HalFile::available() const { HAL_FILE_FORWARD_CALL(available, ); }
-size_t HalFile::position() const { HAL_FILE_FORWARD_CALL(position, ); }
+int HalFile::available() const {
+  if (impl && impl->wb.active()) drainWriteBehind();
+  HAL_FILE_FORWARD_CALL(available, );
+}
+size_t HalFile::position() const {
+  assert(impl != nullptr);
+  return impl->file.position() + impl->wb.pending();  // the pending bytes are already "written" for the caller
+}
 int HalFile::read(void* buf, size_t count) { HAL_FILE_WRAPPED_CALL(read, buf, count); }
 int HalFile::read() { HAL_FILE_WRAPPED_CALL(read, ); }
-size_t HalFile::write(const void* buf, size_t count) { HAL_FILE_WRAPPED_CALL(write, buf, count); }
-size_t HalFile::write(uint8_t b) { HAL_FILE_WRAPPED_CALL(write, b); }
+size_t HalFile::write(const void* buf, size_t count) {
+  assert(impl != nullptr);
+  if (impl->wb.active()) {
+    Impl* const self = impl.get();
+    return self->wb.write(static_cast<const uint8_t*>(buf), count, [self](const uint8_t* p, size_t n) -> size_t {
+      HalStorage::StorageLock lock;
+      return self->file.write(p, n);
+    });
+  }
+  HalStorage::StorageLock lock;
+  return impl->file.write(buf, count);
+}
+size_t HalFile::write(uint8_t b) { return write(&b, 1); }
+
+bool HalFile::drainWriteBehind() const {
+  Impl* const self = impl.get();
+  return self->wb.drain([self](const uint8_t* p, size_t n) -> size_t {
+    HalStorage::StorageLock lock;
+    return self->file.write(p, n);
+  });
+}
+
+bool HalFile::beginWriteBuffer(size_t capacity) {
+  if (!impl) return false;
+  return impl->wb.begin(capacity);
+}
+
+bool HalFile::endWriteBuffer() {
+  if (!impl) return false;
+  drainWriteBehind();
+  return impl->wb.end();
+}
 bool HalFile::sync() { HAL_FILE_WRAPPED_CALL(sync, ); }
 bool HalFile::rename(const char* newPath) { HAL_FILE_WRAPPED_CALL(rename, newPath); }
 bool HalFile::isDirectory() const { HAL_FILE_FORWARD_CALL(isDirectory, ); }
@@ -295,6 +350,10 @@ void HalFile::rewindDirectory() { HAL_FILE_WRAPPED_CALL(rewindDirectory, ); }
 
 bool HalFile::close() {
   if (!impl) return true;
+  if (impl->wb.active()) {
+    drainWriteBehind();
+    impl->wb.end();
+  }
   HalStorage::StorageLock lock;
   const bool ok = impl->file.close();
   impl.reset();

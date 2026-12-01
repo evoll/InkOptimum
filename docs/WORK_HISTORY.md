@@ -465,3 +465,10 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 - `fontconvert_sdcard.py` presets: cjk + kanbun/Ainu/compat/sesame, symbols + letterlike and enclosed alphanumerics (crosspoint #4663).
 - Skipped: crosspoint #4661 (no idle prewarm here), #4620 (SleepActivity rewrite, differs). Details in UPSTREAM_SYNC.
 
+## 2026-12-01 (54) — XTOS reverse-engineering report: write-behind buffer for the section cache
+
+- Input: `revengreport.zip` (static analysis of XTOS Licorice 26112401, caching). Compared with our code in `docs/XTOS_REPORT_NOTES.md`: ZIP index, EPUB structure cache, `.tmp`+publish, layout cache already have equivalents; no budgeted/sliced layout and no "position ready before the whole chapter" path here. The report has no measurements, so nothing is claimed as a speed-up.
+- Done: write-behind buffer (`lib/hal/WriteBehind.h`, tested natively: `test/write_behind`, 5 tests). `HalFile::beginWriteBuffer/endWriteBuffer`: opt-in per file; `write()` copies into a 4 KiB block without taking the storage lock, `position()`/`size()` include pending bytes, every other call drains first, a failed block write fails all later writes and `endWriteBuffer()` reports it. Used only for the section file in `Section::createSectionFile` (page records were written a field at a time). Section file format unchanged (`SECTION_FILE_VERSION` 85).
+- Builds: x4classic 88.0%, x4pro 88.3%, x3x4 88.4%, 0 errors; native suite 1057/1057. Not device-tested; gain not measured.
+- Proposed next (in the notes, not implemented): draw page 0 of a cold chapter before the rest is laid out (behind a setting, off by default); persistent ZIP entry index only if measured; timing logs for cold chapter open.
+

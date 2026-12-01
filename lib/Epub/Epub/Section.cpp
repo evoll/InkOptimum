@@ -688,6 +688,9 @@ bool Section::createSectionFile(const int fontId, const float lineCompression, c
     Storage.remove(tmpHtmlPath.c_str());
     return false;
   }
+  // Pages are written a field at a time: collect them in 4 KiB blocks (no storage lock per field). Every seek below
+  // drains first, position() counts the pending bytes, sync() is preceded by endWriteBuffer().
+  file.beginWriteBuffer(4096);
   if (Storage.exists(tmpLutPath.c_str())) {
     Storage.remove(tmpLutPath.c_str());
   }
@@ -817,7 +820,7 @@ bool Section::createSectionFile(const int fontId, const float lineCompression, c
     return false;
   }
 
-  if (!file.sync()) {
+  if (!file.endWriteBuffer() || !file.sync()) {
     file.close();
     Storage.remove(tmpSectionPath.c_str());
     if (cssParser) cssParser->clear();

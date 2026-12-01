@@ -71,6 +71,7 @@ class HalFile : public Print {
   class Impl;
   std::unique_ptr<Impl> impl;
   explicit HalFile(std::unique_ptr<Impl> impl);
+  bool drainWriteBehind() const;  // pending write-behind bytes to the card; takes the storage lock
 
  public:
   HalFile();
@@ -95,6 +96,12 @@ class HalFile : public Print {
   int read();
   size_t write(const void* buf, size_t count);
   size_t write(uint8_t b) override;
+  // Opt-in write-behind buffering for a file that is written in many tiny pieces (the section cache). While it is on,
+  // write() collects bytes without taking the storage lock; every other call drains first, position()/size() include
+  // the pending bytes, and a failed block write makes write() return 0 from then on. endWriteBuffer() drains, turns
+  // buffering off and returns false when any byte was lost. false from begin: no memory, the file stays unbuffered.
+  bool beginWriteBuffer(size_t capacity = 4096);
+  bool endWriteBuffer();
   bool sync();
   bool rename(const char* newPath);
   bool isDirectory() const;
