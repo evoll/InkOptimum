@@ -486,3 +486,15 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 - Builds: x4classic, x4pro, x3x4 release, 0 errors. Not tested: hostile PNG/JPEG/deflate files (no fixtures here), a Calibre-hyphenated book's TOC.
 - Pins: crosspoint `f7e5e655`, witchhunt `522c9067a`; others unchanged.
 
+
+## 2026-12-01 (57) — SdFat patches 0001–0004 from witchhunt (reverses the deferral in 41/43)
+
+- Source: witchhunt `scripts/sdfat_patches/0001–0004` (jpirnay). Copied verbatim to `scripts/sdfat_patches/`, listed before 0005/0006 in `scripts/patch_sdfat.py` `PATCHES` with the same sha256 gates (SdFat 2.3.1 file → reviewed patched file); our hook keeps its gentler behaviour: any mismatch only warns and SdFat stays unpatched.
+  - 0001 `FsCache.cpp`: a failed sector read no longer leaves the cache marked as holding that sector (later reads could return stale/garbage data as valid). Correctness fix.
+  - 0002 `SdFatConfig.h`: `USE_SEPARATE_FAT_CACHE` can be set from build flags (SdFat forces 0 on ESP32 otherwise).
+  - 0003 `FatPartition.h`: with one shared cache, the FAT sector is written before the data/directory sector it covers (safer order after a power loss).
+  - 0004 `FatPartition.cpp`: free-cluster search keeps moving forward from the last allocation (and the FSInfo hint is written), which makes allocation after O_TRUNC rewrites cheaper.
+- `platformio.ini` (`[base] build_flags`): `-DUSE_SEPARATE_FAT_CACHE=1` as witchhunt (second 512 B FAT cache, ~512 B static RAM, faster multi-sector writes). Without patch 0002 the flag is ignored.
+- Earlier deferral reason (filesystem consistency) re-evaluated: all four are small, gated by hash, and fix or tighten ordering rather than loosen it. Risk: SD behaviour on real cards, so verify on device.
+- Builds: x4classic 88.1% (RAM 26.8%), x4pro 88.4% (RAM 26.9%), x3x4 88.5% (RAM 16.8%), 0 errors; native suite 1060/1060 with the patched SdFat copy (`test/sdfat_folder_cluster` still passes; no new test for 0001–0004, there is no card model for failed reads).
+- Not device-tested: card behaviour after a power cut, write speed with the separate FAT cache, RAM headroom (check `Flash:`/`RAM:` lines).

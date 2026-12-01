@@ -44,6 +44,30 @@ SDFAT_VERSION = "2.3.1"
 # patch -> (file it changes, sha256 of SdFat 2.3.1's file, sha256 once patched). Applied in this order.
 PATCHES = (
     (
+        "0001-invalidate-failed-cache-fill.patch",
+        "src/common/FsCache.cpp",
+        "ba4f99dd660c7c6a747b20abcf11354379aa689115d1ee1ad1cf9577706a67bb",
+        "f46a551f97c674ab00c9c25385af7c370a776725f17e14502fcc357858f583da",
+    ),
+    (
+        "0002-allow-separate-fat-cache-override.patch",
+        "src/SdFatConfig.h",
+        "7889975cad262158e1623c873730210c41c55c2198830d668952b82e588ff7cc",
+        "32104db82acc857b70c7fe20740afbffa9f7dee0a7c685c106febfa989fdbe77",
+    ),
+    (
+        "0003-sync-fat-cache-before-data-cache.patch",
+        "src/FatLib/FatPartition.h",
+        "fb91c81beac2779a0d4b08e886a5fefdf8062b8ad422ccec4e178ae4e88b72e5",
+        "9e29bbda9fa9bb932e669bb0905ca3bb33c4f804ec23590e5845d916d0c2e79a",
+    ),
+    (
+        "0004-keep-free-cluster-search-moving-forward.patch",
+        "src/FatLib/FatPartition.cpp",
+        "36163b3dc4ee985da9a6c6fb99b635fb5b63255d35fa5b3ccc1778db1534c0fe",
+        "d50ebd94f6dfc5fc1dfe90352a5bca069fe9f440f5f5b7fe489709b9fa40f6aa",
+    ),
+    (
         "0005-zero-new-folder-cluster-fat.patch",
         "src/FatLib/FatFile.cpp",
         "c1757a57ea134df2aab650d2db109b7d731f66cf309e5a070a9b50667c258948",
