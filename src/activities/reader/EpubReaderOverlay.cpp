@@ -1,8 +1,9 @@
 // Toolbar reader menu for the EPUB reader (crosspoint #4410 chrome + #4584 double-paint fix).
 // Settings -> Reader -> Reader menu style -> Toolbar. A bottom sheet is painted over the page that is already on
 // screen: scrub row (chapter back / progress / chapter forward) and a Contents / Text / More tool row. Contents opens
-// a paged chapter list; Text a short list of live text settings (a tap steps the value); More opens the regular
-// full-screen reader menu.
+// a paged chapter list; Text a short list of live text settings (a tap steps the value); More lists the reader menu entries and runs the chosen one
+// (option screens and per-book profiles still hand over to the full-screen menu).
+#include <Epub/PrintedPages.h>
 #include <GfxRenderer.h>
 #include <I18n.h>
 
@@ -28,6 +29,40 @@ void EpubReaderActivity::releaseToolbarUi() {
   RenderLock lock;  // the render task may be painting through it
   delete toolbarUi;
   toolbarUi = nullptr;
+}
+
+// Same entries, in the same order, as the full-screen reader menu would show for this page.
+void EpubReaderActivity::buildMoreItems() {
+  bool bookmarked = false;
+  bool completed = false;
+  {
+    RenderLock lock;
+    const uint16_t bmSpine = static_cast<uint16_t>(currentSpineIndex);
+    const float bmProgress =
+        (section && section->pageCount > 0) ? static_cast<float>(section->currentPage) / section->pageCount : 0.0f;
+    const int bmPageCount = (section && section->pageCount > 0) ? section->pageCount : 1;
+    bookmarked = BOOKMARKS.hasBookmarkForPage(bmSpine, bmProgress, bmPageCount);
+    completed = stats.isCompleted;
+  }
+  const bool hasPrintedPages = epub && PrintedPages::ensureBuilt(*epub) && PrintedPages::hasNumeric(epub->getCachePath());
+  moreItems = EpubReaderMenuActivity::buildMenuItems(
+      !currentPageFootnotes.empty(), !BOOKMARKS.getBookmarks().empty(), !clippings.empty(), bookmarked, completed,
+      SETTINGS.statusBarTimeLeft != InkOptimumSettings::STATUS_BAR_TIME_LEFT::TIME_LEFT_HIDE, hasPrintedPages);
+}
+
+std::string EpubReaderActivity::moreRowValue(const int row) const {
+  if (row < 0 || row >= static_cast<int>(moreItems.size())) return "";
+  switch (moreItems[row].action) {
+    case EpubReaderMenuActivity::MenuAction::ROTATE_SCREEN: {
+      static constexpr StrId kOrient[] = {StrId::STR_PORTRAIT, StrId::STR_LANDSCAPE_CW, StrId::STR_INVERTED,
+                                          StrId::STR_LANDSCAPE_CCW};
+      return I18N.get(kOrient[SETTINGS.orientation % 4]);
+    }
+    case EpubReaderMenuActivity::MenuAction::AUTO_PAGE_TURN:
+      return automaticPageTurnActive ? std::to_string(getAutoPageTurnIntervalSeconds()) : "";
+    default:
+      return "";
+  }
 }
 
 std::string EpubReaderActivity::textRowName(const int row) const {
@@ -86,6 +121,37 @@ void EpubReaderActivity::applyTextRow(const int row) {
   reindexCurrentSection();  // saves, re-paginates; renderBook puts the open sheet back on top
 }
 
+// A More row: orientation steps in place; entries the full-screen menu handles itself (option screens, profiles,
+// Bluetooth) hand over to that menu; everything else closes the sheet and runs the same action the menu would forward.
+void EpubReaderActivity::activateMoreRow(const int row) {
+  if (row < 0 || row >= static_cast<int>(moreItems.size())) return;
+  using Action = EpubReaderMenuActivity::MenuAction;
+  const Action action = moreItems[row].action;
+  switch (action) {
+    case Action::ROTATE_SCREEN: {
+      {
+        RenderLock lock;
+        discardOverlayPage();  // the snapshot belongs to the old orientation
+      }
+      applyOrientation(static_cast<uint8_t>((SETTINGS.orientation + 1) % 4));  // re-lays out; the sheet is put back
+      return;
+    }
+    case Action::READER_OPTIONS:
+    case Action::CONTROLS_OPTIONS:
+    case Action::BLUETOOTH:
+    case Action::READING_PROFILES:
+      forceFullReaderMenu = true;
+      readerMenuRequested = true;
+      closeOverlayToPage();
+      return;
+    default:
+      break;
+  }
+  closeOverlayToPage();
+  returnToReaderMenuOnBack = true;  // Back from the action's screen brings the toolbar back
+  onReaderMenuConfirm(action);
+}
+
 void EpubReaderActivity::discardToolbarUiOnExit() {
   delete toolbarUi;
   toolbarUi = nullptr;
@@ -135,6 +201,16 @@ void EpubReaderActivity::renderOverlay() {
     toolbarUi->render();
     return;
   }
+  if (current == Overlay::More) {
+    model.panelTitle = tr(STR_MORE);
+    model.activeTool = 2;
+    model.itemCount = static_cast<int>(moreItems.size());
+    model.rowText = [this](int i) { return std::string(I18N.get(moreItems[i].labelId)); };
+    model.rowValue = [this](int i) { return moreRowValue(i); };
+    toolbarUi->setModel(model);
+    toolbarUi->render();
+    return;
+  }
   model.activeTool = 0;
   model.panelTitle = tr(STR_SELECT_CHAPTER);
   model.itemCount = epub->getTocItemsCount();
@@ -175,6 +251,10 @@ void EpubReaderActivity::openOverlay(Overlay target) {
   if (target == Overlay::Toolbar) {
     focusedTool = 0;
   } else if (target == Overlay::Text) {
+    panelIndex = 0;
+    toolbarUi->nav().reset();
+  } else if (target == Overlay::More) {
+    buildMoreItems();
     panelIndex = 0;
     toolbarUi->nav().reset();
   } else if (target == Overlay::Contents) {
@@ -240,11 +320,6 @@ void EpubReaderActivity::handleOverlayInput() {
   if (!toolbarUi || !epub) return;
   const auto routed = toolbarUi->route(mappedInput);
   const Overlay current = overlay.load();
-  const auto openFullMenu = [this] {
-    forceFullReaderMenu = true;
-    readerMenuRequested = true;
-    closeOverlayToPage();
-  };
   const auto gotoSpine = [this](int target) {
     target = std::clamp(target, 0, epub->getSpineItemsCount() - 1);
     if (target != currentSpineIndex) overlayJumpToSpine(target, std::string());
@@ -256,7 +331,7 @@ void EpubReaderActivity::handleOverlayInput() {
     } else if (tool == 1) {
       openOverlay(Overlay::Text);
     } else {
-      openFullMenu();  // More: the regular reader menu
+      openOverlay(Overlay::More);
     }
   };
 
@@ -310,12 +385,18 @@ void EpubReaderActivity::handleOverlayInput() {
   }
 
   // Contents / Text panels.
-  const int count = current == Overlay::Text ? TEXT_ROW_COUNT : epub->getTocItemsCount();
+  const int count = current == Overlay::Text   ? TEXT_ROW_COUNT
+                    : current == Overlay::More ? static_cast<int>(moreItems.size())
+                                               : epub->getTocItemsCount();
   const int pageRows = std::max(1, toolbarUi->visibleRows());
   const auto activateRow = [this, count] {
     if (panelIndex < 0 || panelIndex >= count) return;
     if (overlay.load() == Overlay::Text) {
       applyTextRow(panelIndex);
+      return;
+    }
+    if (overlay.load() == Overlay::More) {
+      activateMoreRow(panelIndex);
       return;
     }
     const auto item = epub->getTocItem(panelIndex);
@@ -357,7 +438,10 @@ void EpubReaderActivity::handleOverlayInput() {
       dismissPanel();
       return;
     case ReaderToolbarUi::Event::Tool:
-      if ((routed.value == 0 && current == Overlay::Contents) || (routed.value == 1 && current == Overlay::Text)) return;
+      if ((routed.value == 0 && current == Overlay::Contents) || (routed.value == 1 && current == Overlay::Text) ||
+          (routed.value == 2 && current == Overlay::More)) {
+        return;
+      }
       runTool(routed.value);
       return;
     case ReaderToolbarUi::Event::Row:

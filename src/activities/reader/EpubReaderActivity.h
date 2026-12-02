@@ -217,13 +217,17 @@ class EpubReaderActivity final : public Activity {
   uint32_t pendingPowerTapMs = 0;
   bool executeLongPowerButtonAction();
   void onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction action);
+  void buildMoreItems();
+  void activateMoreRow(int row);
+  std::string moreRowValue(int row) const;
 
   // Set only when a child screen was entered through the book menu. This keeps
   // the existing behaviour of the same activities when launched by a shortcut.
   bool returnToReaderMenuOnBack = false;
   bool readerMenuRequested = false;
   // Toolbar reader menu (Settings -> Reader menu style = Toolbar): bottom sheet painted over the page.
-  enum class Overlay { None, Toolbar, Contents, Text };
+  enum class Overlay { None, Toolbar, Contents, Text, More };
+  std::vector<EpubReaderMenuActivity::MenuItem> moreItems;  // rows of the More panel (built when it opens)
   // Written by the loop task, read by the render task, which paints the overlay as soon as it sees it open.
   std::atomic<Overlay> overlay{Overlay::None};
   int focusedTool = 0;  // 0 = Contents, 1 = Text, 2 = More

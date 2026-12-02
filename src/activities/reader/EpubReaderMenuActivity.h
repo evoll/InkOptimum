@@ -57,14 +57,16 @@ class EpubReaderMenuActivity final : public Activity {
   bool isReaderActivity() const override { return true; }
   bool allowPowerAsConfirmInReaderMode() const override { return true; }
 
- private:
-  struct MenuItem {
+ struct MenuItem {
     MenuAction action;
     StrId labelId;
   };
 
+  // The configured menu layout, filtered by what the current book/page offers. Also used by the toolbar reader menu's More list.
   static std::vector<MenuItem> buildMenuItems(bool hasFootnotes, bool hasBookmarks, bool hasClippings, bool isCurrentPageBookmarked,
                                               bool isBookCompleted, bool showReadingPaceReset, bool hasPrintedPages);
+
+ private:
 
   // Fixed menu layout
   const std::vector<MenuItem> menuItems;
