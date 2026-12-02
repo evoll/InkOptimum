@@ -1,5 +1,6 @@
 #pragma once
 
+#include <CacheCipherFile.h>
 #include <Print.h>
 #include <common/FsApiConstants.h>
 #include <freertos/semphr.h>
@@ -53,6 +54,20 @@ class HalStorage {
   uint64_t getCardTotalBytes();
   uint64_t getCardUsedBytes();
 
+  // At-rest cipher for a protected book's cache folder (lib/CacheCipher/CacheCipherFile.h, docs/CACHE_CIPHER.md).
+  // Every file opened under a folder that holds the marker `cipher.bin` is enciphered on the card; HalFile hides the
+  // header, so sizes, positions and seeks are the content's. The key of a folder comes from `source` (the firmware
+  // installs one made from the device secret); without it a marked folder cannot be read or written at all.
+  void setCacheKeySource(cache_cipher::KeySource source);
+  // Marks the existing folder `folder` ("/.inkmod/epub_<n>") enciphered: a new random salt in its marker. Files made
+  // there afterwards are enciphered; anything already in it must be emptied first (book_protection::encipherCache).
+  bool markCacheFolderEnciphered(const char* folder);
+  // Whether `folder` is marked and this device has its key.
+  bool cacheFolderEnciphered(const char* folder);
+  // The file's bytes as they are on the card, never deciphered: for whatever hands files to the outside (the web
+  // server's download), which then gives out an enciphered folder's files enciphered.
+  HalFile openRaw(const char* path, oflag_t oflag = O_RDONLY);
+
   static HalStorage& getInstance() { return instance; }
 
   class StorageLock;
@@ -60,8 +75,22 @@ class HalStorage {
  private:
   static HalStorage instance;
 
+  // Attaches the cipher to `file`, just opened at `path`, when its folder is enciphered. A file that is not one of the
+  // folder's (no header) is removed; one the heap or the card refused is kept; either way the open fails. Under the
+  // storage lock.
+  void attachCacheCipher(HalFile& file, const char* path, bool mayWrite);
+  cache_cipher::FolderState cacheFolderState(const char* path, size_t folderLen,
+                                             uint8_t (&key)[cache_cipher::kKeyBytes]);
+  // Whether `path` lies in a folder enciphered under a key this device cannot have: such a file is never opened.
+  bool cacheFolderRefuses(const char* path);
+  // Whether `path` lies in a marked folder (the whole-file helpers then go through HalFile). Takes the lock.
+  bool insideEncipheredFolder(const char* path);
+  HalFile openRawLocked(const char* path, oflag_t oflag);
+
   bool initialized = false;
   SemaphoreHandle_t storageMutex = nullptr;
+  cache_cipher::FolderTable cipherFolders_;
+  cache_cipher::KeySource cacheKeySource_ = nullptr;
 };
 
 #define Storage HalStorage::getInstance()

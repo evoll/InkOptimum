@@ -2,6 +2,7 @@
 #include <BlePageTurner.h>
 #include <BootLog.h>
 #include <BoardConfig.h>
+#include <CacheAtRest.h>
 #include <Epub.h>
 #include <FontCacheManager.h>
 #include <FontDecompressor.h>
@@ -1315,6 +1316,9 @@ void setup() {
     activityManager.goToFullScreenMessage("SD card error", EpdFontFamily::BOLD);
     return;
   }
+
+  // The key of an enciphered book cache folder (protected LCP/ADEPT books) comes from the device secret.
+  Storage.setCacheKeySource(book_protection::cacheFolderKey);
 
   // A forgotten PIN is reset by /inkoptimum-reset-pin.txt on the card (before anything asks for the PIN).
   PinGate::consumeResetFile();

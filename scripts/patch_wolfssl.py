@@ -12,6 +12,11 @@ OVERRIDES = f"""
 #ifndef HAVE_FFDHE_2048
 #define HAVE_FFDHE_2048
 #endif
+/* lib/CacheCipher enciphers the cache of protected books with wolfSSL's ChaCha20 (RFC 8439). Only the cipher: not
+   HAVE_POLY1305, so no ChaCha20-Poly1305 TLS suites are added and the handshake is unchanged. */
+#ifndef HAVE_CHACHA
+#define HAVE_CHACHA
+#endif
 #undef FP_MAX_BITS
 #define FP_MAX_BITS 8192
 /* Arduino-wolfSSL always defines DEBUG_WOLFSSL, but SecureClient turns the trace on only in

@@ -902,7 +902,8 @@ void InkMODWebServer::handleDownload() const {
     return;
   }
 
-  HalFile file = Storage.open(itemPath.c_str());
+  // The card's bytes: a file of an enciphered book cache leaves the device enciphered, never in the clear.
+  HalFile file = Storage.openRaw(itemPath.c_str());
   if (!file) {
     server->send(500, "text/plain", "Failed to open file");
     return;

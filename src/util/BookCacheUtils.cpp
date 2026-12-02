@@ -17,19 +17,27 @@ struct PreservedCacheFile {
   const char* tmpName;
 };
 
+// The marker of an enciphered cache folder (lib/CacheCipher) travels with the files kept across a clear: those are
+// enciphered under its salt, and without it they would read as noise once restored into a folder that holds no marker.
+// Absent for every book that is not protected, and then skipped.
+constexpr PreservedCacheFile kCipherMarker = {"cipher.bin", "upload_preserve_cipher.bin"};
+
 constexpr PreservedCacheFile EPUB_USER_STATE_FILES[] = {
     {"progress.bin", "upload_preserve_progress.bin"},
     {"progress.bin.bak", "upload_preserve_progress.bin.bak"},
     {"stats.bin", "upload_preserve_stats.bin"},
     {"reader_settings.bin", "upload_preserve_reader_settings.bin"},
+    kCipherMarker,
 };
 
 constexpr PreservedCacheFile PAGE_PROGRESS_FILES[] = {
     {"progress.bin", "upload_preserve_progress.bin"},
+    kCipherMarker,
 };
 
 constexpr PreservedCacheFile BOOK_STATS_FILES[] = {
     {"stats.bin", "clear_preserve_stats.bin"},
+    kCipherMarker,
 };
 
 constexpr size_t MAX_PRESERVED_CACHE_FILES = std::size(EPUB_USER_STATE_FILES) > std::size(PAGE_PROGRESS_FILES)

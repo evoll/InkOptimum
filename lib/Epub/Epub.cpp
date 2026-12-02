@@ -1,4 +1,5 @@
 #include "Epub.h"
+#include "CacheAtRest.h"
 
 #include <Fb2.h>
 #include <FsHelpers.h>
@@ -556,7 +557,17 @@ bool Epub::openProtection() {
     protectionError = err;
     return false;
   }
-  if (decryptor) LOG_DBG("EBP", "protected content; on-read access path open");
+  if (decryptor) {
+    LOG_DBG("EBP", "protected content; on-read access path open");
+    // What the reader derives from a protected book's plaintext must not lie on the card in the clear: its cache
+    // folder is enciphered before anything is written there (an older plain cache is emptied first).
+    if (!book_protection::encipherCache(cachePath)) {
+      LOG_ERR("EBP", "cannot protect the cache of a protected book: refusing to open it");
+      protectionError = "cache not protected";
+      decryptor.reset();
+      return false;
+    }
+  }
   return true;
 }
 
