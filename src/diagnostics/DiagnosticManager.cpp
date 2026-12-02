@@ -32,7 +32,7 @@ void DiagnosticManager::begin() {
 
 void DiagnosticManager::save() {
   if (!Storage.ready()) return;
-  Storage.ensureDirectoryExists("/.inkmod");
+  Storage.ensureDirectoryExists("/.inkopt");
   Storage.writeFile(CFG_PATH, String(flags_));
 }
 
@@ -91,7 +91,7 @@ bool DiagnosticManager::snapshot(const char* activity, const char* book) {
   if (!developerMode()) return false;
   const auto mem = MemoryBudget::snapshot();
   logf("SNAP", "fw=%s activity=%s heap=%u largest=%u battery=%u%% reset=%d book=%s",
-       INKMOD_VERSION, activity ? activity : "-", static_cast<unsigned>(mem.freeHeap),
+       INKOPTIMUM_VERSION, activity ? activity : "-", static_cast<unsigned>(mem.freeHeap),
        static_cast<unsigned>(mem.maxAllocHeap), static_cast<unsigned>(powerManager.getBatteryPercentage()),
        static_cast<int>(esp_reset_reason()), book ? book : "-");
   return true;
@@ -120,8 +120,8 @@ bool DiagnosticManager::createSupportFile() {
   if (!Storage.ready()) return false;
   const auto mem = MemoryBudget::snapshot();
   JsonDocument doc;
-  doc["firmware"] = INKMOD_VERSION;
-  doc["variant"] = INKMOD_FIRMWARE_VARIANT;
+  doc["firmware"] = INKOPTIMUM_VERSION;
+  doc["variant"] = INKOPTIMUM_FIRMWARE_VARIANT;
   doc["device"] = BoardConfig::isX4Pro() ? "X4 Pro" : BoardConfig::isX4Classic() ? "X4 Classic" : gpio.deviceIsX3() ? "X3" : "X4";
   doc["uptimeMs"] = millis();
   doc["resetReason"] = static_cast<int>(esp_reset_reason());
@@ -150,7 +150,7 @@ bool DiagnosticManager::createSupportFile() {
     put("chapterOpenWarm", st.chapterOpenWarm);
   }
   JsonDocument settings;
-  const String raw = Storage.readFile("/.inkmod/inkmod-settings.json");
+  const String raw = Storage.readFile("/.inkopt/inkopt-settings.json");
   if (raw.length() > 0 && !deserializeJson(settings, raw.c_str())) {
     JsonObject root = settings.as<JsonObject>();
     std::vector<std::string> drop;
@@ -171,9 +171,9 @@ String DiagnosticManager::buildReport() {
   const auto mem = MemoryBudget::snapshot();
   String report;
   report.reserve(1400);
-  report += "inkMOD diagnostic report\n";
-  report += "Firmware: "; report += INKMOD_VERSION; report += "\n";
-  report += "Variant: "; report += INKMOD_FIRMWARE_VARIANT; report += "\n";
+  report += "InkOptimum diagnostic report\n";
+  report += "Firmware: "; report += INKOPTIMUM_VERSION; report += "\n";
+  report += "Variant: "; report += INKOPTIMUM_FIRMWARE_VARIANT; report += "\n";
   report += "Uptime ms: "; report += String(millis()); report += "\n";
   report += "Reset reason: "; report += String(static_cast<int>(esp_reset_reason())); report += "\n";
   report += "Battery: "; report += String(powerManager.getBatteryPercentage()); report += "%\n";

@@ -9,7 +9,7 @@
 #include <cmath>
 #include <cstdio>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "MappedInputManager.h"
 #include "SdCardFontSystem.h"
 #include "WeatherIcons.h"

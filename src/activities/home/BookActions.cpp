@@ -12,8 +12,8 @@
 #include <cstdio>
 
 #include "BookmarkStore.h"
-#include "InkMODSettings.h"
-#include "InkMODState.h"
+#include "InkOptimumSettings.h"
+#include "InkOptimumState.h"
 #include "RecentBooksStore.h"
 #include "activities/reader/BookReadingStats.h"
 #include "activities/reader/GlobalReadingStats.h"
@@ -52,7 +52,7 @@ bool hasClearableBookCache(const std::string& path) {
 
 void clearFileMetadata(const std::string& fullPath) {
   if (FsHelpers::hasEpubExtension(fullPath)) {
-    Epub(fullPath, "/.inkmod").clearCache();
+    Epub(fullPath, "/.inkopt").clearCache();
     BookmarkStore::deleteForFilePath(fullPath, "epub");
   } else if (FsHelpers::hasXtcExtension(fullPath)) {
     BookmarkStore::deleteForFilePath(fullPath, "xtc");
@@ -73,7 +73,7 @@ bool deleteBookStats(const std::string& fullPath) {
   if (!FsHelpers::hasEpubExtension(fullPath)) {
     return false;
   }
-  const Epub epub(fullPath, "/.inkmod");
+  const Epub epub(fullPath, "/.inkopt");
   return BookReadingStats::remove(epub.getCachePath());
 }
 
@@ -82,7 +82,7 @@ std::string confirmationHeading(const StrId actionLabelId) {
 }
 
 bool isEpubCompleted(const std::string& fullPath) {
-  const Epub epub(fullPath, "/.inkmod");
+  const Epub epub(fullPath, "/.inkopt");
   return BookReadingStats::load(epub.getCachePath()).isCompleted;
 }
 
@@ -91,7 +91,7 @@ bool toggleEpubCompleted(const std::string& fullPath, const std::string& display
     return false;
   }
 
-  Epub epub(fullPath, "/.inkmod");
+  Epub epub(fullPath, "/.inkopt");
   epub.setupCacheDir();
 
   BookReadingStats stats = BookReadingStats::load(epub.getCachePath());

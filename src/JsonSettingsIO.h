@@ -1,20 +1,20 @@
 #pragma once
 
-class InkMODSettings;
-class InkMODState;
+class InkOptimumSettings;
+class InkOptimumState;
 class WifiCredentialStore;
 class RecentBooksStore;
 class OpdsServerStore;
 
 namespace JsonSettingsIO {
 
-// InkMODSettings
-bool saveSettings(const InkMODSettings& s, const char* path);
-bool loadSettings(InkMODSettings& s, const char* json, bool* needsResave = nullptr);
+// InkOptimumSettings
+bool saveSettings(const InkOptimumSettings& s, const char* path);
+bool loadSettings(InkOptimumSettings& s, const char* json, bool* needsResave = nullptr);
 
-// InkMODState
-bool saveState(const InkMODState& s, const char* path);
-bool loadState(InkMODState& s, const char* json);
+// InkOptimumState
+bool saveState(const InkOptimumState& s, const char* path);
+bool loadState(InkOptimumState& s, const char* json);
 
 // WifiCredentialStore
 bool saveWifi(const WifiCredentialStore& store, const char* path);

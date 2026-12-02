@@ -71,7 +71,7 @@ class RecentBooksStore {
   int getCount() const { return static_cast<int>(recentBooks.size()); }
 
   // Clear only the in-memory list. Used by the global cache-clear action
-  // after its backing file has been removed from /.inkmod; intentionally does
+  // after its backing file has been removed from /.inkopt; intentionally does
   // not save an empty file back to disk.
   void clearInMemory() { recentBooks.clear(); }
 

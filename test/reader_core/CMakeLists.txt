@@ -15,7 +15,7 @@ add_executable(reader_core_io_test
 
 target_link_libraries(reader_core_io_test PRIVATE
   GTest::gtest_main
-  inkmod_test_common
+  inkopt_test_common
 )
 
 gtest_discover_tests(reader_core_io_test)

@@ -17,7 +17,7 @@
 #include <algorithm>
 #include <ctime>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "MappedInputManager.h"
 #include "SdCardFontSystem.h"
 #include "WifiCredentialStore.h"
@@ -633,11 +633,11 @@ void WifiSelectionActivity::attemptConnection() {
   sConnectionAttemptLoggingActive = true;
 #endif
 
-  // Set hostname so routers show "InkMOD-Reader-AABBCCDDEEFF" instead of "esp32-XXXXXXXXXXXX"
+  // Set hostname so routers show "InkOptimum-Reader-AABBCCDDEEFF" instead of "esp32-XXXXXXXXXXXX"
   BootLog::step("WIFI", "attemptConnection: reading MAC address for hostname");
   String mac = WiFi.macAddress();
   mac.replace(":", "");
-  String hostname = "InkMOD-Reader-" + mac;
+  String hostname = "InkOptimum-Reader-" + mac;
   WiFi.setHostname(hostname.c_str());
 
   BootLog::step("WIFI", "attemptConnection: calling WiFi.begin() - this is the one call in this whole path that isn't obviously bounded");

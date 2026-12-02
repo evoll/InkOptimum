@@ -12,7 +12,7 @@ PluginHttp::PluginHttp() {
   TlsTrust::apply(http_);
   http_.setTimeout(20000);
   http_.setFollowRedirects(4);
-  http_.setUserAgent("InkMOD-Plugins/1");
+  http_.setUserAgent("InkOptimum-Plugins/1");
   http_.setReuse(true);
 }
 

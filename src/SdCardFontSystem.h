@@ -33,7 +33,7 @@ class SdCardFontSystem {
   void releaseLoadedFont(GfxRenderer& renderer);
 
   /// Resolve an SD card font ID from family name + fontSize enum.
-  /// Returns 0 if not found. Used by InkMODSettings::getReaderFontId().
+  /// Returns 0 if not found. Used by InkOptimumSettings::getReaderFontId().
   int resolveFontId(const char* familyName, uint8_t fontSizeEnum) const;
 
   /// Load an arbitrary family at a fixed point size for a one-off preview

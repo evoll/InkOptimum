@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plugin Hub: a small stdlib-only HTTP(S) server that hosts inkMOD/CrossPoint SD plugins.
+"""Plugin Hub: a small stdlib-only HTTP(S) server that hosts InkOptimum/CrossPoint SD plugins.
 
   python3 server.py --dir ./plugins --port 8443 --cert fullchain.pem --key privkey.pem
   HUB_TOKEN=secret python3 server.py --dir ./plugins --public-url https://hub.example.com

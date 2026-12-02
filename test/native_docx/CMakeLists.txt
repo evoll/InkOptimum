@@ -19,7 +19,7 @@ target_include_directories(NativeDocxTest PRIVATE
 )
 
 target_link_libraries(NativeDocxTest PRIVATE
-  inkmod_test_common
+  inkopt_test_common
   GTest::gtest_main
 )
 

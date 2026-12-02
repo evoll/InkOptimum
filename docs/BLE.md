@@ -4,7 +4,7 @@
 
 ## Подключено к прошивке (собирается: x4pro-developer, Flash 83,8%)
 - `lib/BlePageTurner` (радио, политика, привязка кнопок, JSON) с тестами; `freeink-sdk/.../BleKeyboardHost` обновлён до SDK main.
-- Настройки: `InkMODSettings::ble`, сохраняется в settings.json теми же ключами, что в CrossPoint.
+- Настройки: `InkOptimumSettings::ble`, сохраняется в settings.json теми же ключами, что в CrossPoint.
 - Ввод пульта: `MappedInputManager::injectRemoteClick` (Подтвердить, Назад, вперёд, назад), `Activity::acceptsRemoteInput/remoteTurn/remoteShortcut/remoteInputBlocked`.
 - `ActivityManager`: `remoteTurn/remoteClick/remoteShortcut`, счётчик экранов `visit()`, `isForegroundHomeShown()`, остановка радио перед сменой экрана (`beforeScreenChange`), `RenderLock::Mode::Try`.
 - `main.cpp`: хост-интерфейс модуля, `bleturner::begin/tick/beforeSleep`; пульт считается активностью (таймер сна).

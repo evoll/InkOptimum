@@ -14,8 +14,8 @@
 #include <string>
 #include <vector>
 
-#include "InkMODSettings.h"
-#include "InkMODState.h"
+#include "InkOptimumSettings.h"
+#include "InkOptimumState.h"
 #include "OpdsProfile.h"
 #include "OpdsServerStore.h"
 #include "RecentBooksStore.h"
@@ -23,49 +23,49 @@
 #include "WifiCredentialStore.h"
 
 // Convert legacy settings.
-void applyLegacyStatusBarSettings(InkMODSettings& settings) {
-  switch (static_cast<InkMODSettings::STATUS_BAR_MODE>(settings.statusBar)) {
-    case InkMODSettings::NONE:
+void applyLegacyStatusBarSettings(InkOptimumSettings& settings) {
+  switch (static_cast<InkOptimumSettings::STATUS_BAR_MODE>(settings.statusBar)) {
+    case InkOptimumSettings::NONE:
       settings.statusBarChapterPageCount = 0;
       settings.statusBarBookProgressPercentage = 0;
-      settings.statusBarProgressBar = InkMODSettings::HIDE_PROGRESS;
-      settings.statusBarTitle = InkMODSettings::HIDE_TITLE;
+      settings.statusBarProgressBar = InkOptimumSettings::HIDE_PROGRESS;
+      settings.statusBarTitle = InkOptimumSettings::HIDE_TITLE;
       settings.statusBarBattery = 0;
       break;
-    case InkMODSettings::NO_PROGRESS:
+    case InkOptimumSettings::NO_PROGRESS:
       settings.statusBarChapterPageCount = 0;
       settings.statusBarBookProgressPercentage = 0;
-      settings.statusBarProgressBar = InkMODSettings::HIDE_PROGRESS;
-      settings.statusBarTitle = InkMODSettings::CHAPTER_TITLE;
+      settings.statusBarProgressBar = InkOptimumSettings::HIDE_PROGRESS;
+      settings.statusBarTitle = InkOptimumSettings::CHAPTER_TITLE;
       settings.statusBarBattery = 1;
       break;
-    case InkMODSettings::BOOK_PROGRESS_BAR:
+    case InkOptimumSettings::BOOK_PROGRESS_BAR:
       settings.statusBarChapterPageCount = 1;
       settings.statusBarBookProgressPercentage = 0;
-      settings.statusBarProgressBar = InkMODSettings::BOOK_PROGRESS;
-      settings.statusBarTitle = InkMODSettings::CHAPTER_TITLE;
+      settings.statusBarProgressBar = InkOptimumSettings::BOOK_PROGRESS;
+      settings.statusBarTitle = InkOptimumSettings::CHAPTER_TITLE;
       settings.statusBarBattery = 1;
       break;
-    case InkMODSettings::ONLY_BOOK_PROGRESS_BAR:
+    case InkOptimumSettings::ONLY_BOOK_PROGRESS_BAR:
       settings.statusBarChapterPageCount = 1;
       settings.statusBarBookProgressPercentage = 0;
-      settings.statusBarProgressBar = InkMODSettings::BOOK_PROGRESS;
-      settings.statusBarTitle = InkMODSettings::HIDE_TITLE;
+      settings.statusBarProgressBar = InkOptimumSettings::BOOK_PROGRESS;
+      settings.statusBarTitle = InkOptimumSettings::HIDE_TITLE;
       settings.statusBarBattery = 0;
       break;
-    case InkMODSettings::CHAPTER_PROGRESS_BAR:
+    case InkOptimumSettings::CHAPTER_PROGRESS_BAR:
       settings.statusBarChapterPageCount = 0;
       settings.statusBarBookProgressPercentage = 1;
-      settings.statusBarProgressBar = InkMODSettings::CHAPTER_PROGRESS;
-      settings.statusBarTitle = InkMODSettings::CHAPTER_TITLE;
+      settings.statusBarProgressBar = InkOptimumSettings::CHAPTER_PROGRESS;
+      settings.statusBarTitle = InkOptimumSettings::CHAPTER_TITLE;
       settings.statusBarBattery = 1;
       break;
-    case InkMODSettings::FULL:
+    case InkOptimumSettings::FULL:
     default:
       settings.statusBarChapterPageCount = 1;
       settings.statusBarBookProgressPercentage = 1;
-      settings.statusBarProgressBar = InkMODSettings::HIDE_PROGRESS;
-      settings.statusBarTitle = InkMODSettings::CHAPTER_TITLE;
+      settings.statusBarProgressBar = InkOptimumSettings::HIDE_PROGRESS;
+      settings.statusBarTitle = InkOptimumSettings::CHAPTER_TITLE;
       settings.statusBarBattery = 1;
       break;
   }
@@ -90,16 +90,16 @@ uint8_t defaultEnumRawValue(const SettingInfo& info, uint8_t fieldDefault) {
 
 bool isSleepScreenSetting(const SettingInfo& info) { return info.key && strcmp(info.key, "sleepScreen") == 0; }
 
-// ---- InkMODState ----
+// ---- InkOptimumState ----
 
-bool JsonSettingsIO::saveState(const InkMODState& s, const char* path) {
+bool JsonSettingsIO::saveState(const InkOptimumState& s, const char* path) {
   JsonDocument doc;
   doc["openEpubPath"] = s.openEpubPath;
   doc["favoriteSleepImagePath"] = s.favoriteSleepImagePath;
   doc["timeoutSleepImagePath"] = s.timeoutSleepImagePath;
   doc["preferredSleepFolderPath"] = s.preferredSleepFolderPath;
   JsonArray recentArr = doc["recentSleepImages"].to<JsonArray>();
-  for (int i = 0; i < InkMODState::SLEEP_RECENT_COUNT; i++) recentArr.add(s.recentSleepImages[i]);
+  for (int i = 0; i < InkOptimumState::SLEEP_RECENT_COUNT; i++) recentArr.add(s.recentSleepImages[i]);
   doc["recentSleepPos"] = s.recentSleepPos;
   doc["recentSleepFill"] = s.recentSleepFill;
   doc["readerActivityLoadCount"] = s.readerActivityLoadCount;
@@ -115,7 +115,7 @@ bool JsonSettingsIO::saveState(const InkMODState& s, const char* path) {
   return Storage.writeFile(path, json);
 }
 
-bool JsonSettingsIO::loadState(InkMODState& s, const char* json) {
+bool JsonSettingsIO::loadState(InkOptimumState& s, const char* json) {
   JsonDocument doc;
   auto error = deserializeJson(doc, json);
   if (error) {
@@ -131,11 +131,11 @@ bool JsonSettingsIO::loadState(InkMODState& s, const char* json) {
   JsonArrayConst recentArr = doc["recentSleepImages"];
   const int actualCount = recentArr.isNull() ? 0
                                              : std::min(static_cast<int>(recentArr.size()),
-                                                        static_cast<int>(InkMODState::SLEEP_RECENT_COUNT));
+                                                        static_cast<int>(InkOptimumState::SLEEP_RECENT_COUNT));
   for (int i = 0; i < actualCount; i++) s.recentSleepImages[i] = recentArr[i] | static_cast<uint16_t>(0);
   s.recentSleepPos = doc["recentSleepPos"] | static_cast<uint8_t>(0);
-  if (s.recentSleepPos >= InkMODState::SLEEP_RECENT_COUNT)
-    s.recentSleepPos = actualCount > 0 ? s.recentSleepPos % InkMODState::SLEEP_RECENT_COUNT : 0;
+  if (s.recentSleepPos >= InkOptimumState::SLEEP_RECENT_COUNT)
+    s.recentSleepPos = actualCount > 0 ? s.recentSleepPos % InkOptimumState::SLEEP_RECENT_COUNT : 0;
   s.recentSleepFill = doc["recentSleepFill"] | static_cast<uint8_t>(0);
   s.recentSleepFill = static_cast<uint8_t>(std::min(static_cast<int>(s.recentSleepFill), actualCount));
   // Migrate legacy single-image field from old state.json (pre-recency-buffer).
@@ -154,9 +154,9 @@ bool JsonSettingsIO::loadState(InkMODState& s, const char* json) {
   return true;
 }
 
-// ---- InkMODSettings ----
+// ---- InkOptimumSettings ----
 
-bool JsonSettingsIO::saveSettings(const InkMODSettings& s, const char* path) {
+bool JsonSettingsIO::saveSettings(const InkOptimumSettings& s, const char* path) {
   JsonDocument doc;
   doc["readerParagraphDefaultsV1"] = 1;
 
@@ -175,7 +175,7 @@ bool JsonSettingsIO::saveSettings(const InkMODSettings& s, const char* path) {
     } else {
       uint8_t value = s.*(info.valuePtr);
       if (isSleepScreenSetting(info)) {
-        value = InkMODSettings::sleepScreenModeToStorage(value);
+        value = InkOptimumSettings::sleepScreenModeToStorage(value);
       }
       doc[info.key] = value;
     }
@@ -210,7 +210,7 @@ bool JsonSettingsIO::saveSettings(const InkMODSettings& s, const char* path) {
   // Separate from the legacy clock sync flag because older builds synced time
   // only, leaving the RTC date registers at their placeholder/default value.
   doc["clockDateHasBeenSynced"] = s.clockDateHasBeenSynced;
-  // X4 software-clock fallback seed - see the field comment in InkMODSettings.h.
+  // X4 software-clock fallback seed - see the field comment in InkOptimumSettings.h.
   if (s.clockLastSyncedEpoch != 0) {
     doc["clockLastSyncedEpoch"] = s.clockLastSyncedEpoch;
   }
@@ -222,7 +222,7 @@ bool JsonSettingsIO::saveSettings(const InkMODSettings& s, const char* path) {
   return Storage.writeFile(path, json);
 }
 
-bool JsonSettingsIO::loadSettings(InkMODSettings& s, const char* json, bool* needsResave) {
+bool JsonSettingsIO::loadSettings(InkOptimumSettings& s, const char* json, bool* needsResave) {
   if (needsResave) *needsResave = false;
   JsonDocument doc;
   auto error = deserializeJson(doc, json);
@@ -233,7 +233,7 @@ bool JsonSettingsIO::loadSettings(InkMODSettings& s, const char* json, bool* nee
 
   auto clamp = [](uint8_t val, uint8_t maxVal, uint8_t def) -> uint8_t { return val < maxVal ? val : def; };
   const bool migrateLegacyTiltMode = !doc["tiltPageTurn"].isNull() && doc["tiltPageTurnDirection"].isNull();
-  const uint8_t legacyTiltMode = doc["tiltPageTurn"] | static_cast<uint8_t>(InkMODSettings::TILT_OFF);
+  const uint8_t legacyTiltMode = doc["tiltPageTurn"] | static_cast<uint8_t>(InkOptimumSettings::TILT_OFF);
 
   // Legacy migration: if statusBarChapterPageCount is absent this is a pre-refactor settings file.
   // Populate s with migrated values now so the generic loop below picks them up as defaults and clamps them.
@@ -272,7 +272,7 @@ bool JsonSettingsIO::loadSettings(InkMODSettings& s, const char* json, bool* nee
       strncpy(destPtr, val.c_str(), info.stringMaxLen - 1);
       destPtr[info.stringMaxLen - 1] = '\0';
       if (std::strcmp(info.key, "deviceName") == 0 &&
-          std::strlen(destPtr) < InkMODSettings::MIN_DEVICE_NAME_LENGTH) {
+          std::strlen(destPtr) < InkOptimumSettings::MIN_DEVICE_NAME_LENGTH) {
         destPtr[0] = '\0';
         if (needsResave) *needsResave = true;
       }
@@ -280,10 +280,10 @@ bool JsonSettingsIO::loadSettings(InkMODSettings& s, const char* json, bool* nee
       const uint8_t fieldDefault = s.*(info.valuePtr);  // struct-initializer default, read before we overwrite it
       uint8_t v = doc[info.key] | fieldDefault;
       if (isSleepScreenSetting(info)) {
-        const uint8_t storedDefault = InkMODSettings::sleepScreenModeToStorage(fieldDefault);
+        const uint8_t storedDefault = InkOptimumSettings::sleepScreenModeToStorage(fieldDefault);
         const uint8_t storedValue = doc[info.key] | storedDefault;
-        v = InkMODSettings::sleepScreenStorageToMode(storedValue);
-        if (InkMODSettings::sleepScreenModeToStorage(v) != storedValue && needsResave) *needsResave = true;
+        v = InkOptimumSettings::sleepScreenStorageToMode(storedValue);
+        if (InkOptimumSettings::sleepScreenModeToStorage(v) != storedValue && needsResave) *needsResave = true;
         s.*(info.valuePtr) = v;
         continue;
       }
@@ -291,7 +291,7 @@ bool JsonSettingsIO::loadSettings(InkMODSettings& s, const char* json, bool* nee
         const bool isSdFontSize = info.key && strcmp(info.key, "fontSize") == 0 &&
                                   doc["sdFontFamilyName"].is<const char*>() &&
                                   doc["sdFontFamilyName"].as<const char*>()[0] != '\0';
-        if (isSdFontSize && v < InkMODSettings::SD_FONT_MAX_SIZE_STEPS) {
+        if (isSdFontSize && v < InkOptimumSettings::SD_FONT_MAX_SIZE_STEPS) {
           // Keep a saved SD-family size index even when this build's built-in
           // font list has fewer choices; the registry-aware settings list will
           // clamp it to the selected family once SD fonts are discovered.
@@ -330,24 +330,24 @@ bool JsonSettingsIO::loadSettings(InkMODSettings& s, const char* json, bool* nee
   if (doc["fileBrowserDisplay"].isNull()) {
     if (!doc["fileBrowserPreview"].isNull()) {
       s.fileBrowserDisplay =
-          clamp(doc["fileBrowserPreview"] | static_cast<uint8_t>(InkMODSettings::FILE_BROWSER_DISPLAY_1_LINE),
-                static_cast<uint8_t>(InkMODSettings::FILE_BROWSER_DISPLAY_COUNT),
-                static_cast<uint8_t>(InkMODSettings::FILE_BROWSER_DISPLAY_1_LINE));
+          clamp(doc["fileBrowserPreview"] | static_cast<uint8_t>(InkOptimumSettings::FILE_BROWSER_DISPLAY_1_LINE),
+                static_cast<uint8_t>(InkOptimumSettings::FILE_BROWSER_DISPLAY_COUNT),
+                static_cast<uint8_t>(InkOptimumSettings::FILE_BROWSER_DISPLAY_1_LINE));
       if (needsResave) *needsResave = true;
-    } else if (s.uiTheme == InkMODSettings::MINIMAL) {
-      s.fileBrowserDisplay = InkMODSettings::FILE_BROWSER_DISPLAY_2_LINES;
+    } else if (s.uiTheme == InkOptimumSettings::MINIMAL) {
+      s.fileBrowserDisplay = InkOptimumSettings::FILE_BROWSER_DISPLAY_2_LINES;
       if (needsResave) *needsResave = true;
     }
   }
 
   if (migrateLegacyTiltMode) {
     if (legacyTiltMode == 1 || legacyTiltMode == 2) {
-      s.tiltPageTurn = InkMODSettings::TILT_ON;
+      s.tiltPageTurn = InkOptimumSettings::TILT_ON;
       s.tiltPageTurnDirection =
-          legacyTiltMode == 2 ? InkMODSettings::TILT_LEFT_RIGHT_INVERTED : InkMODSettings::TILT_LEFT_RIGHT;
+          legacyTiltMode == 2 ? InkOptimumSettings::TILT_LEFT_RIGHT_INVERTED : InkOptimumSettings::TILT_LEFT_RIGHT;
       if (needsResave) *needsResave = true;
     } else {
-      s.tiltPageTurn = InkMODSettings::TILT_OFF;
+      s.tiltPageTurn = InkOptimumSettings::TILT_OFF;
     }
   }
 
@@ -355,21 +355,21 @@ bool JsonSettingsIO::loadSettings(InkMODSettings& s, const char* json, bool* nee
     constexpr uint8_t LEGACY_SHOW_CLOCK_NEVER = 0;
     const uint8_t legacyShowClock =
         clamp(doc["statusBarClock"] | LEGACY_SHOW_CLOCK_NEVER,
-              static_cast<uint8_t>(InkMODSettings::HIDE_CLOCK_MODE_COUNT), LEGACY_SHOW_CLOCK_NEVER);
-    s.hideClock = legacyShowClock == LEGACY_SHOW_CLOCK_NEVER ? InkMODSettings::HIDE_CLOCK_ALWAYS
-                                                             : InkMODSettings::HIDE_CLOCK_NEVER;
+              static_cast<uint8_t>(InkOptimumSettings::HIDE_CLOCK_MODE_COUNT), LEGACY_SHOW_CLOCK_NEVER);
+    s.hideClock = legacyShowClock == LEGACY_SHOW_CLOCK_NEVER ? InkOptimumSettings::HIDE_CLOCK_ALWAYS
+                                                             : InkOptimumSettings::HIDE_CLOCK_NEVER;
     if (needsResave) *needsResave = true;
   }
 
   if (doc["sleepTimeoutMinutes"].isNull() && !doc["sleepTimeout"].isNull()) {
     const uint8_t legacyValue =
-        clamp(doc["sleepTimeout"] | (uint8_t)InkMODSettings::SLEEP_10_MIN, InkMODSettings::SLEEP_TIMEOUT_COUNT,
-              (uint8_t)InkMODSettings::SLEEP_10_MIN);
-    s.sleepTimeoutMinutes = InkMODSettings::sleepTimeoutEnumToMinutes(legacyValue);
+        clamp(doc["sleepTimeout"] | (uint8_t)InkOptimumSettings::SLEEP_10_MIN, InkOptimumSettings::SLEEP_TIMEOUT_COUNT,
+              (uint8_t)InkOptimumSettings::SLEEP_10_MIN);
+    s.sleepTimeoutMinutes = InkOptimumSettings::sleepTimeoutEnumToMinutes(legacyValue);
     if (needsResave) *needsResave = true;
   }
   // Front button remap — managed by RemapFrontButtons sub-activity, not in SettingsList.
-  using S = InkMODSettings;
+  using S = InkOptimumSettings;
   s.frontButtonBack =
       clamp(doc["frontButtonBack"] | (uint8_t)S::FRONT_HW_BACK, S::FRONT_BUTTON_HARDWARE_COUNT, S::FRONT_HW_BACK);
   s.frontButtonConfirm = clamp(doc["frontButtonConfirm"] | (uint8_t)S::FRONT_HW_CONFIRM, S::FRONT_BUTTON_HARDWARE_COUNT,
@@ -378,7 +378,7 @@ bool JsonSettingsIO::loadSettings(InkMODSettings& s, const char* json, bool* nee
       clamp(doc["frontButtonLeft"] | (uint8_t)S::FRONT_HW_LEFT, S::FRONT_BUTTON_HARDWARE_COUNT, S::FRONT_HW_LEFT);
   s.frontButtonRight =
       clamp(doc["frontButtonRight"] | (uint8_t)S::FRONT_HW_RIGHT, S::FRONT_BUTTON_HARDWARE_COUNT, S::FRONT_HW_RIGHT);
-  InkMODSettings::validateFrontButtonMapping(s);
+  InkOptimumSettings::validateFrontButtonMapping(s);
   // Reader-specific front button remap.
   s.readerFrontButtonsEnabled = clamp(doc["readerFrontButtonsEnabled"] | (uint8_t)0, (uint8_t)2, (uint8_t)0);
   s.readerFrontButtonBack =
@@ -389,11 +389,11 @@ bool JsonSettingsIO::loadSettings(InkMODSettings& s, const char* json, bool* nee
       clamp(doc["readerFrontButtonLeft"] | (uint8_t)S::FRONT_HW_LEFT, S::FRONT_BUTTON_HARDWARE_COUNT, S::FRONT_HW_LEFT);
   s.readerFrontButtonRight = clamp(doc["readerFrontButtonRight"] | (uint8_t)S::FRONT_HW_RIGHT,
                                    S::FRONT_BUTTON_HARDWARE_COUNT, S::FRONT_HW_RIGHT);
-  InkMODSettings::validateReaderFrontButtonMapping(s);
+  InkOptimumSettings::validateReaderFrontButtonMapping(s);
 
   // Font family — uses dynamic getter/setter in SettingsList so the generic loop skips it.
   const uint8_t storedFontFamily = doc["fontFamily"] | (uint8_t)0;
-  s.fontFamily = clamp(storedFontFamily, InkMODSettings::BUILTIN_FONT_COUNT, 0);
+  s.fontFamily = clamp(storedFontFamily, InkOptimumSettings::BUILTIN_FONT_COUNT, 0);
   // SD card font family name — not in SettingsList, load manually
   const char* ufn = doc["uiFontFamily"] | "";
   strncpy(s.uiFontFamily, ufn, sizeof(s.uiFontFamily) - 1);
@@ -404,16 +404,16 @@ bool JsonSettingsIO::loadSettings(InkMODSettings& s, const char* json, bool* nee
   const char* sfn = doc["sdFontFamilyName"] | "";
   strncpy(s.sdFontFamilyName, sfn, sizeof(s.sdFontFamilyName) - 1);
   s.sdFontFamilyName[sizeof(s.sdFontFamilyName) - 1] = '\0';
-  if (storedFontFamily >= InkMODSettings::BUILTIN_FONT_COUNT) {
+  if (storedFontFamily >= InkOptimumSettings::BUILTIN_FONT_COUNT) {
     if (needsResave) *needsResave = true;
   }
 
   if (doc["lineHeightPercent"].isNull() && !doc["lineSpacing"].isNull()) {
-    const uint8_t legacyLineSpacing = clamp(doc["lineSpacing"] | static_cast<uint8_t>(InkMODSettings::NORMAL),
-                                            static_cast<uint8_t>(InkMODSettings::LINE_COMPRESSION_COUNT),
-                                            static_cast<uint8_t>(InkMODSettings::NORMAL));
+    const uint8_t legacyLineSpacing = clamp(doc["lineSpacing"] | static_cast<uint8_t>(InkOptimumSettings::NORMAL),
+                                            static_cast<uint8_t>(InkOptimumSettings::LINE_COMPRESSION_COUNT),
+                                            static_cast<uint8_t>(InkOptimumSettings::NORMAL));
     s.lineHeightPercent =
-        InkMODSettings::legacyLineSpacingToPercent(legacyLineSpacing, s.fontFamily, s.sdFontFamilyName[0] != '\0');
+        InkOptimumSettings::legacyLineSpacingToPercent(legacyLineSpacing, s.fontFamily, s.sdFontFamilyName[0] != '\0');
     if (needsResave) *needsResave = true;
   }
 

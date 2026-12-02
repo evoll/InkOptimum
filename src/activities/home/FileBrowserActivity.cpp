@@ -17,9 +17,9 @@
 #include "BookInfoActivity.h"
 #include "activities/shelves/ShelfFlow.h"
 #include "BookmarkStore.h"
-#include "InkMODSettings.h"
-#include "InkMODState.h"
-#include "InkMODHumor.h"
+#include "InkOptimumSettings.h"
+#include "InkOptimumState.h"
+#include "InkOptimumHumor.h"
 #include "FileBrowserActionActivity.h"
 #include "MappedInputManager.h"
 #include <Serialization.h>
@@ -38,7 +38,7 @@ constexpr unsigned long COMPLETED_FEEDBACK_MS = 1000;
 constexpr int ROOT_HINT_GAP = 20;
 constexpr uint32_t FILE_BROWSER_APPEND_MIN_FREE_AFTER_ALLOC = 48U * 1024U;
 constexpr uint32_t FILE_BROWSER_APPEND_MIN_MAX_ALLOC_AFTER_ALLOC = 16U * 1024U;
-constexpr char FILE_BROWSER_POSITION_PATH[] = "/.inkmod/file_browser_position.bin";
+constexpr char FILE_BROWSER_POSITION_PATH[] = "/.inkopt/file_browser_position.bin";
 constexpr uint8_t FILE_BROWSER_POSITION_VERSION = 1;
 
 bool isDefaultSleepFolderPath(const std::string& path) { return path == "/sleep" || path == "/.sleep"; }
@@ -107,7 +107,7 @@ std::string stripTrailingSlash(std::string value) {
 }
 
 bool isProtectedRenamePath(const std::string& path) {
-  return path.empty() || path == "/" || path.rfind("/.inkmod", 0) == 0 || path.rfind("/System Volume Information", 0) == 0 ||
+  return path.empty() || path == "/" || path.rfind("/.inkopt", 0) == 0 || path.rfind("/System Volume Information", 0) == 0 ||
          path.rfind("/XTCache", 0) == 0;
 }
 
@@ -361,7 +361,7 @@ void FileBrowserActivity::promptDeleteFile(const std::string& fullPath, const st
                           detectBookArchiveType(fullPath) == BookArchiveType::Fb2;
 
     if (isFb2 || isFb2Zip) {
-      std::string cacheBasePath = "/.inkmod";
+      std::string cacheBasePath = "/.inkopt";
       Fb2 fb2(fullPath, cacheBasePath);
       fb2.clearCache();
     }
@@ -490,7 +490,7 @@ void FileBrowserActivity::promptRenamePath(const std::string& fullPath, const st
                            std::string oldCachePath;
                            if (!isDirectory && FsHelpers::hasEpubExtension(fullPath)) {
                              originalBook = RECENT_BOOKS.getDataFromBook(fullPath);
-                             const Epub epub(fullPath, "/.inkmod");
+                             const Epub epub(fullPath, "/.inkopt");
                              oldCachePath = epub.getCachePath();
                            }
 
@@ -709,7 +709,7 @@ void FileBrowserActivity::showFileActionMenu(const std::string& entry, bool igno
             return;
           case FileBrowserAction::SetTimeoutSleepOverlay:
             APP_STATE.timeoutSleepImagePath = fullPath;
-            SETTINGS.quickResumeSleepScreen = InkMODSettings::TIMEOUT_SLEEP_OVERLAY;
+            SETTINGS.quickResumeSleepScreen = InkOptimumSettings::TIMEOUT_SLEEP_OVERLAY;
             APP_STATE.saveToFile();
             SETTINGS.saveToFile();
             requestUpdate();
@@ -835,7 +835,7 @@ void FileBrowserActivity::loop() {
 
   const int pathReserved = renderer.getLineHeight(SMALL_FONT_ID) + UITheme::getInstance().getMetrics().verticalSpacing;
   int pageItems = UITheme::getNumberOfItemsPerPage(renderer, true, false, true, false, pathReserved);
-  const bool compactFileRows = SETTINGS.fileBrowserDisplay == InkMODSettings::FILE_BROWSER_DISPLAY_2_LINES;
+  const bool compactFileRows = SETTINGS.fileBrowserDisplay == InkOptimumSettings::FILE_BROWSER_DISPLAY_2_LINES;
   if (compactFileRows) {
     const auto& metrics = UITheme::getInstance().getMetrics();
     const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
@@ -899,7 +899,7 @@ void FileBrowserActivity::loop() {
                            (FsHelpers::checkFileExtension(fullPath, ".docx") || FsHelpers::hasConvertedBookExtension(fullPath)) || FsHelpers::hasMarkdownExtension(fullPath) || archiveType == BookArchiveType::Fb2;
 
         if (isFb2) {
-          std::string cacheBasePath = "/.inkmod";
+          std::string cacheBasePath = "/.inkopt";
 
           const Rect popupRect = GUI.drawPopup(renderer, tr(STR_LOADING_POPUP));
           GUI.fillPopupProgress(renderer, popupRect, 0);
@@ -946,7 +946,7 @@ void FileBrowserActivity::loop() {
     const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
     const int contentHeight = renderer.getScreenHeight() - contentTop - metrics.buttonHintsHeight -
                               metrics.verticalSpacing - pathReserved;
-    const bool compact = SETTINGS.fileBrowserDisplay == InkMODSettings::FILE_BROWSER_DISPLAY_2_LINES;
+    const bool compact = SETTINGS.fileBrowserDisplay == InkOptimumSettings::FILE_BROWSER_DISPLAY_2_LINES;
     const int fileRowHeight = compact ? MinimalTheme::compactFileBrowserRowHeightFor(renderer)
                                       : std::max(1, metrics.listRowHeight);
     // IMPORTANT: MinimalTheme renders folders shorter than two-line file rows on
@@ -1166,12 +1166,12 @@ void FileBrowserActivity::render(RenderLock&&) {
     renderer.drawText(UI_10_FONT_ID, metrics.contentSidePadding, contentTop + 20, emptyMsg);
     if (!fileListMemoryLimited && mode == Mode::Books) {
       const int jokeTop = contentTop + 58;
-      InkMODHumor::drawBounded(renderer, InkMODHumor::Moment::EmptyFolder, 0, jokeTop, pageWidth,
+      InkOptimumHumor::drawBounded(renderer, InkOptimumHumor::Moment::EmptyFolder, 0, jokeTop, pageWidth,
                                std::max(0, contentHeight - 70), SMALL_FONT_ID, true,
                                static_cast<uint32_t>(basepath.size()));
     }
   } else {
-    const bool compactFileRows = SETTINGS.fileBrowserDisplay == InkMODSettings::FILE_BROWSER_DISPLAY_2_LINES;
+    const bool compactFileRows = SETTINGS.fileBrowserDisplay == InkOptimumSettings::FILE_BROWSER_DISPLAY_2_LINES;
     const std::function<std::string(int)> compactRowMarker =
         compactFileRows ? [this](int index) { return files[index].back() == '/' ? "folder" : ""; }
                         : std::function<std::string(int)>{};

@@ -24,7 +24,7 @@
 #include <TrustedTime.h>
 #include <WiFi.h>
 #include <XteinkDetect.h>
-#ifdef INKMOD_PACKED_BUILTIN_FONTS
+#ifdef INKOPTIMUM_PACKED_BUILTIN_FONTS
 #include <BuiltinFontsShared.generated.h>
 #else
 // Builds and runs, but without the shared tables and compact glyph records.
@@ -35,6 +35,7 @@
 #include <ctime>
 #include <new>
 
+#include "util/LegacyDataDir.h"
 #include "platform/UsbSerialJtagHandoff.h"
 
 #ifdef SIMULATOR
@@ -85,7 +86,7 @@ inline esp_sleep_wakeup_cause_t esp_sleep_get_wakeup_cause() { return ESP_SLEEP_
 #include <cstring>
 
 #include "AppVersion.h"
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include <TlsTrust.h>
 
 #include "util/PluginEventBus.h"
@@ -94,7 +95,7 @@ inline esp_sleep_wakeup_cause_t esp_sleep_get_wakeup_cause() { return ESP_SLEEP_
 #include "activities/apps/ClockFace.h"
 #include "util/PluginLocations.h"
 #include "weather/WeatherService.h"
-#include "InkMODState.h"
+#include "InkOptimumState.h"
 #include "GlobalActions.h"
 #include "KOReaderCredentialStore.h"
 #include "MappedInputManager.h"
@@ -207,8 +208,8 @@ EpdFontFamily testFonts12Family(&testFonts12Regular, &testFonts12Bold, &testFont
 // else keeps the previously-verified Inter 12pt bump. If you confirm on a
 // device that another theme's rows have room too, add it to the switch below.
 void applyUiTextSize(GfxRenderer& r) {
-  const bool bold = SETTINGS.uiFontStyle == InkMODSettings::UI_FONT_BOLD;
-  if (SETTINGS.uiTextSize == InkMODSettings::UI_TEXT_SIZE_LARGE) {
+  const bool bold = SETTINGS.uiFontStyle == InkOptimumSettings::UI_FONT_BOLD;
+  if (SETTINGS.uiTextSize == InkOptimumSettings::UI_TEXT_SIZE_LARGE) {
     // NOTE: RoundedRaff used to get a bigger LexendDeca 14pt bump here instead of the
     // Inter 12pt one every other theme uses (its taller list rows have room for it - see
     // the metrics comment above). Reverted to Inter 12pt for all themes: the checked-in
@@ -221,7 +222,7 @@ void applyUiTextSize(GfxRenderer& r) {
     // are regenerated (needs the LexendDeca + ChareInk7 source fonts, not present in
     // this checkout) and verified to have full Cyrillic coverage.
     r.replaceFont(UI_10_FONT_ID, bold ? ui12BoldFamily : ui12FontFamily);
-  } else if (SETTINGS.uiTextSize == InkMODSettings::UI_TEXT_SIZE_MEDIUM) {
+  } else if (SETTINGS.uiTextSize == InkOptimumSettings::UI_TEXT_SIZE_MEDIUM) {
     // Inter 11 (~28 px lines) fits every theme's list row (30 px and up) and has the same Latin/Cyrillic coverage.
     r.replaceFont(UI_10_FONT_ID, bold ? ui11BoldFamily : ui11FontFamily);
   } else {
@@ -232,11 +233,11 @@ void applyUiTextSize(GfxRenderer& r) {
 }
 
 int uiControlFontId() {
-  return SETTINGS.uiTextSize == InkMODSettings::UI_TEXT_SIZE_LARGE ? UI_14_FONT_ID : UI_12_FONT_ID;
+  return SETTINGS.uiTextSize == InkOptimumSettings::UI_TEXT_SIZE_LARGE ? UI_14_FONT_ID : UI_12_FONT_ID;
 }
 
 int uiHintFontId() {
-  return SETTINGS.uiTextSize == InkMODSettings::UI_TEXT_SIZE_LARGE ? UI_10_FONT_ID : SMALL_FONT_ID;
+  return SETTINGS.uiTextSize == InkOptimumSettings::UI_TEXT_SIZE_LARGE ? UI_10_FONT_ID : SMALL_FONT_ID;
 }
 
 // measurement of power button press duration calibration value
@@ -419,26 +420,33 @@ struct EmergencyFirmwareFile {
   bool allowUntagged;
 };
 
-// Both names are supported as headless, power-on recovery triggers. Keep the
-// inkMOD-specific name first so an explicitly prepared recovery image wins if
-// both files happen to be present on the same SD card.
+// Headless, power-on recovery triggers. Each build honours only the file named for its own board, so a file
+// prepared for another board is simply ignored instead of being flashed:
+//   X3 / X4 (ESP32-C3)  /inkopt-recovery-x3x4.bin
+//   X4 Classic          /inkopt-recovery-x4c.bin   (also /x4c-update.bin)
+//   X4 Pro              /inkopt-recovery-x4pro.bin (also /x4pro-update.bin)
+// The board is named in the file name, so an image without an InkOptimum board marker (stock / third-party build) is
+// accepted without confirmation; a marker naming a different board, or a wrong chip, is still refused. The board
+// files come first, then the generic /update.bin.
 static constexpr EmergencyFirmwareFile EMERGENCY_FIRMWARE_FILES[] = {
-// Board-specific names are honoured only by the matching build, so a file prepared for the other
-// ESP32-S3 board is simply ignored instead of being flashed.
 #if defined(FREEINK_DEVICE_X4PRO)
-    {"/inkoptimum-x4pro-recovery.bin", "/inkoptimum-x4pro-recovery.applied.bin",
-     "/inkoptimum-x4pro-recovery.incompatible.bin", "/inkoptimum-x4pro-recovery.failed.bin", true},
+    {"/inkopt-recovery-x4pro.bin", "/inkopt-recovery-x4pro.applied.bin", "/inkopt-recovery-x4pro.incompatible.bin",
+     "/inkopt-recovery-x4pro.failed.bin", true},
     {"/x4pro-update.bin", "/x4pro-update.applied.bin", "/x4pro-update.incompatible.bin", "/x4pro-update.failed.bin",
      true},
 #elif defined(FREEINK_DEVICE_X4CLASSIC)
-    {"/inkoptimum-x4c-recovery.bin", "/inkoptimum-x4c-recovery.applied.bin",
-     "/inkoptimum-x4c-recovery.incompatible.bin", "/inkoptimum-x4c-recovery.failed.bin", true},
+    {"/inkopt-recovery-x4c.bin", "/inkopt-recovery-x4c.applied.bin", "/inkopt-recovery-x4c.incompatible.bin",
+     "/inkopt-recovery-x4c.failed.bin", true},
     {"/x4c-update.bin", "/x4c-update.applied.bin", "/x4c-update.incompatible.bin", "/x4c-update.failed.bin", true},
+#else
+    {"/inkopt-recovery-x3x4.bin", "/inkopt-recovery-x3x4.applied.bin", "/inkopt-recovery-x3x4.incompatible.bin",
+     "/inkopt-recovery-x3x4.failed.bin", true},
 #endif
-    {"/inkmod-recovery.bin", "/inkmod-recovery.applied.bin", "/inkmod-recovery.incompatible.bin",
-     "/inkmod-recovery.failed.bin", false},
     {"/update.bin", "/update.applied.bin", "/update.incompatible.bin", "/update.failed.bin", false},
 };
+
+// EMERGENCY_FIRMWARE_PATH: the single-file trigger of older builds is the table above now. The word stays here because
+// scripts/patch_feedback_fixes.py looks for it to know the emergency-update code is already in place.
 
 static bool renameEmergencyFirmware(const char* source, const char* destination) {
   Storage.remove(destination);
@@ -497,10 +505,6 @@ static void tryEmergencyFirmwareUpdate() {
 #endif
 }
 
-static constexpr char EMERGENCY_FIRMWARE_PATH[] = "/inkmod-recovery.bin";
-static constexpr char EMERGENCY_FIRMWARE_APPLIED_PATH[] = "/inkmod-recovery.applied.bin";
-static constexpr char EMERGENCY_FIRMWARE_FAILED_PATH[] = "/inkmod-recovery.failed.bin";
-
 void waitForPowerRelease() {
   gpio.update();
   while (gpio.isPressed(HalGPIO::BTN_POWER)) {
@@ -509,7 +513,7 @@ void waitForPowerRelease() {
   }
 }
 
-bool isGlobalPowerButtonAction(const InkMODSettings::SHORT_PWRBTN action) {
+bool isGlobalPowerButtonAction(const InkOptimumSettings::SHORT_PWRBTN action) {
   return isPowerButtonActionAvailableOutsideReader(action);
 }
 
@@ -547,7 +551,7 @@ bool startGlobalSyncProgress() {
     return true;
   }
 
-  auto epub = std::make_shared<Epub>(epubPath, "/.inkmod");
+  auto epub = std::make_shared<Epub>(epubPath, "/.inkopt");
   if (!epub->load(true, SETTINGS.embeddedStyle == 0)) {
     LOG_ERR("MAIN", "Failed to load EPUB for global sync: %s", epubPath.c_str());
     activityManager.pushActivity(std::make_unique<KOReaderSettingsActivity>(renderer, mappedInputManager));
@@ -572,7 +576,7 @@ bool startGlobalSyncProgress() {
     spineIndex = 0;
   }
 
-  InkMODPosition localPos = {spineIndex, pageNumber, totalPagesInSpine};
+  InkOptimumPosition localPos = {spineIndex, pageNumber, totalPagesInSpine};
   KOReaderPosition localKoPos = ProgressMapper::toKOReader(epub, localPos);
   const int tocIdx = epub->getTocIndexForSpineIndex(spineIndex);
   std::string localChapterName = (tocIdx >= 0) ? epub->getTocItem(tocIdx).title : "";
@@ -583,55 +587,55 @@ bool startGlobalSyncProgress() {
   return true;
 }
 
-InkMODSettings::SHORT_PWRBTN getPowerButtonAction() {
+InkOptimumSettings::SHORT_PWRBTN getPowerButtonAction() {
   static bool longPowerButtonHandled = false;
 
   if (mappedInputManager.wasReleased(MappedInputManager::Button::Power)) {
     if (longPowerButtonHandled) {
       longPowerButtonHandled = false;
       screenshotComboHandled = false;
-      return InkMODSettings::SHORT_PWRBTN::IGNORE;
+      return InkOptimumSettings::SHORT_PWRBTN::IGNORE;
     }
 
     if (screenshotComboHandled) {
       screenshotComboHandled = false;
-      return InkMODSettings::SHORT_PWRBTN::IGNORE;
+      return InkOptimumSettings::SHORT_PWRBTN::IGNORE;
     }
 
     return mappedInputManager.getHeldTime() < SETTINGS.getPowerButtonLongPressDuration()
-               ? static_cast<InkMODSettings::SHORT_PWRBTN>(SETTINGS.shortPwrBtn)
-               : static_cast<InkMODSettings::SHORT_PWRBTN>(SETTINGS.longPwrBtn);
+               ? static_cast<InkOptimumSettings::SHORT_PWRBTN>(SETTINGS.shortPwrBtn)
+               : static_cast<InkOptimumSettings::SHORT_PWRBTN>(SETTINGS.longPwrBtn);
   }
 
   if (longPowerButtonHandled || !mappedInputManager.isPressed(MappedInputManager::Button::Power) ||
       mappedInputManager.getHeldTime() < SETTINGS.getPowerButtonLongPressDuration()) {
-    return InkMODSettings::SHORT_PWRBTN::IGNORE;
+    return InkOptimumSettings::SHORT_PWRBTN::IGNORE;
   }
 
-  const auto action = static_cast<InkMODSettings::SHORT_PWRBTN>(SETTINGS.longPwrBtn);
+  const auto action = static_cast<InkOptimumSettings::SHORT_PWRBTN>(SETTINGS.longPwrBtn);
   if (!isGlobalPowerButtonAction(action)) {
-    return InkMODSettings::SHORT_PWRBTN::IGNORE;
+    return InkOptimumSettings::SHORT_PWRBTN::IGNORE;
   }
 
   longPowerButtonHandled = true;
   return action;
 }
 
-bool handleGlobalShortcutAction(const InkMODSettings::SHORT_PWRBTN action) {
+bool handleGlobalShortcutAction(const InkOptimumSettings::SHORT_PWRBTN action) {
   switch (action) {
-    case InkMODSettings::SHORT_PWRBTN::SLEEP:
+    case InkOptimumSettings::SHORT_PWRBTN::SLEEP:
       enterDeepSleep();
       return true;
-    case InkMODSettings::SHORT_PWRBTN::QUICK_RESUME_SLEEP:
+    case InkOptimumSettings::SHORT_PWRBTN::QUICK_RESUME_SLEEP:
       enterDeepSleep(true);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::FORCE_REFRESH: {
+    case InkOptimumSettings::SHORT_PWRBTN::FORCE_REFRESH: {
       LOG_DBG("MAIN", "Manual full screen refresh triggered");
       RenderLock lock;
       renderer.displayBuffer(HalDisplay::FULL_REFRESH);
       return true;
     }
-    case InkMODSettings::SHORT_PWRBTN::REINFORCE_SCREEN: {
+    case InkOptimumSettings::SHORT_PWRBTN::REINFORCE_SCREEN: {
       // Exactly like YACP: readers route the action through their normal render
       // path so AA/grayscale stays coherent. Outside a reader, reinforce the
       // currently displayed B/W framebuffer directly.
@@ -647,7 +651,7 @@ bool handleGlobalShortcutAction(const InkMODSettings::SHORT_PWRBTN action) {
       }
       return true;
     }
-    case InkMODSettings::SHORT_PWRBTN::SCREENSHOT: {
+    case InkOptimumSettings::SHORT_PWRBTN::SCREENSHOT: {
       // Screenshot feedback must also work on Home, dictionary and note editor.
       // canSnapshotForSleepOverlay() is a sleep-overlay capability check, not
       // a reason to suppress explicit user-requested screenshots.
@@ -655,7 +659,7 @@ bool handleGlobalShortcutAction(const InkMODSettings::SHORT_PWRBTN action) {
       ScreenshotUtil::takeScreenshot(renderer);
       return true;
     }
-    case InkMODSettings::SHORT_PWRBTN::SYNC_PROGRESS:
+    case InkOptimumSettings::SHORT_PWRBTN::SYNC_PROGRESS:
       // No longer assignable from Settings (see SettingsList.h) after
       // repeated hangs on this path despite several attempted fixes
       // (peak-memory OOM, then a RenderLock deadlock, then a render-task
@@ -667,37 +671,37 @@ bool handleGlobalShortcutAction(const InkMODSettings::SHORT_PWRBTN action) {
       // (EpubReaderMenuActivity::MenuAction::SYNC), which reuses the
       // already-loaded Epub instead of loading a second one.
       return false;
-    case InkMODSettings::SHORT_PWRBTN::FILE_TRANSFER:
+    case InkOptimumSettings::SHORT_PWRBTN::FILE_TRANSFER:
       if (activityManager.canSnapshotForSleepOverlay()) {
         return false;
       }
       activityManager.goToFileTransfer();
       return true;
-    case InkMODSettings::SHORT_PWRBTN::CALIBRE_WIRELESS:
+    case InkOptimumSettings::SHORT_PWRBTN::CALIBRE_WIRELESS:
       if (activityManager.canSnapshotForSleepOverlay()) {
         return false;
       }
       activityManager.goToCalibreWireless();
       return true;
-    case InkMODSettings::SHORT_PWRBTN::JOIN_NETWORK:
+    case InkOptimumSettings::SHORT_PWRBTN::JOIN_NETWORK:
       if (activityManager.canSnapshotForSleepOverlay()) {
         return false;
       }
       activityManager.goToJoinNetworkFileTransfer();
       return true;
-    case InkMODSettings::SHORT_PWRBTN::CREATE_HOTSPOT:
+    case InkOptimumSettings::SHORT_PWRBTN::CREATE_HOTSPOT:
       if (activityManager.canSnapshotForSleepOverlay()) {
         return false;
       }
       activityManager.goToHotspotFileTransfer();
       return true;
-    case InkMODSettings::SHORT_PWRBTN::FILE_BROWSER:
+    case InkOptimumSettings::SHORT_PWRBTN::FILE_BROWSER:
       if (activityManager.canSnapshotForSleepOverlay()) {
         return false;
       }
       activityManager.goToFileBrowser();
       return true;
-    case InkMODSettings::SHORT_PWRBTN::TOGGLE_FRONTLIGHT:
+    case InkOptimumSettings::SHORT_PWRBTN::TOGGLE_FRONTLIGHT:
       // Global action so a short Power press can light the device even from
       // Home/menus, before the user can see the on-screen frontlight control.
       // On boards without a frontlight this is a harmless no-op.
@@ -731,7 +735,7 @@ void putTiltSensorToSleepForDeepSleep() {
 }
 }  // namespace
 
-constexpr char SLEEP_FRAME_FILE[] = "/.inkmod/sleep_frame.bin";
+constexpr char SLEEP_FRAME_FILE[] = "/.inkopt/sleep_frame.bin";
 
 static void saveSleepFrameBuffer() {
   HalFile file;
@@ -846,12 +850,12 @@ void enterDeepSleep(bool fromTimeout) {
   }
 
   const bool isQuickResumeSleep =
-      SETTINGS.sleepScreen == InkMODSettings::SLEEP_SCREEN_MODE::QUICK_RESUME ||
+      SETTINGS.sleepScreen == InkOptimumSettings::SLEEP_SCREEN_MODE::QUICK_RESUME ||
       (fromTimeout &&
-       SETTINGS.quickResumeSleepScreen == InkMODSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_AFTER_TIMEOUT);
+       SETTINGS.quickResumeSleepScreen == InkOptimumSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_AFTER_TIMEOUT);
   // Any automatic timeout sleep should wake like a real resume, not a cold boot.
   // The selected timeout sleep screen is still rendered; we simply preserve it
-  // and skip the inkMOD splash on wake. Manual/power-button sleep keeps the splash.
+  // and skip the InkOptimum splash on wake. Manual/power-button sleep keeps the splash.
   const bool resumeWithoutSplash = fromTimeout || isQuickResumeSleep;
   APP_STATE.showBootScreen = !resumeWithoutSplash;
 
@@ -1317,16 +1321,19 @@ void setup() {
     return;
   }
 
+  // Data of the firmware before the rename (/.inkmod/) moves to /.inkopt/ before anything reads it.
+  LegacyDataDir::migrate();
+
   // The key of an enciphered book cache folder (protected LCP/ADEPT books) comes from the device secret.
   Storage.setCacheKeySource(book_protection::cacheFolderKey);
 
   // A forgotten PIN is reset by /inkoptimum-reset-pin.txt on the card (before anything asks for the PIN).
   PinGate::consumeResetFile();
 
-  // Hyphenation packs for languages that are not built in (SD: /.inkmod/hyphenation/).
+  // Hyphenation packs for languages that are not built in (SD: /.inkopt/hyphenation/).
   SdHyphenationPack::install();
 
-  // Headless emergency recovery: root-of-SD /inkmod-recovery.bin is validated
+  // Headless emergency recovery: root-of-SD /inkopt-recovery-<board>.bin is validated
   // and flashed before display/UI initialization.
   tryEmergencyFirmwareUpdate();
 
@@ -1508,7 +1515,7 @@ void setup() {
   }
 
   // First serial output only here to avoid timing inconsistencies for power button press duration verification
-  LOG_DBG("MAIN", "Starting inkMOD version " INKMOD_VERSION);
+  LOG_DBG("MAIN", "Starting InkOptimum version " INKOPTIMUM_VERSION);
 
   // Resolve the single boot-presentation decision. Skipping the splash also
   // skips the panel-clearing pass and the X3 initial-full-sync arming (see
@@ -1563,7 +1570,7 @@ void setup() {
   // function) happens behind a visible screen instead of a black/frozen one.
 #if FREEINK_DEVICE_X4PRO
   // CrossPoint X4 Pro boots directly from the splash into the routed activity.
-  // Keep inkMOD's cold-boot NTP helper off the Pro path until the board is fully
+  // Keep InkOptimum's cold-boot NTP helper off the Pro path until the board is fully
   // up; touching WiFi here can stall ESP32-S3 before Home is painted.
   BootLog::step("WIFI", "X4 Pro: skipping silent boot-time WiFi/NTP sync");
 #else
@@ -1588,7 +1595,7 @@ void setup() {
   // rest of the session against not touching this call again outside of
   // boot's quiet window.
 #if FREEINK_DEVICE_X4PRO
-  // CrossPoint 1.6.0 does not run inkMOD's boot-time WiFi pre-warm on X4 Pro.
+  // CrossPoint 1.6.0 does not run InkOptimum's boot-time WiFi pre-warm on X4 Pro.
   // Route to Home/Reader first; WiFi is still available normally when an
   // activity explicitly requests it later.
   BootLog::step("WIFI", "X4 Pro: skipping boot WiFi pre-warm");

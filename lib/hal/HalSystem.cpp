@@ -204,8 +204,8 @@ void checkPanic() {
   if (panicReset) {
     report = getPanicInfo(true);
   } else {
-    report = "inkMOD version: " INKMOD_VERSION;
-    report += "\ninkMOD variant: " INKMOD_FIRMWARE_VARIANT;
+    report = "InkOptimum version: " INKOPTIMUM_VERSION;
+    report += "\nInkOptimum variant: " INKOPTIMUM_FIRMWARE_VARIANT;
     report += "\n\nDiagnostic reboot (usually OOM or guarded restart).\n";
   }
   const std::string breadcrumbs = getBreadcrumbs();
@@ -236,8 +236,8 @@ std::string getPanicInfo(bool full) {
   } else {
     std::string info;
 
-    info += "inkMOD version: " INKMOD_VERSION;
-    info += "\ninkMOD variant: " INKMOD_FIRMWARE_VARIANT;
+    info += "InkOptimum version: " INKOPTIMUM_VERSION;
+    info += "\nInkOptimum variant: " INKOPTIMUM_FIRMWARE_VARIANT;
     info += "\n\nPanic reason: " + std::string(panicMessage);
     info += "\n\nLast logs:\n" + getLastLogs();
     info += "\n\nStack memory:\n";

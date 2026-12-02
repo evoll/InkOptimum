@@ -1,5 +1,5 @@
 #pragma once
-// Device PIN lock glue (lib/PinLock holds the maths). The record lives in /.inkmod/settings_pin.json (web access to
+// Device PIN lock glue (lib/PinLock holds the maths). The record lives in /.inkopt/settings_pin.json (web access to
 // it is refused like the other credential files). Wrong tries are counted on the card, so power-cycling does not
 // reset the waiting time.
 

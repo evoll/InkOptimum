@@ -19,7 +19,7 @@ target_include_directories(NativeRtfTest PRIVATE
 )
 
 target_link_libraries(NativeRtfTest PRIVATE
-  inkmod_test_common
+  inkopt_test_common
   GTest::gtest_main
 )
 

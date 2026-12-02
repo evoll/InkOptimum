@@ -5,7 +5,7 @@
 #include <functional>
 #include <memory>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "components/themes/BaseTheme.h"
 
 class UITheme {
@@ -23,7 +23,7 @@ class UITheme {
   static void drawCenteredText(const GfxRenderer& renderer, Rect screen, int fontId, int y, const char* text,
                                bool black = true, EpdFontFamily::Style style = EpdFontFamily::REGULAR);
   void reload();
-  void setTheme(InkMODSettings::UI_THEME type);
+  void setTheme(InkOptimumSettings::UI_THEME type);
   static int getNumberOfItemsPerPage(const GfxRenderer& renderer, bool hasHeader, bool hasTabBar, bool hasButtonHints,
                                      bool hasSubtitle, int extraReservedHeight = 0);
   static std::string getCoverThumbPath(const std::string& coverBmpPath, int coverHeight);
@@ -38,7 +38,7 @@ class UITheme {
   const ThemeMetrics* currentMetrics = nullptr;
   ThemeMetrics effectiveMetrics{};
   std::unique_ptr<BaseTheme> currentTheme;
-  InkMODSettings::UI_THEME currentType = static_cast<InkMODSettings::UI_THEME>(0xFF);
+  InkOptimumSettings::UI_THEME currentType = static_cast<InkOptimumSettings::UI_THEME>(0xFF);
 };
 
 #define GUI UITheme::getInstance().getTheme()

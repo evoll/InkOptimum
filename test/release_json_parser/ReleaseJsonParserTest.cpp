@@ -63,7 +63,7 @@ static const char* kRealisticPretty = R"({
   "node_id": "RE_kwDOAbCdEf4AADBN",
   "tag_name": "v2.4.1",
   "target_commitish": "main",
-  "name": "InkMOD Reader v2.4.1",
+  "name": "InkOptimum Reader v2.4.1",
   "draft": false,
   "prerelease": false,
   "created_at": "2026-04-28T10:00:00Z",
@@ -148,7 +148,7 @@ static const char* kRealisticPretty = R"({
 })";
 
 static const char* kRealisticMinified =
-    R"({"url":"https://api.github.com/repos/inkmod-reader/inkmod-reader/releases/12345","assets_url":"https://api.github.com/repos/inkmod-reader/inkmod-reader/releases/12345/assets","id":12345,"author":{"login":"releasebot","id":99887766,"node_id":"MDQ6VXNlcjk5ODg3NzY2","type":"User","site_admin":false},"tag_name":"v2.4.1","target_commitish":"main","name":"InkMOD Reader v2.4.1","draft":false,"prerelease":false,"assets":[{"url":"https://api.github.com/repos/inkmod-reader/inkmod-reader/releases/assets/100001","id":100001,"name":"inkmod-reader-v2.4.1-source.zip","uploader":{"login":"releasebot","id":99887766},"content_type":"application/zip","state":"uploaded","size":2048576,"download_count":42,"browser_download_url":"https://github.com/inkmod-reader/inkmod-reader/releases/download/v2.4.1/inkmod-reader-v2.4.1-source.zip"},{"url":"https://api.github.com/repos/inkmod-reader/inkmod-reader/releases/assets/100002","id":100002,"name":"firmware.bin","uploader":{"login":"releasebot","id":99887766},"content_type":"application/octet-stream","state":"uploaded","size":1572864,"download_count":187,"browser_download_url":"https://github.com/inkmod-reader/inkmod-reader/releases/download/v2.4.1/firmware.bin"},{"url":"https://api.github.com/repos/inkmod-reader/inkmod-reader/releases/assets/100003","id":100003,"name":"checksums.sha256","uploader":{"login":"releasebot","id":99887766},"content_type":"text/plain","state":"uploaded","size":192,"download_count":15,"browser_download_url":"https://github.com/inkmod-reader/inkmod-reader/releases/download/v2.4.1/checksums.sha256"}],"body":"## What's Changed\n\n* Fixed orientation crash","reactions":{"url":"https://api.github.com/repos/inkmod-reader/inkmod-reader/releases/12345/reactions","total_count":5,"+1":3}})";
+    R"({"url":"https://api.github.com/repos/inkmod-reader/inkmod-reader/releases/12345","assets_url":"https://api.github.com/repos/inkmod-reader/inkmod-reader/releases/12345/assets","id":12345,"author":{"login":"releasebot","id":99887766,"node_id":"MDQ6VXNlcjk5ODg3NzY2","type":"User","site_admin":false},"tag_name":"v2.4.1","target_commitish":"main","name":"InkOptimum Reader v2.4.1","draft":false,"prerelease":false,"assets":[{"url":"https://api.github.com/repos/inkmod-reader/inkmod-reader/releases/assets/100001","id":100001,"name":"inkmod-reader-v2.4.1-source.zip","uploader":{"login":"releasebot","id":99887766},"content_type":"application/zip","state":"uploaded","size":2048576,"download_count":42,"browser_download_url":"https://github.com/inkmod-reader/inkmod-reader/releases/download/v2.4.1/inkmod-reader-v2.4.1-source.zip"},{"url":"https://api.github.com/repos/inkmod-reader/inkmod-reader/releases/assets/100002","id":100002,"name":"firmware.bin","uploader":{"login":"releasebot","id":99887766},"content_type":"application/octet-stream","state":"uploaded","size":1572864,"download_count":187,"browser_download_url":"https://github.com/inkmod-reader/inkmod-reader/releases/download/v2.4.1/firmware.bin"},{"url":"https://api.github.com/repos/inkmod-reader/inkmod-reader/releases/assets/100003","id":100003,"name":"checksums.sha256","uploader":{"login":"releasebot","id":99887766},"content_type":"text/plain","state":"uploaded","size":192,"download_count":15,"browser_download_url":"https://github.com/inkmod-reader/inkmod-reader/releases/download/v2.4.1/checksums.sha256"}],"body":"## What's Changed\n\n* Fixed orientation crash","reactions":{"url":"https://api.github.com/repos/inkmod-reader/inkmod-reader/releases/12345/reactions","total_count":5,"+1":3}})";
 
 // Helper: feed JSON in fixed-size chunks
 static void feedChunked(ReleaseJsonParser& p, const char* json, size_t chunkSize) {
@@ -862,16 +862,16 @@ static void testAssetNameDoesNotLeakIntoReleaseName() {
   PASS();
 }
 
-static bool matchesTaggedBuild(const char* name) { return strcmp(name, "inkmod-x3x4.bin") == 0; }
+static bool matchesTaggedBuild(const char* name) { return strcmp(name, "inkopt-x3x4.bin") == 0; }
 
 static void testSignatureAssetIsPairedWithTheChosenFirmware() {
   // The .sig of another build comes first; only "<chosen asset>.sig" counts, in any order.
   ReleaseJsonParser parser(matchesTaggedBuild);
   const char* json =
       R"({"tag_name":"v1","assets":[)"
-      R"({"name":"inkmod-s3.bin.sig","browser_download_url":"https://h/s3.sig","size":64},)"
-      R"({"name":"inkmod-x3x4.bin.sig","browser_download_url":"https://h/x.sig","size":64},)"
-      R"({"name":"inkmod-x3x4.bin","browser_download_url":"https://h/x.bin","size":9,"digest":"sha256:ab"}]})";
+      R"({"name":"inkopt-s3.bin.sig","browser_download_url":"https://h/s3.sig","size":64},)"
+      R"({"name":"inkopt-x3x4.bin.sig","browser_download_url":"https://h/x.sig","size":64},)"
+      R"({"name":"inkopt-x3x4.bin","browser_download_url":"https://h/x.bin","size":9,"digest":"sha256:ab"}]})";
   parser.feed(json, strlen(json));
   ASSERT_TRUE(parser.foundFirmware());
   ASSERT_STREQ(parser.getFirmwareUrl(), "https://h/x.bin");

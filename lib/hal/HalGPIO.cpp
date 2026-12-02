@@ -144,7 +144,7 @@ void HalGPIO::begin() {
   // BoardConfig::ACTIVE already reflects X3 or X4 pins/defaults), THEN
   // resolve the physical panel controller via the SDK's single shared probe
   // - freeink::applyXteinkDisplayController() - for BOTH device families.
-  // inkMOD previously had a bespoke X3-only wrapper here
+  // InkOptimum previously had a bespoke X3-only wrapper here
   // (detectX3DisplayIsUc8279()/detectX3DisplayController(), with its own
   // epd_ovr/epd_det NVS keys) that never went through this same, better-
   // tested shared path the way X4 always did. The EPD controller probe

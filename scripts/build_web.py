@@ -1,4 +1,4 @@
-"""Build the inkMOD web portal: compose pages from shared templates/assets,
+"""Build the InkOptimum web portal: compose pages from shared templates/assets,
 minify, gzip, and emit the C headers that the firmware serves from flash.
 
 Source of truth lives under web/:
@@ -26,18 +26,18 @@ JS_OUT = os.path.join(OUT, "js")
 
 # slug -> (generated identifier, <title>, active nav, extra <head> markup)
 PAGES = {
-    "home":     ("HomePageHtml",     "inkMOD",                   "home",     ""),
-    "files":    ("FilesPageHtml",    "Files - inkMOD",           "files",    '  <script src="/js/jszip.min.js"></script>'),
-    "epubkit":  ("EpubKitPageHtml",  "EPUB Kit - inkMOD",        "epubkit",  '  <script src="/js/jszip.min.js"></script>'),
-    "wallpapers":("WallpapersPageHtml","Sleep Screens - inkMOD",    "wallpapers",""),
-    "settings": ("SettingsPageHtml", "Settings - inkMOD Reader", "settings", ""),
-    "fonts":    ("FontsPageHtml",    "Fonts - inkMOD",           "fonts",    '  <script src="/js/jszip.min.js"></script>'),
-    "weather":  ("WeatherPageHtml",  "Weather - inkMOD",         "weather",  ""),
-    "dictionary":("DictionaryPageHtml","Dictionary - inkMOD",     "dictionary",""),
-    "notes":    ("NotesPageHtml",    "Notes - inkMOD",           "notes",    ""),
-    "diagnostics":("DiagnosticsPageHtml","Diagnostics - inkMOD", "diagnostics",""),
-    "stats":("StatsPageHtml","Reading statistics - inkMOD", "stats",""),
-    "plugins":  ("PluginsPageHtml",  "Plugins - inkMOD",         "plugins",  '  <script src="/js/jszip.min.js"></script>'),
+    "home":     ("HomePageHtml",     "InkOptimum",                   "home",     ""),
+    "files":    ("FilesPageHtml",    "Files - InkOptimum",           "files",    '  <script src="/js/jszip.min.js"></script>'),
+    "epubkit":  ("EpubKitPageHtml",  "EPUB Kit - InkOptimum",        "epubkit",  '  <script src="/js/jszip.min.js"></script>'),
+    "wallpapers":("WallpapersPageHtml","Sleep Screens - InkOptimum",    "wallpapers",""),
+    "settings": ("SettingsPageHtml", "Settings - InkOptimum Reader", "settings", ""),
+    "fonts":    ("FontsPageHtml",    "Fonts - InkOptimum",           "fonts",    '  <script src="/js/jszip.min.js"></script>'),
+    "weather":  ("WeatherPageHtml",  "Weather - InkOptimum",         "weather",  ""),
+    "dictionary":("DictionaryPageHtml","Dictionary - InkOptimum",     "dictionary",""),
+    "notes":    ("NotesPageHtml",    "Notes - InkOptimum",           "notes",    ""),
+    "diagnostics":("DiagnosticsPageHtml","Diagnostics - InkOptimum", "diagnostics",""),
+    "stats":("StatsPageHtml","Reading statistics - InkOptimum", "stats",""),
+    "plugins":  ("PluginsPageHtml",  "Plugins - InkOptimum",         "plugins",  '  <script src="/js/jszip.min.js"></script>'),
 }
 
 PRESERVE_TAGS = "pre|code|textarea|script|style"

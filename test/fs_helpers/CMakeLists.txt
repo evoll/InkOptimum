@@ -9,7 +9,7 @@ target_include_directories(fs_helpers_test PRIVATE
 
 target_link_libraries(fs_helpers_test PRIVATE
   GTest::gtest_main
-  inkmod_test_common
+  inkopt_test_common
 )
 
 gtest_discover_tests(fs_helpers_test)

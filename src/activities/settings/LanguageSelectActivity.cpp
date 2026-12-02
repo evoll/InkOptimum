@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <iterator>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "I18nKeys.h"
 #include "MappedInputManager.h"
 #include "util/LanguagePackLoader.h"

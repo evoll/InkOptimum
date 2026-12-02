@@ -720,9 +720,9 @@ enum class StrId : uint16_t {
   STR_CLIPPING_LIMIT,
   STR_DELETE_CLIPPING_CONFIRM,
   STR_CLIPPING_DELETE_HINT,
-  STR_SUPPORT_INKMOD,
-  STR_SUPPORT_INKMOD_TEXT,
-  STR_SUPPORT_INKMOD_THANKS,
+  STR_SUPPORT_INKOPTIMUM,
+  STR_SUPPORT_INKOPTIMUM_TEXT,
+  STR_SUPPORT_INKOPTIMUM_THANKS,
   STR_SAVE_FAILED,
   STR_CLIPPING_REMOVED,
   STR_TIMEOUT_SLEEP_SCREEN,
@@ -1090,7 +1090,7 @@ inline LangStrings getLanguageStrings(Language lang) {
 }
 
 // FNV-1a hash of the ordered StrId names (SD language pack compatibility check)
-constexpr uint32_t I18N_KEY_HASH = 0x537F1D08u;
+constexpr uint32_t I18N_KEY_HASH = 0x0D6B57DFu;
 
 // Helper function to get language count
 constexpr uint8_t getLanguageCount() { return static_cast<uint8_t>(Language::_COUNT); }

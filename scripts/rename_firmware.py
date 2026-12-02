@@ -6,8 +6,8 @@ Example outputs:
   .pio/build/developer/firmware-developer.bin
   .pio/build/release/firmware-release.bin
 
-Release-candidate outputs when INKMOD_RC_ARTIFACTS=1 append branch/hash/RC.
-Release outputs when INKMOD_RELEASE_VERSION is set append v<version>.
+Release-candidate outputs when INKOPTIMUM_RC_ARTIFACTS=1 append branch/hash/RC.
+Release outputs when INKOPTIMUM_RELEASE_VERSION is set append v<version>.
 """
 
 import os
@@ -76,12 +76,12 @@ def _get_rc_artifact_name(project_dir, env):
     env_name = _get_project_option(env, 'custom_rc_variant') or env['PIOENV']
     branch = (
         _get_project_option(env, 'custom_rc_branch')
-        or os.environ.get('INKMOD_RC_BRANCH')
+        or os.environ.get('INKOPTIMUM_RC_BRANCH')
         or _get_git_branch(project_dir)
     )
     short_hash = (
         _get_project_option(env, 'custom_rc_hash')
-        or os.environ.get('INKMOD_RC_HASH')
+        or os.environ.get('INKOPTIMUM_RC_HASH')
         or _get_git_value(
         project_dir,
         'rev-parse',
@@ -96,12 +96,12 @@ def _get_rc_artifact_name(project_dir, env):
 
 
 def _is_rc_artifact_build(env):
-    flag = _get_project_option(env, 'custom_rc_artifacts') or os.environ.get('INKMOD_RC_ARTIFACTS')
+    flag = _get_project_option(env, 'custom_rc_artifacts') or os.environ.get('INKOPTIMUM_RC_ARTIFACTS')
     return str(flag).strip().lower() in {'1', 'true', 'yes', 'on'}
 
 
 def _get_release_version(env):
-    version = _get_project_option(env, 'custom_release_version') or os.environ.get('INKMOD_RELEASE_VERSION')
+    version = _get_project_option(env, 'custom_release_version') or os.environ.get('INKOPTIMUM_RELEASE_VERSION')
     if not version:
         return None
     version = version.strip()

@@ -31,7 +31,7 @@ void appendLine(const char* text) {
 
 void begin() {
   char header[112];
-  snprintf(header, sizeof(header), "\n=== boot @ %lums | inkMOD " INKMOD_VERSION " (" INKMOD_FIRMWARE_VARIANT ") ===\n",
+  snprintf(header, sizeof(header), "\n=== boot @ %lums | InkOptimum " INKOPTIMUM_VERSION " (" INKOPTIMUM_FIRMWARE_VARIANT ") ===\n",
             static_cast<unsigned long>(millis()));
   appendLine(header);
   started = true;

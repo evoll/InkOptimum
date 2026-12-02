@@ -5,9 +5,9 @@
 #include <string>
 
 /**
- * InkMOD position representation.
+ * InkOptimum position representation.
  */
-struct InkMODPosition {
+struct InkOptimumPosition {
   int spineIndex;                  // Current spine item (chapter) index
   int pageNumber;                  // Current page within the spine item
   int totalPages;                  // Total pages in the current spine item
@@ -31,28 +31,28 @@ struct KOReaderPosition {
 };
 
 /**
- * Maps between InkMOD and KOReader position formats.
+ * Maps between InkOptimum and KOReader position formats.
  *
- * InkMOD tracks position as (spineIndex, pageNumber).
+ * InkOptimum tracks position as (spineIndex, pageNumber).
  * KOReader uses XPath-like strings + percentage.
  *
- * Since InkMOD discards HTML structure during parsing, we generate
+ * Since InkOptimum discards HTML structure during parsing, we generate
  * synthetic XPath strings based on spine index, using percentage as the
  * primary sync mechanism.
  */
 class ProgressMapper {
  public:
   /**
-   * Convert InkMOD position to KOReader format.
+   * Convert InkOptimum position to KOReader format.
    *
    * @param epub The EPUB book
-   * @param pos InkMOD position
+   * @param pos InkOptimum position
    * @return KOReader position
    */
-  static KOReaderPosition toKOReader(const std::shared_ptr<Epub>& epub, const InkMODPosition& pos);
+  static KOReaderPosition toKOReader(const std::shared_ptr<Epub>& epub, const InkOptimumPosition& pos);
 
   /**
-   * Convert KOReader position to InkMOD format.
+   * Convert KOReader position to InkOptimum format.
    *
    * Note: The returned pageNumber may be approximate since different
    * rendering settings produce different page counts.
@@ -61,16 +61,16 @@ class ProgressMapper {
    * @param koPos KOReader position
    * @param currentSpineIndex Index of the currently open spine item (for density estimation)
    * @param totalPagesInCurrentSpine Total pages in the current spine item (for density estimation)
-   * @return InkMOD position
+   * @return InkOptimum position
    */
-  static InkMODPosition toInkMOD(const std::shared_ptr<Epub>& epub, const KOReaderPosition& koPos,
+  static InkOptimumPosition toInkOptimum(const std::shared_ptr<Epub>& epub, const KOReaderPosition& koPos,
                                          int currentSpineIndex = -1, int totalPagesInCurrentSpine = 0);
 
   // FB2-aware reverse mapping. CREngine DocFragment[N] is an internal DOM
   // fragment index, not a stable FB2 chapter number. The mapper therefore
   // resolves a logical source section from structural hints + text-weighted
   // progress and learns a per-book DocFragment<->section calibration.
-  static InkMODPosition toInkMODFb2(const std::shared_ptr<Epub>& epub, const KOReaderPosition& koPos,
+  static InkOptimumPosition toInkOptimumFb2(const std::shared_ptr<Epub>& epub, const KOReaderPosition& koPos,
                                     const std::string& packageCachePath, int currentSpineIndex = -1,
                                     int totalPagesInCurrentSpine = 0);
 
@@ -85,16 +85,16 @@ class ProgressMapper {
 
  public:
   // FB2 packages are rendered through synthetic XHTML internally, but KOReader
-  // opens the original FB2 with crengine. Convert an InkMOD location to a
+  // opens the original FB2 with crengine. Convert an InkOptimum location to a
   // conservative crengine-compatible FB2 XPointer instead of publishing the
   // synthetic XHTML ancestry.
-  static std::string generateFb2CompatibleXPath(const InkMODPosition& pos, int originalSectionOrdinal);
+  static std::string generateFb2CompatibleXPath(const InkOptimumPosition& pos, int originalSectionOrdinal);
 
-  // FB2 source-aware position. Converts inkMOD's virtual slice position into
+  // FB2 source-aware position. Converts InkOptimum's virtual slice position into
   // a source-section paragraph and uses the per-book CREngine calibration to
   // emit the DocFragment number KOReader expects.
   static std::string generateFb2SourceXPath(const std::shared_ptr<Epub>& epub,
                                              const std::string& packageCachePath,
-                                             const InkMODPosition& pos,
+                                             const InkOptimumPosition& pos,
                                              int originalSectionOrdinal);
 };

@@ -7,7 +7,7 @@ struct GlobalReadingStats;
 // Dashboard: a real cover (correct aspect ratio, rounded corners) on the left and a
 // column of right-aligned reading-stat rows on the right, for the home screen and
 // (via drawDashboardSleepScreen) the sleep screen. Geometry and cover-loading are
-// ported from CrossInk's DashboardTheme, sized to fit inkMOD's generic
+// ported from CrossInk's DashboardTheme, sized to fit InkOptimum's generic
 // list-menu-below-the-cover home screen flow (unlike CrossInk, which pairs Dashboard
 // with Minimal's full-screen, no-list navigation - porting that too would mean
 // reworking HomeActivity's navigation, which this patch intentionally does not touch).

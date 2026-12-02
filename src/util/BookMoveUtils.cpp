@@ -5,7 +5,7 @@
 #include <Logging.h>
 
 #include "BookmarkStore.h"
-#include "InkMODState.h"
+#include "InkOptimumState.h"
 #include "RecentBooksStore.h"
 
 namespace {
@@ -39,7 +39,7 @@ bool migrateMovedEpubState(const std::string& oldPath, const std::string& newPat
                            const std::string& title, const std::string& author, const bool keepInRecents) {
   bool ok = true;
 
-  const std::string newCachePath = Epub::cachePathForFilePath(newPath, "/.inkmod");
+  const std::string newCachePath = Epub::cachePathForFilePath(newPath, "/.inkopt");
   if (!oldCachePath.empty() && Storage.exists(oldCachePath.c_str())) {
     if (!Storage.rename(oldCachePath.c_str(), newCachePath.c_str())) {
       LOG_ERR("BookMove", "Failed to rename cache dir %s -> %s (non-fatal)", oldCachePath.c_str(),

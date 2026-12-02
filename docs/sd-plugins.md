@@ -10,7 +10,7 @@ Ported from CrossPoint's SD plugin system (see its `docs/sd-plugins.md`). A plug
     README.md         usage notes, shown on the device (optional)
 ```
 
-Roots, earlier wins on a name clash: `/.inkmod/plugins`, `/.crosspoint/plugins`, `/plugins`, `/.plugins`.
+Roots, earlier wins on a name clash: `/.inkopt/plugins`, `/.crosspoint/plugins`, `/plugins`, `/.plugins`.
 A folder holding an `.installing` file is skipped until the installer removes it.
 
 ## Switch

@@ -4,7 +4,7 @@ target_include_directories(LinkNoteTitleTest PRIVATE ../../src ../../lib/BlePage
   ../../freeink-sdk/libs/network/BleKeyboardHost/include)
 
 target_link_libraries(LinkNoteTitleTest PRIVATE
-  inkmod_test_common
+  inkopt_test_common
   GTest::gtest_main
 )
 

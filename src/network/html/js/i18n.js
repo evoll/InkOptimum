@@ -1,4 +1,4 @@
-// Shared localization for the inkMOD web portal (en / ru).
+// Shared localization for the InkOptimum web portal (en / ru).
 // Loaded once via base.html, before any per-page script runs.
 //
 // Usage:
@@ -23,7 +23,7 @@
   'use strict';
 
   var SUPPORTED = ['en', 'ru'];
-  var STORAGE_KEY = 'inkmod-lang';
+  var STORAGE_KEY = 'inkopt-lang';
 
   var translations = {
     en: {
@@ -46,7 +46,7 @@
       "fonts.catalog_version": "catalogue format is not supported by this firmware",
       "fonts.catalog_unreachable": "Cannot load the catalogue from this browser ({msg}). Use Settings → Fonts on the reader instead.",
       'wallpaper.title': 'Sleep Screen Generator',
-      'wallpaper.subtitle': 'Prepare a transparent PNG for the InkMOD sleep overlay. Processing happens entirely in this browser.',
+      'wallpaper.subtitle': 'Prepare a transparent PNG for the InkOptimum sleep overlay. Processing happens entirely in this browser.',
       'wallpaper.browser_badge': 'Runs in browser',
       'wallpaper.drop_title': 'Drop an image here or click to choose',
       'wallpaper.drop_formats': 'PNG, JPG, WebP, GIF, BMP, AVIF',
@@ -76,15 +76,15 @@
       'wallpaper.brightness': 'Brightness',
       'wallpaper.filename': 'PNG file name',
       'wallpaper.download': 'Download PNG',
-      'wallpaper.export_note': 'The exported PNG keeps real alpha transparency and can be selected in InkMOD as a sleep-screen overlay.',
+      'wallpaper.export_note': 'The exported PNG keeps real alpha transparency and can be selected in InkOptimum as a sleep-screen overlay.',
       'wallpaper.bad_file': 'Please choose an image file.',
       'wallpaper.decode_error': 'The browser could not decode this image.',
       'wallpaper.export_error': 'Could not create PNG.',
-      'footer.tagline': 'inkMOD \u2022 Open Source',
+      'footer.tagline': 'InkOptimum \u2022 Open Source',
 
       'home.title': 'Device Status',
-      'home.support_title': 'Support InkMOD ❤️',
-      'home.support_text': 'InkMOD stays free. If you want to support its development, join the Telegram channel.',
+      'home.support_title': 'Support InkOptimum ❤️',
+      'home.support_text': 'InkOptimum stays free. If you want to support its development, join the Telegram channel.',
       'home.support_button': 'Open @inkmodx4',
       'home.version': 'Version',
       'home.wifi_status': 'WiFi Status',
@@ -572,7 +572,7 @@
       "fonts.catalog_version": "формат каталога не поддерживается этой прошивкой",
       "fonts.catalog_unreachable": "Браузер не смог загрузить каталог ({msg}). Скачайте шрифты на самой читалке: Настройки → Шрифты.",
       'wallpaper.title': 'Генератор заставок',
-      'wallpaper.subtitle': 'Подготовьте PNG с прозрачным фоном для overlay-заставки InkMOD. Вся обработка выполняется в этом браузере.',
+      'wallpaper.subtitle': 'Подготовьте PNG с прозрачным фоном для overlay-заставки InkOptimum. Вся обработка выполняется в этом браузере.',
       'wallpaper.browser_badge': 'Работает в браузере',
       'wallpaper.drop_title': 'Перетащите картинку сюда или нажмите для выбора',
       'wallpaper.drop_formats': 'PNG, JPG, WebP, GIF, BMP, AVIF',
@@ -602,14 +602,14 @@
       'wallpaper.brightness': 'Яркость',
       'wallpaper.filename': 'Имя PNG',
       'wallpaper.download': 'Скачать PNG',
-      'wallpaper.export_note': 'PNG сохраняет настоящий alpha-канал и готов для выбора в InkMOD как overlay-заставка.',
+      'wallpaper.export_note': 'PNG сохраняет настоящий alpha-канал и готов для выбора в InkOptimum как overlay-заставка.',
       'wallpaper.bad_file': 'Выберите файл изображения.',
       'wallpaper.decode_error': 'Браузер не смог открыть эту картинку.',
       'wallpaper.export_error': 'Не удалось создать PNG.',
-      'footer.tagline': 'inkMOD \u2022 \u041E\u0442\u043A\u0440\u044B\u0442\u044B\u0439 \u0438\u0441\u0445\u043E\u0434\u043D\u044B\u0439 \u043A\u043E\u0434',
+      'footer.tagline': 'InkOptimum \u2022 \u041E\u0442\u043A\u0440\u044B\u0442\u044B\u0439 \u0438\u0441\u0445\u043E\u0434\u043D\u044B\u0439 \u043A\u043E\u0434',
 
       'home.title': '\u0421\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430',
-      'home.support_title': 'Поддержать InkMOD ❤️',
+      'home.support_title': 'Поддержать InkOptimum ❤️',
       'home.support_text': 'Прошивка остаётся бесплатной. Если хотите поддержать развитие проекта — заходите в Telegram.',
       'home.support_button': 'Открыть @inkmodx4',
       'home.version': '\u0412\u0435\u0440\u0441\u0438\u044F',

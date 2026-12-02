@@ -3,7 +3,7 @@
  * name: inter_12_ipa_fallback
  * size: 12
  * mode: 1-bit
- * Command used: /mnt/data/inkMOD-v1.1.4_STORAGE_IPA_FINAL/lib/EpdFont/scripts/fontconvert.py inter_12_ipa_fallback 12 /mnt/data/inkMOD-v1.1.4_STORAGE_IPA_FINAL/lib/EpdFont/builtinFonts/source/Inter/Inter-Regular.ttf --additional-intervals 0x0250,0x02FF --additional-intervals 0x1D00,0x1DBF
+ * Command used: /mnt/data/InkOptimum-v1.1.4_STORAGE_IPA_FINAL/lib/EpdFont/scripts/fontconvert.py inter_12_ipa_fallback 12 /mnt/data/InkOptimum-v1.1.4_STORAGE_IPA_FINAL/lib/EpdFont/builtinFonts/source/Inter/Inter-Regular.ttf --additional-intervals 0x0250,0x02FF --additional-intervals 0x1D00,0x1DBF
  */
 #pragma once
 #include "EpdFontData.h"

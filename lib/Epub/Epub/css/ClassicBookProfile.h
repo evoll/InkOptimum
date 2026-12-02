@@ -7,13 +7,13 @@
 #include "Epub/css/CssParser.h"
 #include "Epub/css/CssStyle.h"
 
-// inkMOD Classic Book profile
+// InkOptimum Classic Book profile
 //
 // Applied after publisher stylesheet + inline-style resolution, so these few
 // e-ink layout rules behave like !important without throwing away author font
 // sizes, inline emphasis, links, images, lists, tables, RTL, super/subscript,
 // small-caps or other semantic styling.
-namespace inkmod_book_style {
+namespace inkopt_book_style {
 
 inline char asciiLower(char c) {
   return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;
@@ -230,10 +230,10 @@ inline void apply(const char* tagName, const std::string& classAttr,
   setLayout(style, CssTextAlign::Justify, 1.2f, 0.0f, 0.0f, 0.0f, 0.0f);
 }
 
-}  // namespace inkmod_book_style
+}  // namespace inkopt_book_style
 
-inline void applyInkmodClassicBookProfile(const char* tagName, const std::string& classAttr,
+inline void applyInkOptimumClassicBookProfile(const char* tagName, const std::string& classAttr,
                                           const std::vector<CssAncestorEntry>& ancestors,
                                           CssStyle& style) {
-  inkmod_book_style::apply(tagName, classAttr, ancestors, style);
+  inkopt_book_style::apply(tagName, classAttr, ancestors, style);
 }

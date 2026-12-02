@@ -1,4 +1,4 @@
-#include "SupportInkMODActivity.h"
+#include "SupportInkOptimumActivity.h"
 
 #include <GfxRenderer.h>
 #include <I18n.h>
@@ -14,19 +14,19 @@ namespace {
 constexpr char SUPPORT_URL[] = "https://t.me/inkmodx4";
 }
 
-void SupportInkMODActivity::onEnter() {
+void SupportInkOptimumActivity::onEnter() {
   Activity::onEnter();
   requestUpdate(true);
 }
 
-void SupportInkMODActivity::loop() {
+void SupportInkOptimumActivity::loop() {
   if (mappedInput.wasReleased(MappedInputManager::Button::Back) ||
       mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
     finish();
   }
 }
 
-void SupportInkMODActivity::render(RenderLock&&) {
+void SupportInkOptimumActivity::render(RenderLock&&) {
   renderer.clearScreen();
 
   const auto& metrics = UITheme::getInstance().getMetrics();
@@ -34,7 +34,7 @@ void SupportInkMODActivity::render(RenderLock&&) {
   const int pageHeight = renderer.getScreenHeight();
 
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight},
-                 tr(STR_SUPPORT_INKMOD), nullptr, false);
+                 tr(STR_SUPPORT_INKOPTIMUM), nullptr, false);
 
   const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
   const int contentBottom = pageHeight - metrics.buttonHintsHeight - metrics.verticalSpacing;
@@ -42,7 +42,7 @@ void SupportInkMODActivity::render(RenderLock&&) {
   const int textWidth = pageWidth - sideMargin * 2;
 
   const auto introLines =
-      renderer.wrappedText(UI_10_FONT_ID, tr(STR_SUPPORT_INKMOD_TEXT), textWidth, 3, EpdFontFamily::REGULAR);
+      renderer.wrappedText(UI_10_FONT_ID, tr(STR_SUPPORT_INKOPTIMUM_TEXT), textWidth, 3, EpdFontFamily::REGULAR);
 
   int y = contentTop + 4;
   for (const auto& line : introLines) {
@@ -64,7 +64,7 @@ void SupportInkMODActivity::render(RenderLock&&) {
   const int thanksY = channelY + renderer.getLineHeight(UI_10_FONT_ID) + 5;
   if (thanksY + renderer.getLineHeight(SMALL_FONT_ID) < contentBottom) {
     const auto thanks =
-        renderer.wrappedText(SMALL_FONT_ID, tr(STR_SUPPORT_INKMOD_THANKS), textWidth, 2, EpdFontFamily::REGULAR);
+        renderer.wrappedText(SMALL_FONT_ID, tr(STR_SUPPORT_INKOPTIMUM_THANKS), textWidth, 2, EpdFontFamily::REGULAR);
     int ty = thanksY;
     for (const auto& line : thanks) {
       renderer.drawCenteredText(SMALL_FONT_ID, ty, line.c_str());

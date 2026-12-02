@@ -462,8 +462,8 @@ class Decoder {
     if (ESP.getFreeHeap() < ProgressiveJpegDecoder::REQUIRED_HEADROOM + 8U * 1024U)
       return fail("not enough heap for progressive decoder");
 
-    Storage.ensureDirectoryExists("/.inkmod");
-    coeffPath_ = "/.inkmod/.pjpg_coeff_" + std::to_string(static_cast<unsigned long>(millis())) + ".tmp";
+    Storage.ensureDirectoryExists("/.inkopt");
+    coeffPath_ = "/.inkopt/.pjpg_coeff_" + std::to_string(static_cast<unsigned long>(millis())) + ".tmp";
     coeff_ = Storage.open(coeffPath_.c_str(), O_RDWR | O_CREAT | O_TRUNC);
     if (!coeff_) return fail("cannot create coefficient backing file");
 

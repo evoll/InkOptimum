@@ -50,11 +50,11 @@ static constexpr int GLOBAL_STATS_FILE_SIZE_V1 = 13;
 static constexpr uint8_t GLOBAL_STATS_VERSION_V2 = 2;
 static constexpr int GLOBAL_STATS_FILE_SIZE_V2 = 17;
 static constexpr int GLOBAL_STATS_FILE_SIZE = static_cast<int>(GlobalReadingStats::CURRENT_FILE_SIZE);
-static constexpr char GLOBAL_STATS_PATH[] = "/.inkmod/global_stats.bin";
-static constexpr char GLOBAL_STATS_BAK_PATH[] = "/.inkmod/global_stats.bin.bak";
-static constexpr char SYNCED_STATS_DIR[] = "/.inkmod/synced_stats";
+static constexpr char GLOBAL_STATS_PATH[] = "/.inkopt/global_stats.bin";
+static constexpr char GLOBAL_STATS_BAK_PATH[] = "/.inkopt/global_stats.bin.bak";
+static constexpr char SYNCED_STATS_DIR[] = "/.inkopt/synced_stats";
 static constexpr char SERVER_SUMMARY_FILE[] = "server_summary.bin";
-static constexpr char SERVER_SUMMARY_PATH[] = "/.inkmod/synced_stats/server_summary.bin";
+static constexpr char SERVER_SUMMARY_PATH[] = "/.inkopt/synced_stats/server_summary.bin";
 static bool s_blockDestructiveSave = false;
 
 uint32_t readLe32(const uint8_t* data, const int offset) {
@@ -323,7 +323,7 @@ bool GlobalReadingStats::hasSyncedStats() {
 }
 
 GlobalReadingStats GlobalReadingStats::loadAggregated(const GlobalReadingStats& localStats) {
-  // Keep inkMOD's rich per-device statistics as the source of the detailed
+  // Keep InkOptimum's rich per-device statistics as the source of the detailed
   // buckets/history. CrossPoint's /stats/summary may legitimately contain only
   // aggregate totals; returning it wholesale would zero "time of day", "day of
   // week" and streak/history on the UI.
@@ -378,7 +378,7 @@ GlobalReadingStats GlobalReadingStats::loadAggregated(const GlobalReadingStats& 
   if (hasServerSummary) {
     // The server is authoritative for additive all-device totals and avoids
     // double counting stale/missing peer files. Preserve the rich local/peer
-    // buckets above because those are inkMOD-specific and may not exist in the
+    // buckets above because those are InkOptimum-specific and may not exist in the
     // CrossPoint summary response.
     stats.totalSessions = serverSummary.totalSessions;
     stats.totalReadingSeconds = serverSummary.totalReadingSeconds;

@@ -9,14 +9,14 @@
 #include <new>
 #include <utility>
 
-#if INKMOD_VECTOR_FONTS
+#if INKOPTIMUM_VECTOR_FONTS
 #include <FontPsram.h>
 #include <HalStorage.h>
 #include <TtfEpdFont.h>
 #include <esp_heap_caps.h>
 #endif
 
-#if INKMOD_VECTOR_FONTS
+#if INKOPTIMUM_VECTOR_FONTS
 // One open TTF/OTF/TTC per style role. Small files are read fully into PSRAM (fastest, GPOS
 // kerning available); big ones (multi-MB variable/CJK) stream from the SD card on demand.
 struct SdCardFontManager::VectorState {
@@ -92,7 +92,7 @@ SdCardFontManager::~SdCardFontManager() {
   for (auto& lf : loaded_) {
     delete lf.font;
   }
-#if INKMOD_VECTOR_FONTS
+#if INKOPTIMUM_VECTOR_FONTS
   delete vector_;
   delete headingVector_;
 #endif
@@ -171,7 +171,7 @@ bool SdCardFontManager::loadFamily(const SdCardFontFamilyInfo& family, GfxRender
 
 bool SdCardFontManager::loadVectorFamily(const SdCardFontFamilyInfo& family, GfxRenderer& renderer,
                                          const uint8_t pointSize, VectorState*& slot, int& fontIdSlot) {
-#if INKMOD_VECTOR_FONTS
+#if INKOPTIMUM_VECTOR_FONTS
   auto* state = new (std::nothrow) VectorState();
   if (!state) {
     LOG_ERR("SDMGR", "OOM: vector font state for %s", family.name.c_str());
@@ -211,7 +211,7 @@ bool SdCardFontManager::loadVectorFamily(const SdCardFontFamilyInfo& family, Gfx
 }
 
 void SdCardFontManager::unloadVector(GfxRenderer& renderer, VectorState*& slot, int& fontIdSlot) {
-#if INKMOD_VECTOR_FONTS
+#if INKOPTIMUM_VECTOR_FONTS
   if (slot) {
     renderer.removeFont(fontIdSlot);
     delete slot;

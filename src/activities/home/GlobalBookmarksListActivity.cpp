@@ -9,7 +9,7 @@
 #include <cstring>
 
 #include "BookmarkStore.h"
-#include "InkMODState.h"
+#include "InkOptimumState.h"
 #include "MappedInputManager.h"
 #include "activities/util/ConfirmationActivity.h"
 #include "activities/util/KeyboardEntryActivity.h"

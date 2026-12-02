@@ -53,7 +53,7 @@ def load_plugins(plugins_dir, base_url):
             "description": manifest.get("description", ""),
             "base": f"{base_url}/{pid}/",
             "files": files,
-            "families": hub.get("families", "inkmod,crosspoint"),
+            "families": hub.get("families", "inkopt,crosspoint"),
             "api_min": hub.get("api_min", 1),
             "requires": hub.get("requires", ""),
             "lists": hub.get("lists", ["all"]),

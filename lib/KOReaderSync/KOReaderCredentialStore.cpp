@@ -16,9 +16,9 @@ namespace {
 constexpr uint8_t KOREADER_FILE_VERSION = 1;
 
 // File paths
-constexpr char KOREADER_FILE_BIN[] = "/.inkmod/koreader.bin";
-constexpr char KOREADER_FILE_JSON[] = "/.inkmod/koreader.json";
-constexpr char KOREADER_FILE_BAK[] = "/.inkmod/koreader.bin.bak";
+constexpr char KOREADER_FILE_BIN[] = "/.inkopt/koreader.bin";
+constexpr char KOREADER_FILE_JSON[] = "/.inkopt/koreader.json";
+constexpr char KOREADER_FILE_BAK[] = "/.inkopt/koreader.bin.bak";
 
 // Default sync server URL
 constexpr char DEFAULT_SERVER_URL[] = "https://sync.crosspointreader.com";
@@ -36,7 +36,7 @@ void legacyDeobfuscate(std::string& data) {
 }  // namespace
 
 bool KOReaderCredentialStore::saveToFile() const {
-  Storage.mkdir("/.inkmod");
+  Storage.mkdir("/.inkopt");
   return KOReaderJsonIO::save(*this, KOREADER_FILE_JSON);
 }
 

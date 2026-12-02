@@ -9,7 +9,7 @@ enum class DocumentMatchMethod : uint8_t {
 };
 
 // Mirrors current CrossPoint sync semantics. New configurations use SMART;
-// existing inkMOD credential files are migrated to ASK_EVERY_TIME so behavior
+// existing InkOptimum credential files are migrated to ASK_EVERY_TIME so behavior
 // does not silently change after updating firmware.
 enum class KOReaderSyncBehavior : uint8_t {
   ASK_EVERY_TIME = 0,
@@ -81,7 +81,7 @@ class KOReaderCredentialStore {
 
   // CrossPoint sync supports the extended rich-position object used by the
   // CrossInk KOReader client. Keep this as a pure URL capability check so the
-  // existing inkMOD credential file format and default server stay untouched.
+  // existing InkOptimum credential file format and default server stay untouched.
   bool usesCrossPointSyncServer() const;
 
   // Document matching method

@@ -56,7 +56,7 @@ class Activity {
   virtual bool allowPowerAsConfirmInReaderMode() const { return false; }
   virtual bool handleHomeGesture() { return false; }
   // Optional configured shortcut action (Home double-tap/hold on X4 Pro).
-  // The raw value is InkMODSettings::SHORT_PWRBTN; non-reader/global actions
+  // The raw value is InkOptimumSettings::SHORT_PWRBTN; non-reader/global actions
   // are handled by ActivityManager when the activity declines it.
   virtual bool handleShortcutAction(uint8_t) { return false; }
   virtual bool canSnapshotForSleepOverlay() const { return false; }

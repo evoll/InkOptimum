@@ -3,10 +3,10 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 # SdFat 2.3.1 as the firmware builds it: scripts/sdfat_patches/ applied by scripts/patch_sdfat.py (the same digest
 # gates as the firmware build), over an in-memory card. The test pins what patches 0005/0006 promise: a new
 # folder's cluster comes out zero whatever it held, in far fewer card write commands.
-# SdFat is fetched at configure time like googletest; with -DINKMOD_SDFAT_DIR=<an unpatched SdFat 2.3.1 checkout>
+# SdFat is fetched at configure time like googletest; with -DINKOPTIMUM_SDFAT_DIR=<an unpatched SdFat 2.3.1 checkout>
 # (library.properties + src/) no download is needed (offline machines).
-if(INKMOD_SDFAT_DIR)
-  set(sdfat_SOURCE_DIR "${INKMOD_SDFAT_DIR}")
+if(INKOPTIMUM_SDFAT_DIR)
+  set(sdfat_SOURCE_DIR "${INKOPTIMUM_SDFAT_DIR}")
 else()
   include(FetchContent)
   FetchContent_Declare(

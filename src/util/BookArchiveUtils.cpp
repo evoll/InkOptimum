@@ -104,9 +104,9 @@ bool extractWrappedEpub(const std::string& archivePath, std::string& outEpubPath
   const uint64_t outerSize = outer.fileSize64();
   outer.close();
 
-  Storage.mkdir("/.inkmod/wrapped_epub", true);
+  Storage.mkdir("/.inkopt/wrapped_epub", true);
   char name[64];
-  std::snprintf(name, sizeof(name), "/.inkmod/wrapped_epub/%08lx.epub",
+  std::snprintf(name, sizeof(name), "/.inkopt/wrapped_epub/%08lx.epub",
                 static_cast<unsigned long>(fnv1aPathAndSize(archivePath, outerSize)));
   const std::string target = name;
 

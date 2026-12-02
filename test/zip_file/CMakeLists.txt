@@ -12,5 +12,5 @@ target_include_directories(ZipFileTest BEFORE PRIVATE
   ${ZIP_TEST_ROOT}/lib/InflateReader
   ${ZIP_TEST_ROOT}/lib/ReaderWork
   ${ZIP_TEST_ROOT}/lib/uzlib/src)
-target_link_libraries(ZipFileTest PRIVATE inkmod_test_common GTest::gtest_main)
+target_link_libraries(ZipFileTest PRIVATE inkopt_test_common GTest::gtest_main)
 gtest_discover_tests(ZipFileTest)

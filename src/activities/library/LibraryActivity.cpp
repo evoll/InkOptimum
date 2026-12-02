@@ -7,7 +7,7 @@
 
 #include <algorithm>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "LibraryIndex.h"
 #include "MappedInputManager.h"
 #include "RecentBooksStore.h"

@@ -319,7 +319,7 @@ std::string coverPathForImageRect(const RecentBook& book, const Rect& imageRect)
   }
 
   if (FsHelpers::hasEpubExtension(book.path)) {
-    Epub epub(book.path, "/.inkmod");
+    Epub epub(book.path, "/.inkopt");
     const std::string adaptive = epub.getAdaptiveThumbBmpPath(imageRect.width, imageRect.height);
     if (!adaptive.empty() && Storage.exists(adaptive.c_str())) {
       return adaptive;
@@ -558,7 +558,7 @@ void MinimalTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const char
   renderer.fillRect(rect.x, rect.y, rect.width, rect.height, false);
   
   const bool showBatteryPercentage =
-      SETTINGS.hideBatteryPercentage != InkMODSettings::HIDE_BATTERY_PERCENTAGE::HIDE_ALWAYS;
+      SETTINGS.hideBatteryPercentage != InkOptimumSettings::HIDE_BATTERY_PERCENTAGE::HIDE_ALWAYS;
   const int batteryX = rect.x + rect.width - 12 - MinimalMetrics::values.batteryWidth;
   const int batteryY = rect.y + homeHeaderTopInset;
   drawBatteryRight(renderer,

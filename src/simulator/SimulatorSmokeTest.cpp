@@ -11,7 +11,7 @@
 #include <memory>
 #include <vector>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "MappedInputManager.h"
 #include "activities/ActivityManager.h"
 #include "activities/reader/EpubReaderMenuActivity.h"
@@ -68,10 +68,10 @@ class SimulatorSmokeTest {
   std::vector<ScriptAction> inputScript;
   size_t scriptIndex = 0;
 
-  static bool enabled() { return std::getenv("INKMOD_SIMULATOR_SMOKE_TEST") != nullptr; }
+  static bool enabled() { return std::getenv("INKOPTIMUM_SIMULATOR_SMOKE_TEST") != nullptr; }
 
   static int pageTurnCount() {
-    const char* raw = std::getenv("INKMOD_SIMULATOR_SMOKE_PAGE_TURNS");
+    const char* raw = std::getenv("INKOPTIMUM_SIMULATOR_SMOKE_PAGE_TURNS");
     if (raw == nullptr || raw[0] == '\0') {
       return 2;
     }
@@ -79,13 +79,13 @@ class SimulatorSmokeTest {
   }
 
   static void applyRequestedTheme() {
-    const char* raw = std::getenv("INKMOD_SIMULATOR_SMOKE_THEME");
+    const char* raw = std::getenv("INKOPTIMUM_SIMULATOR_SMOKE_THEME");
     if (raw == nullptr || raw[0] == '\0') {
       return;
     }
 
     const int theme = std::atoi(raw);
-    if (theme < 0 || theme >= InkMODSettings::UI_THEME_COUNT) {
+    if (theme < 0 || theme >= InkOptimumSettings::UI_THEME_COUNT) {
       fail("Invalid smoke test theme index: %d", theme);
     }
 
@@ -134,10 +134,10 @@ class SimulatorSmokeTest {
     switch (step) {
       case SmokeStep::Start:
         LOG_INF("SMOKE", "Starting simulator smoke test");
-        if (!InkMODSettings::verifySleepTimeoutMigrationContract()) {
+        if (!InkOptimumSettings::verifySleepTimeoutMigrationContract()) {
           fail("Sleep timeout migration contract failed");
         }
-        if (!InkMODSettings::verifySleepScreenMigrationContract()) {
+        if (!InkOptimumSettings::verifySleepScreenMigrationContract()) {
           fail("Sleep screen migration contract failed");
         }
         applyRequestedTheme();
@@ -177,9 +177,9 @@ class SimulatorSmokeTest {
         break;
 
       case SmokeStep::Sleep: {
-        const char* bookPath = std::getenv("INKMOD_SIMULATOR_SMOKE_BOOK");
+        const char* bookPath = std::getenv("INKOPTIMUM_SIMULATOR_SMOKE_BOOK");
         if (bookPath == nullptr || bookPath[0] == '\0') {
-          LOG_INF("SMOKE", "Skipping Reader step; INKMOD_SIMULATOR_SMOKE_BOOK is not set");
+          LOG_INF("SMOKE", "Skipping Reader step; INKOPTIMUM_SIMULATOR_SMOKE_BOOK is not set");
           step = SmokeStep::Reader;
           break;
         }

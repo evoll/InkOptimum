@@ -22,7 +22,7 @@ struct CatalogEntry {
   uint32_t entryCount = 0;
 };
 
-// Reads browser-prepared InkMOD dictionaries. The on-device side never
+// Reads browser-prepared InkOptimum dictionaries. The on-device side never
 // decompresses or builds an index: a lookup is a binary search over fixed
 // fixed-size records followed by one bounded article read from the data file.
 // Format v2 uses a second hash so browser-prepared StarDict synonyms can point

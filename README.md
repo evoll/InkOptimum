@@ -1,13 +1,13 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/inkmod-logo-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="assets/inkmod-logo-light.png">
-    <img alt="inkMOD — Custom Firmware for Xteink X3, X4 and X4 Pro"
-         src="assets/inkmod-logo-light.png" width="300">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/inkopt-logo-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/inkopt-logo-light.png">
+    <img alt="InkOptimum — Custom Firmware for Xteink X3, X4 and X4 Pro"
+         src="assets/inkopt-logo-light.png" width="300">
   </picture>
 </p>
 
-<h1 align="center">inkMOD</h1>
+<h1 align="center">InkOptimum</h1>
 
 <p align="center">
 Open-source custom firmware for <b>Xteink X3, X4 and X4 Pro</b>
@@ -30,7 +30,7 @@ FB2 / FB2.ZIP / FB3 / FB3.ZIP / DOCX / MOBI / AZW3 / HTML / RTF / Markdown / EPU
 
 **Do not flash the X3/X4 image to X4 Pro or the X4 Pro image to X3/X4.** The firmware also performs device-family checks where possible, but the correct image should always be selected before flashing.
 
-## What inkMOD includes
+## What InkOptimum includes
 
 ### Reading and book formats
 
@@ -107,14 +107,14 @@ X4 Pro is a first-class supported target, not a button-only compatibility build.
 - Diagnostics screen with memory, storage, reset reason and firmware/device information.
 - Crash breadcrumbs and `/crash_report.txt` for guarded failures.
 - Factory-calibration based X3/X4 panel-revision selection.
-- Emergency SD-card recovery through `inkmod-recovery.bin` on supported X3/X4 builds.
+- Emergency SD-card recovery through a board-named file in the SD root: `inkopt-recovery-x3x4.bin` (X3/X4), `inkopt-recovery-x4c.bin` (X4 Classic), `inkopt-recovery-x4pro.bin` (X4 Pro).
 - Separate release binaries for ESP32-C3 (X3/X4) and ESP32-S3 (X4 Pro).
 
 See [`RECOVERY.md`](RECOVERY.md) before experimenting with firmware recovery.
 
 ## Current release
 
-The source tree is currently versioned as **inkMOD 1.1.8**.
+The source tree is currently versioned as **InkOptimum 1.1.8**.
 
 Highlights of 1.1.8 include:
 
@@ -130,7 +130,7 @@ Detailed history is in [`CHANGELOG.md`](CHANGELOG.md). Release-specific notes ar
 
 ## Building from source
 
-inkMOD uses **PlatformIO**.
+InkOptimum uses **PlatformIO**.
 
 ```bash
 python -m pip install -U platformio
@@ -178,7 +178,7 @@ CI also builds both developer and release targets on pushes and pull requests.
 ## Project structure
 
 ```text
-src/           inkMOD application code
+src/           InkOptimum application code
 lib/           reader/rendering and shared libraries
 freeink-sdk/   hardware abstraction, display/input/network support
 web/           on-device web interface sources
@@ -189,18 +189,18 @@ assets/        project artwork
 
 ## Community and support
 
-inkMOD is free and open source. Financial support is optional and never unlocks firmware functionality.
+InkOptimum is free and open source. Financial support is optional and never unlocks firmware functionality.
 
-- [![Telegram](https://img.shields.io/badge/Join%20inkMOD%20on%20Telegram-2CA5E0?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/inkmodx4)
+- [![Telegram](https://img.shields.io/badge/Join%20InkOptimum%20on%20Telegram-2CA5E0?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/inkmodx4)
 - [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/V7S125SA30)
 
-Installation instructions and community experience are also maintained in the inkMOD/Xteink discussion on 4PDA.
+Installation instructions and community experience are also maintained in the InkOptimum/Xteink discussion on 4PDA.
 
 ## Credits and upstream
 
-inkMOD is based on and derived from **CrossPoint / FreeInk** work and includes third-party open-source components. See [`THIRD_PARTY.md`](THIRD_PARTY.md) and [`LICENSE`](LICENSE) for licensing information.
+InkOptimum is based on and derived from **CrossPoint / FreeInk** work and includes third-party open-source components. See [`THIRD_PARTY.md`](THIRD_PARTY.md) and [`LICENSE`](LICENSE) for licensing information.
 
-Contributors and testers who helped shape recent inkMOD releases include **Alpa4hinO** and **olimo**, along with community members who supplied books, logs, hardware tests and bug reports.
+Contributors and testers who helped shape recent InkOptimum releases include **Alpa4hinO** and **olimo**, along with community members who supplied books, logs, hardware tests and bug reports.
 
 ## License
 

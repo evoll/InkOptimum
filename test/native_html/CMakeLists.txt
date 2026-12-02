@@ -15,7 +15,7 @@ target_include_directories(NativeHtmlTest PRIVATE
 )
 
 target_link_libraries(NativeHtmlTest PRIVATE
-  inkmod_test_common
+  inkopt_test_common
   GTest::gtest_main
 )
 

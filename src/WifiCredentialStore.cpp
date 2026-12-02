@@ -17,11 +17,11 @@ namespace {
 constexpr uint8_t WIFI_FILE_VERSION = 2;
 
 // File paths
-constexpr char WIFI_FILE_BIN[] = "/.inkmod/wifi.bin";
-constexpr char WIFI_FILE_JSON[] = "/.inkmod/wifi.json";
-constexpr char WIFI_FILE_BAK[] = "/.inkmod/wifi.bin.bak";
+constexpr char WIFI_FILE_BIN[] = "/.inkopt/wifi.bin";
+constexpr char WIFI_FILE_JSON[] = "/.inkopt/wifi.json";
+constexpr char WIFI_FILE_BAK[] = "/.inkopt/wifi.bin.bak";
 
-// Legacy obfuscation key - "InkMOD" in ASCII (only used for binary migration)
+// Legacy obfuscation key - "InkOptimum" in ASCII (only used for binary migration)
 constexpr uint8_t LEGACY_OBFUSCATION_KEY[] = {0x43, 0x72, 0x6F, 0x73, 0x73, 0x50, 0x6F, 0x69, 0x6E, 0x74};
 constexpr size_t LEGACY_KEY_LENGTH = sizeof(LEGACY_OBFUSCATION_KEY);
 
@@ -33,7 +33,7 @@ void legacyDeobfuscate(std::string& data) {
 }  // namespace
 
 bool WifiCredentialStore::saveToFile() const {
-  Storage.mkdir("/.inkmod");
+  Storage.mkdir("/.inkopt");
   return JsonSettingsIO::saveWifi(*this, WIFI_FILE_JSON);
 }
 

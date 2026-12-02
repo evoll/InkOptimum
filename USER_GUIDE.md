@@ -1,15 +1,15 @@
-# 📖 inkMOD User Guide
+# 📖 InkOptimum User Guide
 
-**inkMOD** is an open-source custom firmware for the **Xteink X3, X4 and X4 Pro**, focused on comfortable everyday reading, native book-format support, improved typography and useful reader features. X3/X4 builds remain optimized for the limited ESP32-C3 memory budget, while X4 Pro has a separate ESP32-S3/PSRAM target with touch and frontlight support.
+**InkOptimum** is an open-source custom firmware for the **Xteink X3, X4 and X4 Pro**, focused on comfortable everyday reading, native book-format support, improved typography and useful reader features. X3/X4 builds remain optimized for the limited ESP32-C3 memory budget, while X4 Pro has a separate ESP32-S3/PSRAM target with touch and frontlight support.
 
 > **Installation and flashing instructions are intentionally not duplicated here.**
-> Use the current installation guide published with inkMOD / on 4PDA for flashing and recovery procedures.
+> Use the current installation guide published with InkOptimum / on 4PDA for flashing and recovery procedures.
 
 ---
 
-## 1. What inkMOD can read
+## 1. What InkOptimum can read
 
-inkMOD supports:
+InkOptimum supports:
 
 * **EPUB**
 * **FB2**
@@ -23,7 +23,7 @@ inkMOD supports:
 
 You do **not** need to convert FB2 to EPUB or prepare every book on a computer before copying it to the reader.
 
-inkMOD is designed to open normal book files directly.
+InkOptimum is designed to open normal book files directly.
 
 Large books, large chapters and FB2.ZIP archives are processed using memory-conscious streaming specifically because the Xteink hardware has very little available RAM.
 
@@ -64,7 +64,7 @@ X4 Pro uses the capacitive touch screen as the primary interface together with i
 * Swipe down from the top edge or tap the supported status area to open the Control Center.
 * The Control Center provides frontlight brightness/warmth, refresh, night mode and reader-touch controls.
 
-Touch behaviour is screen-aware; inkMOD does not globally convert every swipe into a fake physical button.
+Touch behaviour is screen-aware; InkOptimum does not globally convert every swipe into a fake physical button.
 
 ---
 
@@ -178,7 +178,7 @@ Long-press actions are configurable and can be assigned to actions such as:
 
 # 7. EPUB and FB2 rendering
 
-inkMOD contains extensive changes to the original reader engine.
+InkOptimum contains extensive changes to the original reader engine.
 
 ## EPUB
 
@@ -196,7 +196,7 @@ The reader supports:
 
 FB2 does not need to be converted to EPUB.
 
-inkMOD understands FB2 document structure and provides dedicated formatting for elements such as:
+InkOptimum understands FB2 document structure and provides dedicated formatting for elements such as:
 
 * headings;
 * subtitles;
@@ -210,7 +210,7 @@ inkMOD understands FB2 document structure and provides dedicated formatting for 
 
 Poetry and other structured text are kept visually distinct from ordinary paragraphs.
 
-Large logical chapters may internally be divided into smaller pieces to stay within the Xteink memory limit, but inkMOD presents them to the reader as one logical chapter and maintains normal chapter page numbering.
+Large logical chapters may internally be divided into smaller pieces to stay within the Xteink memory limit, but InkOptimum presents them to the reader as one logical chapter and maintains normal chapter page numbering.
 
 ---
 
@@ -236,9 +236,9 @@ Available options include settings for:
 
 ## Embedded book styles
 
-When embedded styles are enabled, inkMOD attempts to preserve the formatting intended by the book author instead of forcing everything into plain paragraphs.
+When embedded styles are enabled, InkOptimum attempts to preserve the formatting intended by the book author instead of forcing everything into plain paragraphs.
 
-For FB2 this includes dedicated semantic styling implemented by inkMOD.
+For FB2 this includes dedicated semantic styling implemented by InkOptimum.
 
 ## Hyphenation
 
@@ -254,7 +254,7 @@ It can be disabled if maximum page-turn speed is preferred.
 
 # 9. Custom fonts
 
-inkMOD supports custom reader fonts in **`.cpfont`** format.
+InkOptimum supports custom reader fonts in **`.cpfont`** format.
 
 Fonts can be installed in several ways.
 
@@ -263,10 +263,10 @@ Fonts can be installed in several ways.
 The easiest method is:
 
 1. Open **File Transfer** on the reader.
-2. Open the inkMOD web interface.
+2. Open the InkOptimum web interface.
 3. Go to **Fonts**.
 4. Upload a prepared `.cpfont` font or select a `.ttf` / `.otf` font for conversion.
-5. inkMOD's web tools prepare and upload the resulting font.
+5. InkOptimum's web tools prepare and upload the resulting font.
 
 ## From the SD card
 
@@ -280,7 +280,7 @@ The available font sizes depend on the sizes contained in that particular font p
 
 # 10. Dictionary
 
-inkMOD includes built-in dictionary lookup while reading.
+InkOptimum includes built-in dictionary lookup while reading.
 
 It supports:
 
@@ -297,7 +297,7 @@ Dictionary articles are paginated directly on the reader.
 
 ## Installing dictionaries
 
-The inkMOD web interface can prepare dictionary source files in the browser and upload the optimized dictionary to the device.
+The InkOptimum web interface can prepare dictionary source files in the browser and upload the optimized dictionary to the device.
 
 This prevents the Xteink itself from having to perform expensive dictionary indexing.
 
@@ -305,7 +305,7 @@ This prevents the Xteink itself from having to perform expensive dictionary inde
 
 # 11. Clippings / saved text
 
-inkMOD can save text excerpts from **EPUB and FB2** books.
+InkOptimum can save text excerpts from **EPUB and FB2** books.
 
 Selected passages can be stored as clippings and managed later.
 
@@ -348,7 +348,7 @@ Depending on the current book and enabled features, the menu can provide actions
 
 ### Custom menu
 
-inkMOD allows reader-menu entries to be reordered or hidden.
+InkOptimum allows reader-menu entries to be reordered or hidden.
 
 This means frequently used commands can be placed near the top and unwanted entries can be removed from the menu.
 
@@ -356,7 +356,7 @@ This means frequently used commands can be placed near the top and unwanted entr
 
 # 14. Reading statistics
 
-inkMOD tracks reading activity.
+InkOptimum tracks reading activity.
 
 Available information can include:
 
@@ -382,11 +382,11 @@ Screenshots are saved to the SD card and can later be downloaded through the web
 
 # 16. Sleep screens
 
-inkMOD provides several sleep-screen styles.
+InkOptimum provides several sleep-screen styles.
 
 Depending on the firmware version and selected mode, these can include:
 
-* inkMOD screen;
+* InkOptimum screen;
 * current book cover;
 * custom image;
 * custom overlay;
@@ -399,7 +399,7 @@ Depending on the firmware version and selected mode, these can include:
 
 The current book cover can be displayed while the device is sleeping.
 
-inkMOD contains dedicated handling for EPUB and FB2 covers and avoids unnecessarily enlarging very small images when that would result in poor quality.
+InkOptimum contains dedicated handling for EPUB and FB2 covers and avoids unnecessarily enlarging very small images when that would result in poor quality.
 
 ## Custom image
 
@@ -436,13 +436,13 @@ This makes it possible, for example, to keep the current page visible during sho
 
 # 18. Web interface
 
-One of inkMOD's major features is its browser-based management interface.
+One of InkOptimum's major features is its browser-based management interface.
 
 Open **File Transfer** on the device and connect the reader to Wi-Fi.
 
 The screen displays the address needed to access the web interface.
 
-Depending on the network, `inkmod.local` may also be available.
+Depending on the network, `inkoptimum.local` may also be available.
 
 ## Files
 
@@ -464,7 +464,7 @@ No mandatory computer-side conversion step is required.
 
 # 19. EPUBKIT
 
-EPUBKIT is an optional browser-side EPUB preparation tool included with inkMOD.
+EPUBKIT is an optional browser-side EPUB preparation tool included with InkOptimum.
 
 Processing takes place in the browser instead of consuming the reader's limited RAM.
 
@@ -492,7 +492,7 @@ This includes tools for:
 
 The finished data is then uploaded to the reader.
 
-This architecture lets inkMOD provide features that would otherwise be difficult to perform directly on the memory-constrained ESP32-C3.
+This architecture lets InkOptimum provide features that would otherwise be difficult to perform directly on the memory-constrained ESP32-C3.
 
 ---
 
@@ -502,7 +502,7 @@ This architecture lets inkMOD provide features that would otherwise be difficult
 
 The X4 does not contain a normal hardware real-time clock.
 
-inkMOD therefore synchronizes the current time through Wi-Fi and preserves the last synchronized time for offline use.
+InkOptimum therefore synchronizes the current time through Wi-Fi and preserves the last synchronized time for offline use.
 
 The clock can also be disabled if it is not needed.
 
@@ -518,7 +518,7 @@ X4 Pro uses its supported RTC path and does not rely on the X4 software-clock be
 
 # 22. Firmware updates
 
-inkMOD can check GitHub for new stable releases through Wi-Fi.
+InkOptimum can check GitHub for new stable releases through Wi-Fi.
 
 Use the firmware update function in:
 
@@ -551,7 +551,7 @@ This information is especially useful when reporting problems with very large bo
 
 # 24. Crash reports
 
-If inkMOD detects certain memory-related or guarded crashes, diagnostic information can be stored on the SD card.
+If InkOptimum detects certain memory-related or guarded crashes, diagnostic information can be stored on the SD card.
 
 Check for:
 
@@ -570,7 +570,7 @@ Release firmware keeps lightweight diagnostic breadcrumbs without requiring perm
 
 # 25. Cache
 
-inkMOD stores generated reader data on the SD card so books do not have to be completely analyzed every time they are opened.
+InkOptimum stores generated reader data on the SD card so books do not have to be completely analyzed every time they are opened.
 
 If one specific book behaves incorrectly after an update:
 
@@ -581,21 +581,25 @@ If one specific book behaves incorrectly after an update:
 
 The cache will be rebuilt.
 
-There is normally no reason to delete the entire inkMOD data directory.
+There is normally no reason to delete the entire InkOptimum data directory.
 
 ---
 
 # 26. Recovery
 
-inkMOD includes an SD-card recovery mechanism for cases where the normal firmware cannot start correctly.
+InkOptimum includes an SD-card recovery mechanism for cases where the normal firmware cannot start correctly.
 
-X3/X4 releases support SD-card recovery using:
+Releases support SD-card recovery with a file named for the board, placed in the SD card root:
 
-`inkmod-recovery.bin`
+| Device | File name |
+|---|---|
+| Xteink X3 and X4 | `inkopt-recovery-x3x4.bin` |
+| Xteink X4 Classic | `inkopt-recovery-x4c.bin` |
+| Xteink X4 Pro | `inkopt-recovery-x4pro.bin` |
 
-The recovery image is checked before the normal interface starts. X4 Pro uses its own hardware/build family; do not assume an X3/X4 recovery image or procedure applies to X4 Pro.
+The recovery image is checked before the normal interface starts. A file named for another board is ignored.
 
-For the exact recovery procedure and firmware installation instructions, use the current recovery/install guide supplied with the firmware or the inkMOD instructions on 4PDA.
+For the exact recovery procedure and firmware installation instructions, use the current recovery/install guide supplied with the firmware or the InkOptimum instructions on 4PDA.
 
 Do not use recovery files intended for a different device or hardware revision.
 
@@ -607,7 +611,7 @@ E-Ink displays work differently from LCD/OLED screens.
 
 A small amount of residual content after page turns is normal.
 
-inkMOD allows periodic full refreshes to reduce ghosting.
+InkOptimum allows periodic full refreshes to reduce ghosting.
 
 The refresh interval can be adjusted in Display/Reader settings.
 
@@ -627,9 +631,9 @@ Choose whichever behavior is more comfortable for you.
 
 # 28. Large books
 
-Xteink X3/X4 are based on ESP32-C3 hardware with very limited RAM. X4 Pro uses ESP32-S3 with PSRAM, but inkMOD keeps the same streaming-first reader architecture across all supported models.
+Xteink X3/X4 are based on ESP32-C3 hardware with very limited RAM. X4 Pro uses ESP32-S3 with PSRAM, but InkOptimum keeps the same streaming-first reader architecture across all supported models.
 
-inkMOD contains several systems specifically designed around these constraints:
+InkOptimum contains several systems specifically designed around these constraints:
 
 * streaming book processing;
 * compact FB2 indexing;
@@ -648,7 +652,7 @@ Subsequent opens are usually faster once the necessary cache has been created.
 
 # 29. Supported interface languages
 
-inkMOD includes complete **Russian** localization together with the other languages inherited and maintained by the project.
+InkOptimum includes complete **Russian** localization together with the other languages inherited and maintained by the project.
 
 The on-screen keyboard includes dedicated layouts for:
 
@@ -688,7 +692,7 @@ For a problem with one book:
 4. Check whether `/crash_report.txt` was created.
 5. Report the problem with the firmware version and book format.
 
-For a firmware/startup problem, use the current inkMOD recovery instructions.
+For a firmware/startup problem, use the current InkOptimum recovery instructions.
 
 Avoid deleting all settings or reflashing the device before checking whether the problem is only a damaged book cache.
 
@@ -696,7 +700,7 @@ Avoid deleting all settings or reflashing the device before checking whether the
 
 # 32. Project and support
 
-inkMOD is free and open source.
+InkOptimum is free and open source.
 
 The project supports **Xteink X3, X4 and X4 Pro**. X3/X4 share the ESP32-C3 firmware family, while X4 Pro uses a separate ESP32-S3 build with touch/frontlight integration.
 
@@ -712,19 +716,19 @@ Project development focuses on:
 
 Project repository:
 
-**GitHub: alpzoloto-sudo/inkmod**
+**GitHub: evoll/InkOptimum**
 
 Community, releases, discussion and support:
 
 **Telegram: @inkmodx4**
 
-Installation instructions, community experience and device-specific guides are also available in the inkMOD / Xteink discussion on **4PDA**.
+Installation instructions, community experience and device-specific guides are also available in the InkOptimum / Xteink discussion on **4PDA**.
 
 ---
 
 ## Important
 
-inkMOD is custom firmware.
+InkOptimum is custom firmware.
 
 Installation and use are performed at the device owner's own risk.
 
@@ -732,4 +736,4 @@ Use firmware and recovery files intended for your exact supported Xteink model/r
 
 ---
 
-**Enjoy reading with inkMOD. 📚**
+**Enjoy reading with InkOptimum. 📚**

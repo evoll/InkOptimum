@@ -17,7 +17,7 @@ index 63b870d..49d79c1 100644
                          ulBitOff += usHuff; // add (SSSS) extra length
                          ulCode <<= pJPEG->cApproxBitsLow; // successive approximation shift value
 -                        pMCU[iIndex++] = (signed short)ulCode; // store AC coefficient
-+                        // inkMOD patch: this skip amount (RRRR, up to 15) can push iIndex
++                        // InkOptimum patch: this skip amount (RRRR, up to 15) can push iIndex
 +                        // past the last valid coefficient (63) near the end of a block -
 +                        // upstream already guards the equivalent write in the successive-
 +                        // approximation branch above ("iIndex < 0x40"), but this first-scan

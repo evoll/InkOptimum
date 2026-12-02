@@ -17,16 +17,16 @@ def fail(msg: str) -> None:
 def main() -> None:
     cfg = configparser.ConfigParser(interpolation=None)
     cfg.read(ROOT / "platformio.ini", encoding="utf-8")
-    if not cfg.has_section("inkmod"):
-        fail("platformio.ini has no [inkmod] section")
+    if not cfg.has_section("inkopt"):
+        fail("platformio.ini has no [inkopt] section")
 
-    version = cfg.get("inkmod", "version", fallback="").strip()
-    firmware_version = cfg.get("inkmod", "inkmod_version", fallback="").strip()
+    version = cfg.get("inkopt", "version", fallback="").strip()
+    firmware_version = cfg.get("inkopt", "inkopt_version", fallback="").strip()
     semver = re.compile(r"^[0-9]+(?:\.[0-9]+){2,3}$")
     if not semver.fullmatch(firmware_version):
-        fail(f"invalid inkmod_version: {firmware_version!r}")
+        fail(f"invalid inkopt_version: {firmware_version!r}")
     if version != firmware_version:
-        fail(f"version mismatch: version={version!r}, inkmod_version={firmware_version!r}")
+        fail(f"version mismatch: version={version!r}, inkopt_version={firmware_version!r}")
 
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     expected_heading = f"## [v{firmware_version}]"
@@ -92,7 +92,7 @@ def main() -> None:
                 if token in text:
                     fail(f"experimental ghosting-prone UI refresh token {token!r} found in {path.relative_to(ROOT)}")
 
-    print(f"[release-check] OK: inkMOD v{firmware_version}")
+    print(f"[release-check] OK: InkOptimum v{firmware_version}")
 
 
 if __name__ == "__main__":

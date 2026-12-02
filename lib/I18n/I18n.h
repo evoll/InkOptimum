@@ -7,7 +7,7 @@
 
 #include "I18nKeys.h"
 /**
- * Internationalization (i18n) system for InkMOD Reader
+ * Internationalization (i18n) system for InkOptimum Reader
  */
 
 class I18n {

@@ -8,7 +8,7 @@
 #include <memory>
 
 namespace {
-constexpr char kDir[] = "/.inkmod/languages";
+constexpr char kDir[] = "/.inkopt/languages";
 constexpr size_t kMaxPacks = 8;
 
 bool validCode(const char* code) {

@@ -6,18 +6,18 @@
 #include <cstdint>
 #include <iosfwd>
 
-class InkMODSettings {
+class InkOptimumSettings {
  private:
   // Private constructor for singleton
-  InkMODSettings() = default;
+  InkOptimumSettings() = default;
 
   // Static instance
-  static InkMODSettings instance;
+  static InkOptimumSettings instance;
 
  public:
   // Delete copy constructor and assignment
-  InkMODSettings(const InkMODSettings&) = delete;
-  InkMODSettings& operator=(const InkMODSettings&) = delete;
+  InkOptimumSettings(const InkOptimumSettings&) = delete;
+  InkOptimumSettings& operator=(const InkOptimumSettings&) = delete;
 
   enum SLEEP_SCREEN_MODE {
     DARK = 0,
@@ -401,7 +401,7 @@ class InkMODSettings {
   uint8_t pluginsEnabled = 0;
   uint8_t pluginsMigrated = 0;
   // How HTTPS servers are trusted (tlspolicy::Mode): 0 pin the certificate on first use, 1 strict (CA file
-  // /.inkmod/ca.pem), 2 off.
+  // /.inkopt/ca.pem), 2 off.
   uint8_t tlsMode = 0;
   // Wi-Fi transmit power: 0 = the radio default (maximum), 1 = 15 dBm, 2 = 11 dBm, 3 = 8.5 dBm, 4 = 5 dBm. A lower
   // value saves battery next to the access point and drops the current spike on the X3/X4 supply.
@@ -616,7 +616,7 @@ class InkMODSettings {
   uint8_t tiltPageTurnDirection = TILT_LEFT_RIGHT;
   // Language setting (Language enum index, default 0 = EN)
   uint8_t language = 0;
-  // Code of the SD UI language pack in use (/.inkmod/languages/<code>.lang); empty = built-in language.
+  // Code of the SD UI language pack in use (/.inkopt/languages/<code>.lang); empty = built-in language.
   char languagePack[12] = "";
   // Custom KOReader sync device display name. Empty means use the hardware default.
   char deviceName[21] = "";
@@ -626,15 +626,15 @@ class InkMODSettings {
   uint8_t quickResumeSleepScreen = QUICK_RESUME_NEVER;
   // Bluetooth page turner, saved under the keys lib/BlePageTurner reads and writes (BlePageTurnerJson.h).
   bleturner::Config ble;
-#ifdef INKMOD_ENABLE_READING_STATS_TOGGLE
+#ifdef INKOPTIMUM_ENABLE_READING_STATS_TOGGLE
   // Debug/test builds can disable stat writes so navigation tests do not affect personal reading stats.
   uint8_t trackReadingStats = 1;
 #endif
 
-  ~InkMODSettings() = default;
+  ~InkOptimumSettings() = default;
 
   // Get singleton instance
-  static InkMODSettings& getInstance() { return instance; }
+  static InkOptimumSettings& getInstance() { return instance; }
 
   static constexpr int REFRESH_COUNTDOWN_FORCE_BW_REINFORCEMENT = -2;
   static constexpr int REFRESH_COUNTDOWN_DISABLED = -1;
@@ -664,15 +664,15 @@ class InkMODSettings {
   uint16_t getPowerButtonWakeDuration() const {
     if (powerWakeMode == POWER_WAKE_SHORT) return POWER_BUTTON_WAKE_SHORT_MS;
     if (powerWakeMode == POWER_WAKE_LONG) return POWER_BUTTON_WAKE_LONG_MS;
-    return (shortPwrBtn == InkMODSettings::SHORT_PWRBTN::SLEEP) ? POWER_BUTTON_WAKE_SHORT_MS
+    return (shortPwrBtn == InkOptimumSettings::SHORT_PWRBTN::SLEEP) ? POWER_BUTTON_WAKE_SHORT_MS
                                                                     : POWER_BUTTON_WAKE_LONG_MS;
   }
   // May a released tap (no hold) wake the device? AUTO: X4 Pro unless the action is Ignore, or Sleep.
   bool shortPowerWakeAllowed(const bool isX4Pro) const {
     if (powerWakeMode == POWER_WAKE_SHORT) return true;
     if (powerWakeMode == POWER_WAKE_LONG) return false;
-    return (isX4Pro && shortPwrBtn != InkMODSettings::SHORT_PWRBTN::IGNORE) ||
-           shortPwrBtn == InkMODSettings::SHORT_PWRBTN::SLEEP;
+    return (isX4Pro && shortPwrBtn != InkOptimumSettings::SHORT_PWRBTN::IGNORE) ||
+           shortPwrBtn == InkOptimumSettings::SHORT_PWRBTN::SLEEP;
   }
 
   bool shouldShowClockInReader() const { return !clockDisabled && hideClock == HIDE_CLOCK_NEVER; }
@@ -680,7 +680,7 @@ class InkMODSettings {
     return !clockDisabled && (hideClock == HIDE_CLOCK_NEVER || hideClock == HIDE_CLOCK_IN_READER);
   }
   bool shouldTrackReadingStats() const {
-#ifdef INKMOD_ENABLE_READING_STATS_TOGGLE
+#ifdef INKOPTIMUM_ENABLE_READING_STATS_TOGGLE
     return trackReadingStats != 0;
 #else
     return true;
@@ -715,8 +715,8 @@ class InkMODSettings {
   bool saveToFile() const;
   bool loadFromFile();
 
-  static void validateFrontButtonMapping(InkMODSettings& settings);
-  static void validateReaderFrontButtonMapping(InkMODSettings& settings);
+  static void validateFrontButtonMapping(InkOptimumSettings& settings);
+  static void validateReaderFrontButtonMapping(InkOptimumSettings& settings);
   static uint8_t sleepTimeoutEnumToMinutes(uint8_t legacyValue);
   static uint8_t sleepScreenStorageToMode(uint8_t storedValue);
   static uint8_t sleepScreenModeToStorage(uint8_t mode);
@@ -740,4 +740,4 @@ class InkMODSettings {
 };
 
 // Helper macro to access settings
-#define SETTINGS InkMODSettings::getInstance()
+#define SETTINGS InkOptimumSettings::getInstance()

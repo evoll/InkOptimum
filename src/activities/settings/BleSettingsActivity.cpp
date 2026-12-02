@@ -8,7 +8,7 @@
 #include <iterator>
 
 #include "I18nKeys.h"
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "MappedInputManager.h"
 #include "activities/RenderLock.h"
 #include "components/UITheme.h"

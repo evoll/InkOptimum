@@ -11,5 +11,5 @@ target_include_directories(HyphenationPackTest PRIVATE
   ${REPO_ROOT}/lib/Utf8
   ${REPO_ROOT}/lib/CjkBreak
 )
-target_link_libraries(HyphenationPackTest PRIVATE inkmod_test_common GTest::gtest_main)
+target_link_libraries(HyphenationPackTest PRIVATE inkopt_test_common GTest::gtest_main)
 gtest_discover_tests(HyphenationPackTest)

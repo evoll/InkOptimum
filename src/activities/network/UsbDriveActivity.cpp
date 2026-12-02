@@ -117,7 +117,7 @@ void UsbDriveActivity::render(RenderLock&&) {
   const char* detail = "Подключите X4 Pro к компьютеру по USB";
   if (preparing) {
     title = "Подготовка USB…";
-    detail = "SD-карта временно отключается от inkMOD";
+    detail = "SD-карта временно отключается от InkOptimum";
   } else if (exitRequested) {
     title = "Отключение USB…";
     detail = "Возвращаем SD-карту и USB-порт читалке";

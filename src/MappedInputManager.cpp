@@ -7,7 +7,7 @@
 #include <HalFrontlight.h>
 #include <utility>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "GlobalActions.h"
 
 namespace {
@@ -21,7 +21,7 @@ struct SideLayoutMap {
   ButtonIndex pageForwardSecondary;
 };
 
-// Order matches InkMODSettings::SIDE_BUTTON_LAYOUT.
+// Order matches InkOptimumSettings::SIDE_BUTTON_LAYOUT.
 constexpr SideLayoutMap kSideLayouts[] = {
     {HalGPIO::BTN_UP, kNoButton, HalGPIO::BTN_DOWN, kNoButton},
     {HalGPIO::BTN_DOWN, kNoButton, HalGPIO::BTN_UP, kNoButton},
@@ -30,17 +30,17 @@ constexpr SideLayoutMap kSideLayouts[] = {
 };
 
 bool shouldSwapReaderSideButtons(const bool readerMode) {
-  return readerMode && SETTINGS.sideButtonOrientationAware && SETTINGS.orientation != InkMODSettings::PORTRAIT;
+  return readerMode && SETTINGS.sideButtonOrientationAware && SETTINGS.orientation != InkOptimumSettings::PORTRAIT;
 }
 
-bool shouldSwapReaderFrontNavButtons(const InkMODSettings::FRONT_BUTTON_ORIENTATION_AWARE orientationMode) {
-  if (orientationMode == InkMODSettings::FRONT_ORIENTATION_AWARE_OFF) {
+bool shouldSwapReaderFrontNavButtons(const InkOptimumSettings::FRONT_BUTTON_ORIENTATION_AWARE orientationMode) {
+  if (orientationMode == InkOptimumSettings::FRONT_ORIENTATION_AWARE_OFF) {
     return false;
   }
-  return SETTINGS.orientation == InkMODSettings::LANDSCAPE_CW ||
-         SETTINGS.orientation == InkMODSettings::LANDSCAPE_CCW ||
-         (orientationMode == InkMODSettings::FRONT_ORIENTATION_AWARE_NAV_BUTTONS &&
-          SETTINGS.orientation == InkMODSettings::INVERTED);
+  return SETTINGS.orientation == InkOptimumSettings::LANDSCAPE_CW ||
+         SETTINGS.orientation == InkOptimumSettings::LANDSCAPE_CCW ||
+         (orientationMode == InkOptimumSettings::FRONT_ORIENTATION_AWARE_NAV_BUTTONS &&
+          SETTINGS.orientation == InkOptimumSettings::INVERTED);
 }
 
 ButtonIndex invertFrontButtonPosition(const ButtonIndex button) {
@@ -65,10 +65,10 @@ ButtonIndex mapFrontButtonForReaderOrientation(const ButtonIndex button, const B
   }
 
   const auto orientationMode =
-      static_cast<InkMODSettings::FRONT_BUTTON_ORIENTATION_AWARE>(SETTINGS.frontButtonOrientationAware);
+      static_cast<InkOptimumSettings::FRONT_BUTTON_ORIENTATION_AWARE>(SETTINGS.frontButtonOrientationAware);
 
-  if (orientationMode == InkMODSettings::FRONT_ORIENTATION_AWARE_ALL_BUTTONS &&
-      SETTINGS.orientation == InkMODSettings::INVERTED) {
+  if (orientationMode == InkOptimumSettings::FRONT_ORIENTATION_AWARE_ALL_BUTTONS &&
+      SETTINGS.orientation == InkOptimumSettings::INVERTED) {
     return invertFrontButtonPosition(button);
   }
 
@@ -437,7 +437,7 @@ bool MappedInputManager::mapButton(const Button button, bool (HalGPIO::*fn)(uint
 
     case Button::PageBack:
     case Button::PageForward: {
-      const auto sideLayout = static_cast<InkMODSettings::SIDE_BUTTON_LAYOUT>(SETTINGS.sideButtonLayout);
+      const auto sideLayout = static_cast<InkOptimumSettings::SIDE_BUTTON_LAYOUT>(SETTINGS.sideButtonLayout);
       const auto side = mapSideLayoutForReaderOrientation(kSideLayouts[sideLayout], readerMode);
       if (button == Button::PageBack) {
         return readMappedSideButtons(gpio, fn, side.pageBackPrimary, side.pageBackSecondary);
@@ -481,7 +481,7 @@ bool MappedInputManager::shouldUsePowerAsConfirmFallback() const { return !reade
 
 bool MappedInputManager::shouldMirrorPowerAsConfirmHold() const {
   return shouldUsePowerAsConfirmFallback() &&
-         !isPowerButtonActionAvailableOutsideReader(static_cast<InkMODSettings::SHORT_PWRBTN>(SETTINGS.longPwrBtn));
+         !isPowerButtonActionAvailableOutsideReader(static_cast<InkOptimumSettings::SHORT_PWRBTN>(SETTINGS.longPwrBtn));
 }
 
 bool MappedInputManager::remoteMatches(const Button button) const {
@@ -536,7 +536,7 @@ bool MappedInputManager::wasPressed(const Button button) const {
 
     return shouldUsePowerAsConfirmFallback() &&
            !isPowerButtonActionAvailableOutsideReader(
-               static_cast<InkMODSettings::SHORT_PWRBTN>(SETTINGS.shortPwrBtn)) &&
+               static_cast<InkOptimumSettings::SHORT_PWRBTN>(SETTINGS.shortPwrBtn)) &&
            gpio.wasPressed(HalGPIO::BTN_POWER);
   }
 
@@ -601,8 +601,8 @@ bool MappedInputManager::wasReleased(const Button button) const {
     }
 
     const bool longPress = gpio.getHeldTime() >= SETTINGS.getPowerButtonLongPressDuration();
-    const auto action = longPress ? static_cast<InkMODSettings::SHORT_PWRBTN>(SETTINGS.longPwrBtn)
-                                  : static_cast<InkMODSettings::SHORT_PWRBTN>(SETTINGS.shortPwrBtn);
+    const auto action = longPress ? static_cast<InkOptimumSettings::SHORT_PWRBTN>(SETTINGS.longPwrBtn)
+                                  : static_cast<InkOptimumSettings::SHORT_PWRBTN>(SETTINGS.shortPwrBtn);
     return !isPowerButtonActionAvailableOutsideReader(action);
   }
 
@@ -626,7 +626,7 @@ bool MappedInputManager::isPressed(const Button button) const {
     }
 
     return !isPowerButtonActionAvailableOutsideReader(
-               static_cast<InkMODSettings::SHORT_PWRBTN>(SETTINGS.shortPwrBtn)) ||
+               static_cast<InkOptimumSettings::SHORT_PWRBTN>(SETTINGS.shortPwrBtn)) ||
            gpio.getHeldTime() >= SETTINGS.getPowerButtonLongPressDuration();
   }
 

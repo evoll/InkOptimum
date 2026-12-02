@@ -4,7 +4,7 @@
 
 #include <cstdio>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "NightSchedule.h"
 
 namespace {

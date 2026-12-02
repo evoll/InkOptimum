@@ -12,7 +12,7 @@
 
 #include <MemoryBudget.h>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 
 void SdCardFontSystem::begin(GfxRenderer& renderer) {
   // Scan the card now only if a saved font needs the list; otherwise leave the scan to the first consumer.
@@ -23,7 +23,7 @@ void SdCardFontSystem::begin(GfxRenderer& renderer) {
   }
 
   // Register this system as the SD font ID resolver in settings.
-  // Uses a static trampoline since InkMODSettings stores a plain function pointer.
+  // Uses a static trampoline since InkOptimumSettings stores a plain function pointer.
   SETTINGS.sdFontIdResolver = [](void* ctx, const char* familyName, uint8_t fontSizeEnum) -> int {
     return static_cast<SdCardFontSystem*>(ctx)->resolveFontId(familyName, fontSizeEnum);
   };
@@ -57,8 +57,8 @@ void SdCardFontSystem::applyUiFont(GfxRenderer& renderer) {
   refreshIfDirty();
   // The glyph font follows the interface text size: 10 pt standard, 11 pt medium, 12 pt large (the built-in Inter
   // sizes), so CJK/other-script UI text keeps the proportions of the Latin text beside it.
-  const uint8_t wantedPt = SETTINGS.uiTextSize == InkMODSettings::UI_TEXT_SIZE_LARGE    ? 12
-                           : SETTINGS.uiTextSize == InkMODSettings::UI_TEXT_SIZE_MEDIUM ? 11
+  const uint8_t wantedPt = SETTINGS.uiTextSize == InkOptimumSettings::UI_TEXT_SIZE_LARGE    ? 12
+                           : SETTINGS.uiTextSize == InkOptimumSettings::UI_TEXT_SIZE_MEDIUM ? 11
                                                                                         : 10;
   if (wanted == uiFontLoadedFamily_ && (wanted.empty() || (uiFont_ && uiFontLoadedPt_ == wantedPt))) return;
 
@@ -307,8 +307,8 @@ bool SdCardFontSystem::changeReaderFontSize(const bool larger) {
   // The built-in DejaVu Sans family currently has exactly one compiled size.
   // Keep quick/long-press font-size actions honest instead of cycling the
   // legacy 8-20 pt enum while rendering the same 12 pt glyphs every time.
-  if (SETTINGS.sdFontFamilyName[0] == '\0' && SETTINGS.fontFamily == InkMODSettings::TEST_FONTS) {
-    const uint8_t stored = InkMODSettings::getStoredReaderFontSize(InkMODSettings::SMALL);
+  if (SETTINGS.sdFontFamilyName[0] == '\0' && SETTINGS.fontFamily == InkOptimumSettings::TEST_FONTS) {
+    const uint8_t stored = InkOptimumSettings::getStoredReaderFontSize(InkOptimumSettings::SMALL);
     SETTINGS.fontSize = stored == UINT8_MAX ? 0 : stored;
     return false;
   }

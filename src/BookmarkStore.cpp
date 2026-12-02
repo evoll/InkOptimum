@@ -22,7 +22,7 @@ constexpr uint8_t VERSION = 6;  // v6 adds the optional user-given bookmark name
 // Stored count is uint16_t in v3+, but we keep an in-memory safety cap for ESP32-C3 RAM.
 constexpr uint16_t MAX_BOOKMARKS = 1024;
 constexpr size_t INITIAL_BOOKMARK_RESERVE = 8;
-constexpr char BOOKMARKS_DIR[] = "/.inkmod/bookmarks";
+constexpr char BOOKMARKS_DIR[] = "/.inkopt/bookmarks";
 constexpr char READ_FOLDER[] = "/Read";
 
 struct BookmarkFileHeader {

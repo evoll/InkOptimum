@@ -13,7 +13,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "MappedInputManager.h"
 #include "SdCardFontSystem.h"
 #include "SilentRestart.h"
@@ -265,7 +265,7 @@ bool FontDownloadActivity::fetchAndParseManifest() {
         return false;
       }
 
-      if (!InkMODSettings::isSdFontPointSizeAllowedForRange(file.pointSize, SETTINGS.sdFontSizeRange)) {
+      if (!InkOptimumSettings::isSdFontPointSizeAllowedForRange(file.pointSize, SETTINGS.sdFontSizeRange)) {
         continue;
       }
 

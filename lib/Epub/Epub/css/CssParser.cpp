@@ -998,7 +998,7 @@ CssStyle CssParser::parseInlineStyle(std::string_view styleValue) { return parse
 
 // Cache serialization
 
-// Cache file name (magic + version identify inkMOD-owned CSS rule caches)
+// Cache file name (magic + version identify InkOptimum-owned CSS rule caches)
 constexpr char rulesCache[] = "/css_rules.cache";
 constexpr char rulesCacheTmp[] = "/css_rules.cache.tmp";
 constexpr char rulesCacheBackup[] = "/css_rules.cache.bak";

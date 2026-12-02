@@ -132,8 +132,8 @@
 
   document.addEventListener('i18n:ready', function () {
     $('ntFilter').addEventListener('input', renderList);
-    $('ntExportAll').onclick = function () { exportBooks(books, 'md', 'inkmod-notes'); };
-    $('ntExportAllJson').onclick = function () { exportBooks(books, 'json', 'inkmod-notes'); };
+    $('ntExportAll').onclick = function () { exportBooks(books, 'md', 'inkopt-notes'); };
+    $('ntExportAllJson').onclick = function () { exportBooks(books, 'json', 'inkopt-notes'); };
     refreshList();
   });
   document.addEventListener('i18n:changed', renderList);

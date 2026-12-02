@@ -1,4 +1,4 @@
-# InkMOD regression corpus
+# InkOptimum regression corpus
 
 Keep the actual copyrighted test books outside the repository. Before a public
 release, run `scripts/book_corpus_check.py` against your local stress corpus and

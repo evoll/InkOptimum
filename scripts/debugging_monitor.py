@@ -170,7 +170,7 @@ COLOR_KEYWORDS: dict[str, list[str]] = {
         "LOAD:",
         "ENTRY",
         "[SD]",
-        "STARTING INKMOD",
+        "STARTING INKOPTIMUM",
         "VERSION",
     ],
     Fore.LIGHTCYAN_EX: ["[RBS]"],

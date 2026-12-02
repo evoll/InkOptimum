@@ -3,7 +3,7 @@
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
     <dc:identifier id="bookid">urn:uuid:test-synthetic-unicode-glyphs</dc:identifier>
     <dc:title>Test: Synthetic Unicode Glyphs</dc:title>
-    <dc:creator>inkMOD Test Fixture</dc:creator>
+    <dc:creator>InkOptimum Test Fixture</dc:creator>
     <dc:language>en</dc:language>
   </metadata>
   <manifest>

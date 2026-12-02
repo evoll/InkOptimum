@@ -6,7 +6,7 @@
 #include <cctype>
 #include <cstring>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 
 FontInstaller::FontInstaller(SdCardFontRegistry& registry) : registry_(registry) {}
 

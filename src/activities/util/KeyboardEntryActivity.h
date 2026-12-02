@@ -52,7 +52,7 @@ class KeyboardEntryActivity : public Activity {
   // Touch hit boxes are published by render() and consumed by loop().
   // Keep two generations so the main task never reads a table while the
   // render task is rebuilding it. This mirrors CrossPoint's published
-  // interaction-table model without replacing inkMOD's existing keyboard.
+  // interaction-table model without replacing InkOptimum's existing keyboard.
   struct TouchKey {
     Rect rect{};
     int8_t row = -1;

@@ -193,7 +193,7 @@ void HalTiltSensor::update(const uint8_t enabled, const uint8_t direction, const
     return;
   }
 
-  const bool shouldBeAwake = (enabled != InkMODTiltPageTurn::TILT_OFF) && inReader;
+  const bool shouldBeAwake = (enabled != InkOptimumTiltPageTurn::TILT_OFF) && inReader;
 
   // State machine: keep the sensor awake only while tilt is enabled in a reader.
   if (shouldBeAwake && !_isAwake) {
@@ -227,22 +227,22 @@ void HalTiltSensor::update(const uint8_t enabled, const uint8_t direction, const
 
   // Map the gyro axis to the selected gesture based on reader orientation.
   // On the X3 PCB: X axis = left/right in portrait, Y axis = left/right in landscape.
-  const bool forwardBack = direction == InkMODTiltPageTurnDirection::TILT_FORWARD_BACK ||
-                           direction == InkMODTiltPageTurnDirection::TILT_FORWARD_BACK_INVERTED;
-  const bool inverted = direction == InkMODTiltPageTurnDirection::TILT_LEFT_RIGHT_INVERTED ||
-                        direction == InkMODTiltPageTurnDirection::TILT_FORWARD_BACK_INVERTED;
+  const bool forwardBack = direction == InkOptimumTiltPageTurnDirection::TILT_FORWARD_BACK ||
+                           direction == InkOptimumTiltPageTurnDirection::TILT_FORWARD_BACK_INVERTED;
+  const bool inverted = direction == InkOptimumTiltPageTurnDirection::TILT_LEFT_RIGHT_INVERTED ||
+                        direction == InkOptimumTiltPageTurnDirection::TILT_FORWARD_BACK_INVERTED;
   float tiltAxis;
   switch (orientation) {
-    case InkMODOrientation::PORTRAIT:
+    case InkOptimumOrientation::PORTRAIT:
       tiltAxis = forwardBack ? gy : gx;
       break;
-    case InkMODOrientation::INVERTED:
+    case InkOptimumOrientation::INVERTED:
       tiltAxis = forwardBack ? -gy : -gx;
       break;
-    case InkMODOrientation::LANDSCAPE_CW:
+    case InkOptimumOrientation::LANDSCAPE_CW:
       tiltAxis = forwardBack ? gx : -gy;
       break;
-    case InkMODOrientation::LANDSCAPE_CCW:
+    case InkOptimumOrientation::LANDSCAPE_CCW:
       tiltAxis = forwardBack ? -gx : gy;
       break;
     default:

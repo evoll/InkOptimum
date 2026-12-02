@@ -5,18 +5,18 @@
 
 #include <cstring>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "RecentBooksStore.h"
 
 LibraryIndex LibraryIndex::instance;
 
 namespace {
-constexpr char INDEX_FILE[] = "/.inkmod/library.idx";
+constexpr char INDEX_FILE[] = "/.inkopt/library.idx";
 constexpr int MAX_DEPTH = 5;
 constexpr size_t MAX_BOOKS = 2000;  // ~100 bytes per entry: bounded heap on the ESP32-C3
 
 bool skipName(const char* name, bool isDir) {
-  if (name[0] == '.') return true;  // hidden, macOS metadata, our own /.inkmod
+  if (name[0] == '.') return true;  // hidden, macOS metadata, our own /.inkopt
   if (isDir && (!strcmp(name, "System Volume Information") || !strcmp(name, "LOST.DIR"))) return true;
   return false;
 }
@@ -86,7 +86,7 @@ void LibraryIndex::overlayRecents() {
 
 // The index is streamed in both directions: a few thousand books must never exist as one big String on the heap.
 void LibraryIndex::save(uint32_t signature) const {
-  Storage.ensureDirectoryExists("/.inkmod");
+  Storage.ensureDirectoryExists("/.inkopt");
   FsFile f;
   if (!Storage.openFileForWrite("LIB", INDEX_FILE, f)) return;
   const std::string header = library::indexHeader(signature);

@@ -6,7 +6,7 @@
 #include "../reader/EpubReaderBookmarkListActivity.h"
 #include "GlobalBookmarksListActivity.h"
 #include "BookmarkStore.h"
-#include "InkMODState.h"
+#include "InkOptimumState.h"
 #include "FileBrowserActionActivity.h"
 #include "MappedInputManager.h"
 #include "components/UITheme.h"

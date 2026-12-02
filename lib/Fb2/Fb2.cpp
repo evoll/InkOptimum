@@ -2280,7 +2280,7 @@ bool Fb2::convertToPackage(const ProgressFn& onProgress) {
   // KOReader/CREngine exposes canonical FB2 positions such as
   // /FictionBook/body/section[2]/section[7]/p[328]/text().76.  These section
   // sibling indices are source-document coordinates and are independent of
-  // screen size, font, pagination, and inkMOD's virtual chapter splitting.
+  // screen size, font, pagination, and InkOptimum's virtual chapter splitting.
   // One compact record is written per source section (not per virtual slice):
   // bodyIndex(1-based), depth, then depth 1-based section sibling indices.
   {
@@ -3165,7 +3165,7 @@ bool Fb2::renderChapterOnDemand(const std::string& packageCachePath, int chapter
   // real cover was emitted, the private marker below gives it a dedicated
   // first page before generated title/annotation/body content.
   if (chapterIndex == 0 && parser.renderCoverForFirstSection(reader, section, sink)) {
-    writeBytes(out, "<div class=\"inkmod-fb2-cover-page-break\"></div>");
+    writeBytes(out, "<div class=\"inkopt-fb2-cover-page-break\"></div>");
   }
 
   // Render the synthetic FB2 front matter from the ORIGINAL source so inline
@@ -3194,7 +3194,7 @@ bool Fb2::renderChapterOnDemand(const std::string& packageCachePath, int chapter
     }
 
     const bool hasMetadataFrontMatter = !metaAuthor.empty() || !metaTitle.empty() || !metaDate.empty();
-    writeBytes(out, "<div class=\"annotation inkmod-fb2-frontmatter\">");
+    writeBytes(out, "<div class=\"annotation inkopt-fb2-frontmatter\">");
     if (!metaAuthor.empty()) {
       writeBytes(out, "<h2 class=\"fb2-book-author\">");
       writeXmlEscaped(out, metaAuthor);
@@ -3217,13 +3217,13 @@ bool Fb2::renderChapterOnDemand(const std::string& packageCachePath, int chapter
     }
     writeBytes(out, "</div>");
     if (hasMetadataFrontMatter || Storage.exists((packageCachePath + ANNOTATION_FILE).c_str())) {
-      writeBytes(out, "<div class=\"inkmod-fb2-frontmatter-page-break\"></div>");
+      writeBytes(out, "<div class=\"inkopt-fb2-frontmatter-page-break\"></div>");
     }
 
     // FB2 also allows an epigraph directly under <body>, before the first
     // <section>. Such content is outside the section index, so recover it in a
     // bounded preamble pass that stops as soon as the first section starts.
-    writeBytes(out, "<div class=\"inkmod-fb2-frontmatter\">");
+    writeBytes(out, "<div class=\"inkopt-fb2-frontmatter\">");
     if (!parser.renderBodyPreambleForFirstSection(reader, sink, cancellationToken)) {
       source.close();
       return false;
@@ -3231,7 +3231,7 @@ bool Fb2::renderChapterOnDemand(const std::string& packageCachePath, int chapter
     writeBytes(out, "</div>");
     // A real FB2 section after the body-level epigraph starts on a fresh page.
     // Reuse the parser-level hard page-break marker so CSS cannot collapse it.
-    writeBytes(out, "<div class=\"inkmod-fb2-frontmatter-page-break\"></div>");
+    writeBytes(out, "<div class=\"inkopt-fb2-frontmatter-page-break\"></div>");
   }
 
   if (!title.empty()) {

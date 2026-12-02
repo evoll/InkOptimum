@@ -5,10 +5,10 @@
 
 #include "AppVersion.h"
 #include "fontIds.h"
-#include "images/InkMODLogo240.h"
+#include "images/InkOptimumLogo240.h"
 
 namespace {
-void drawInkMODBitmap(const GfxRenderer& renderer, const uint8_t* bitmap, const int width, const int height,
+void drawInkOptimumBitmap(const GfxRenderer& renderer, const uint8_t* bitmap, const int width, const int height,
                       const int x, const int y) {
   const int bytesPerRow = (width + 7) / 8;
   for (int row = 0; row < height; ++row) {
@@ -38,12 +38,12 @@ void BootActivity::onEnter() {
 
   const int loadingLineH = renderer.getLineHeight(SMALL_FONT_ID);
   constexpr int kLogoLoadingGap = 10;
-  const int splashBlockH = INKMODLOGO240_HEIGHT + kLogoLoadingGap + loadingLineH;
+  const int splashBlockH = INKOPTIMUMLOGO240_HEIGHT + kLogoLoadingGap + loadingLineH;
   const int logoY = (pageHeight - splashBlockH) / 2;
 
-  drawInkMODBitmap(renderer, InkMODLogo240, INKMODLOGO240_WIDTH, INKMODLOGO240_HEIGHT,
-                   (pageWidth - INKMODLOGO240_WIDTH) / 2, logoY);
-  renderer.drawCenteredText(SMALL_FONT_ID, logoY + INKMODLOGO240_HEIGHT + kLogoLoadingGap, tr(STR_BOOTING));
-  renderer.drawCenteredText(SMALL_FONT_ID, pageHeight - 30, INKMOD_VERSION);
+  drawInkOptimumBitmap(renderer, InkOptimumLogo240, INKOPTIMUMLOGO240_WIDTH, INKOPTIMUMLOGO240_HEIGHT,
+                   (pageWidth - INKOPTIMUMLOGO240_WIDTH) / 2, logoY);
+  renderer.drawCenteredText(SMALL_FONT_ID, logoY + INKOPTIMUMLOGO240_HEIGHT + kLogoLoadingGap, tr(STR_BOOTING));
+  renderer.drawCenteredText(SMALL_FONT_ID, pageHeight - 30, INKOPTIMUM_VERSION);
   renderer.displayBuffer();
 }

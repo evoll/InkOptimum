@@ -13,7 +13,7 @@
 #include "LanguageRegistry.h"
 
 namespace {
-constexpr char kDir[] = "/.inkmod/hyphenation";
+constexpr char kDir[] = "/.inkopt/hyphenation";
 constexpr size_t kMaxLoaded = 2;  // books rarely mix more than two languages
 
 struct Loaded {
@@ -33,7 +33,7 @@ std::vector<std::string>& misses() {
 }
 
 // Our own pack first, then the CPHY packs other firmware installs (CrossPoint, CrossInk, witchhunt-reader).
-constexpr const char* kCphyDirs[] = {"/.inkmod/hyphenation", "/.crosspoint/hyphenation", "/.crossink/hyphenation"};
+constexpr const char* kCphyDirs[] = {"/.inkopt/hyphenation", "/.crosspoint/hyphenation", "/.crossink/hyphenation"};
 
 // Reads a whole file of at most maxSize bytes into a new buffer; null when absent, too big or short.
 std::unique_ptr<uint8_t[]> readWhole(const std::string& path, const size_t minSize, const size_t maxSize,

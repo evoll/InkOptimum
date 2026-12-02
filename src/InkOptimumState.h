@@ -3,9 +3,9 @@
 #include <cstdint>
 #include <string>
 
-class InkMODState {
+class InkOptimumState {
   // Static instance
-  static InkMODState instance;
+  static InkOptimumState instance;
 
  public:
   static constexpr uint8_t SLEEP_RECENT_COUNT = 16;
@@ -41,10 +41,10 @@ class InkMODState {
 
   void pushRecentSleep(uint16_t idx);
   void clearRecentSleepHistory();
-  ~InkMODState() = default;
+  ~InkOptimumState() = default;
 
   // Get singleton instance
-  static InkMODState& getInstance() { return instance; }
+  static InkOptimumState& getInstance() { return instance; }
 
   bool saveToFile() const;
 
@@ -65,4 +65,4 @@ class InkMODState {
 };
 
 // Helper macro to access settings
-#define APP_STATE InkMODState::getInstance()
+#define APP_STATE InkOptimumState::getInstance()

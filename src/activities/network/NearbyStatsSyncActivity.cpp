@@ -68,8 +68,8 @@ void NearbyStatsSyncActivity::setState(const State state) {
 #include <cstring>
 #include <string>
 
-#include "InkMODSettings.h"
-#include "InkMODState.h"
+#include "InkOptimumSettings.h"
+#include "InkOptimumState.h"
 #include "MappedInputManager.h"
 #include "RecentBooksStore.h"
 #include "SdCardFontSystem.h"
@@ -81,15 +81,15 @@ void NearbyStatsSyncActivity::setState(const State state) {
 namespace {
 
 constexpr const char* LOG_TAG = "NSYNC";
-constexpr const char* INKMOD_ROOT = "/.inkmod";
-constexpr const char* GLOBAL_STATS_PATH = "/.inkmod/global_stats.bin";
-constexpr const char* SYNCED_STATS_DIR = "/.inkmod/synced_stats";
+constexpr const char* INKOPTIMUM_ROOT = "/.inkopt";
+constexpr const char* GLOBAL_STATS_PATH = "/.inkopt/global_stats.bin";
+constexpr const char* SYNCED_STATS_DIR = "/.inkopt/synced_stats";
 constexpr uint8_t ESPNOW_CHANNEL = 1;
 constexpr uint8_t PROTOCOL_VERSION = 3;
 constexpr uint8_t MIN_STATS_BYTES = static_cast<uint8_t>(GlobalReadingStats::MIN_SUPPORTED_FILE_SIZE);
 constexpr uint8_t MAX_STATS_BYTES = static_cast<uint8_t>(GlobalReadingStats::CURRENT_FILE_SIZE);
 constexpr uint8_t PACKET_HEADER_BYTES = 14;
-constexpr uint8_t MAX_DEVICE_NAME_BYTES = static_cast<uint8_t>(InkMODSettings::MAX_DEVICE_NAME_LENGTH);
+constexpr uint8_t MAX_DEVICE_NAME_BYTES = static_cast<uint8_t>(InkOptimumSettings::MAX_DEVICE_NAME_LENGTH);
 constexpr uint32_t HELLO_INTERVAL_MS = 750;
 constexpr uint32_t STATS_RETRY_INTERVAL_MS = 750;
 constexpr uint32_t BOOK_RETRY_INTERVAL_MS = 750;
@@ -127,7 +127,7 @@ bool isValidStatsPayload(const uint8_t* data, const uint8_t size) {
 }
 
 bool ensureSyncedStatsDirectory() {
-  return Storage.ensureDirectoryExists(INKMOD_ROOT) && Storage.ensureDirectoryExists(SYNCED_STATS_DIR);
+  return Storage.ensureDirectoryExists(INKOPTIMUM_ROOT) && Storage.ensureDirectoryExists(SYNCED_STATS_DIR);
 }
 
 bool readSmallFile(const char* path, std::array<uint8_t, MAX_STATS_BYTES>& out, uint8_t& outSize) {
@@ -191,26 +191,26 @@ std::string bookNameFromPath(const std::string& path) {
 }
 
 std::string bookIdentityPath(const std::string& readerPath) {
-  // FB2/FB2.ZIP is opened through /.inkmod/fb2_.../package.epub.  Nearby
+  // FB2/FB2.ZIP is opened through /.inkopt/fb2_.../package.epub.  Nearby
   // sync must identify the book by the user's original source file, otherwise
   // two devices will compare different cache-package paths and never match.
   return Fb2::resolveOriginalPath(readerPath);
 }
 
 std::string progressPathForBook(const std::string& path) {
-  if (FsHelpers::hasXtcExtension(path)) return Xtc(path, "/.inkmod").getCachePath() + "/progress.bin";
+  if (FsHelpers::hasXtcExtension(path)) return Xtc(path, "/.inkopt").getCachePath() + "/progress.bin";
   if (FsHelpers::hasTxtExtension(path) || FsHelpers::hasMarkdownExtension(path)) {
-    return Txt(path, "/.inkmod").getCachePath() + "/progress.bin";
+    return Txt(path, "/.inkopt").getCachePath() + "/progress.bin";
   }
-  return Epub(path, "/.inkmod").getCachePath() + "/progress.bin";
+  return Epub(path, "/.inkopt").getCachePath() + "/progress.bin";
 }
 
 std::string statsPathForBook(const std::string& path) {
-  if (FsHelpers::hasXtcExtension(path)) return Xtc(path, "/.inkmod").getCachePath() + "/stats.bin";
+  if (FsHelpers::hasXtcExtension(path)) return Xtc(path, "/.inkopt").getCachePath() + "/stats.bin";
   if (FsHelpers::hasTxtExtension(path) || FsHelpers::hasMarkdownExtension(path)) {
-    return Txt(path, "/.inkmod").getCachePath() + "/stats.bin";
+    return Txt(path, "/.inkopt").getCachePath() + "/stats.bin";
   }
-  return Epub(path, "/.inkmod").getCachePath() + "/stats.bin";
+  return Epub(path, "/.inkopt").getCachePath() + "/stats.bin";
 }
 
 bool isValidBookStatsPayload(const uint8_t* data, const uint8_t size) {
@@ -669,7 +669,7 @@ void NearbyStatsSyncActivity::enqueueEspNowPacket(const uint8_t* sourceMac, cons
       std::copy(data + PACKET_HEADER_BYTES, data + PACKET_HEADER_BYTES + event.statsSize, event.stats.begin());
     }
   } else if (packetType == PacketType::NAME) {
-    if (event.statsSize < InkMODSettings::MIN_DEVICE_NAME_LENGTH || event.statsSize > MAX_DEVICE_NAME_BYTES ||
+    if (event.statsSize < InkOptimumSettings::MIN_DEVICE_NAME_LENGTH || event.statsSize > MAX_DEVICE_NAME_BYTES ||
         payloadLength != event.statsSize) {
       return;
     }
@@ -881,7 +881,7 @@ bool NearbyStatsSyncActivity::sendPacket(const PacketType type, const uint8_t* p
   } else if (type == PacketType::NAME) {
     const char* name = SETTINGS.getEffectiveDeviceName();
     const size_t nameLength = std::min(std::strlen(name), static_cast<size_t>(MAX_DEVICE_NAME_BYTES));
-    if (nameLength < InkMODSettings::MIN_DEVICE_NAME_LENGTH) return false;
+    if (nameLength < InkOptimumSettings::MIN_DEVICE_NAME_LENGTH) return false;
     packet[6] = static_cast<uint8_t>(nameLength);
     memcpy(packet.data() + PACKET_HEADER_BYTES, name, nameLength);
     length += nameLength;

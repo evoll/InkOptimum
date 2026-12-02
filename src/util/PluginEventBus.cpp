@@ -14,7 +14,7 @@
 #include <ctime>
 #include <vector>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "WifiCredentialStore.h"
 #include "util/BookCacheUtils.h"
 #include "util/PluginHttp.h"

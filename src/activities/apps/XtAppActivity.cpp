@@ -28,7 +28,7 @@
 #include "activities/util/KeyboardEntryActivity.h"
 #include <WebSocketsClient.h>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "network/XtAppNet.h"
 #include "util/XtAppLocator.h"
 #include "components/UITheme.h"
@@ -292,10 +292,10 @@ struct XtAppActivity::DeviceEnv final : xtapp::Env {
     return true;
   }
   static std::string bookCachePath(const std::string& path) {
-    if (FsHelpers::hasEpubExtension(path)) return Epub::cachePathForFilePath(path, "/.inkmod");
-    if (FsHelpers::hasXtcExtension(path)) return "/.inkmod/xtc_" + std::to_string(std::hash<std::string>{}(path));
+    if (FsHelpers::hasEpubExtension(path)) return Epub::cachePathForFilePath(path, "/.inkopt");
+    if (FsHelpers::hasXtcExtension(path)) return "/.inkopt/xtc_" + std::to_string(std::hash<std::string>{}(path));
     if (FsHelpers::hasTxtExtension(path) || FsHelpers::hasMarkdownExtension(path)) {
-      return "/.inkmod/txt_" + std::to_string(std::hash<std::string>{}(path));
+      return "/.inkopt/txt_" + std::to_string(std::hash<std::string>{}(path));
     }
     return "";
   }

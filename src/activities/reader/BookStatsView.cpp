@@ -9,7 +9,7 @@
 #include <array>
 #include <cstdio>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "MappedInputManager.h"
 #include "components/HeaderDate.h"
 #include "components/UITheme.h"

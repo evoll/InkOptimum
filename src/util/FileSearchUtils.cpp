@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cctype>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 
 namespace {
 

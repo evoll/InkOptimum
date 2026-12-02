@@ -117,7 +117,7 @@ class Fb2 {
   static bool getOriginalSectionOrdinal(const std::string& packageCachePath, int chapterIndex, int& ordinal);
 
   // Reverse mapping for KOReader/CREngine FB2 XPointers. DocFragment[N] refers
-  // to the Nth original FB2 <section>, while inkMOD may split one source
+  // to the Nth original FB2 <section>, while InkOptimum may split one source
   // section into several virtual spines. Returns the inclusive virtual-spine
   // range corresponding to a 1-based original section ordinal.
   static bool getChapterRangeForOriginalSectionOrdinal(const std::string& packageCachePath, int ordinal,

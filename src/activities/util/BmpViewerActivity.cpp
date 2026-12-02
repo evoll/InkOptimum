@@ -8,7 +8,7 @@
 
 #include <algorithm>
 
-#include "InkMODState.h"
+#include "InkOptimumState.h"
 #include "Epub/converters/JpegToFramebufferConverter.h"
 #include "Epub/converters/PngToFramebufferConverter.h"
 #include "components/UITheme.h"

@@ -10,7 +10,7 @@
 #include <cstdio>
 
 #include "ClockFace.h"
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "util/ClockStandby.h"
 #include "MappedInputManager.h"
 #include "components/UITheme.h"

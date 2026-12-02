@@ -34,9 +34,9 @@
 #include "activities/weather/WeatherActivity.h"
 #include "activities/weather/WeatherSettingsActivity.h"
 #include "weather/WeatherService.h"
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "activities/reader/ReaderUtils.h"
-#include "InkMODState.h"
+#include "InkOptimumState.h"
 #include "MappedInputManager.h"
 #include "OpdsServerStore.h"
 #include "RecentBookProgress.h"
@@ -55,8 +55,8 @@
 namespace {
 constexpr uint32_t CAROUSEL_CACHE_MAGIC = 0x43434152;  // "CCAR"
 constexpr uint16_t CAROUSEL_CACHE_VERSION = 6;
-constexpr char CAROUSEL_CACHE_PATH[] = "/.inkmod/home_carousel_cache.bin";
-constexpr char CAROUSEL_CACHE_TMP_PATH[] = "/.inkmod/home_carousel_cache.tmp";
+constexpr char CAROUSEL_CACHE_PATH[] = "/.inkopt/home_carousel_cache.bin";
+constexpr char CAROUSEL_CACHE_TMP_PATH[] = "/.inkopt/home_carousel_cache.tmp";
 constexpr uint32_t CAROUSEL_FRAME_MIN_FREE_AFTER_ALLOC = 64U * 1024U;
 constexpr uint32_t CAROUSEL_FRAME_MIN_MAX_ALLOC_AFTER_ALLOC = 24U * 1024U;
 constexpr unsigned long HOME_BOOK_SWAP_LONG_PRESS_MS = 1000;
@@ -167,13 +167,13 @@ void appendHashedFileStateToKey(std::string& key, const std::string& path) {
 
 std::string getRecentBookCachePath(const RecentBook& book) {
   if (FsHelpers::hasEpubExtension(book.path)) {
-    return Epub::cachePathForFilePath(book.path, "/.inkmod");
+    return Epub::cachePathForFilePath(book.path, "/.inkopt");
   }
   if (FsHelpers::hasXtcExtension(book.path)) {
-    return "/.inkmod/xtc_" + std::to_string(std::hash<std::string>{}(book.path));
+    return "/.inkopt/xtc_" + std::to_string(std::hash<std::string>{}(book.path));
   }
   if (FsHelpers::hasTxtExtension(book.path) || FsHelpers::hasMarkdownExtension(book.path)) {
-    return "/.inkmod/txt_" + std::to_string(std::hash<std::string>{}(book.path));
+    return "/.inkopt/txt_" + std::to_string(std::hash<std::string>{}(book.path));
   }
   return "";
 }
@@ -212,10 +212,10 @@ bool resolveRecentEpubPath(const RecentBook& book, std::string& epubPath) {
 std::string getReusableCoverPath(const RecentBook& book) {
   std::string epubPath;
   if (resolveRecentEpubPath(book, epubPath)) {
-    return Epub(epubPath, "/.inkmod").getThumbBmpPath();
+    return Epub(epubPath, "/.inkopt").getThumbBmpPath();
   }
   if (FsHelpers::hasXtcExtension(book.path)) {
-    return Xtc(book.path, "/.inkmod").getThumbBmpPath();
+    return Xtc(book.path, "/.inkopt").getThumbBmpPath();
   }
   return book.coverBmpPath;
 }
@@ -224,7 +224,7 @@ bool ensureReusableCoverPath(RecentBook& book) {
   if (book.coverBmpPath.empty()) {
     std::string epubPath;
     if (!resolveRecentEpubPath(book, epubPath)) return false;
-    const std::string reusablePath = Epub(epubPath, "/.inkmod").getThumbBmpPath();
+    const std::string reusablePath = Epub(epubPath, "/.inkopt").getThumbBmpPath();
     if (reusablePath.empty()) return false;
     book.coverBmpPath = reusablePath;
     updateRecentBookCoverPath(book, reusablePath);
@@ -251,7 +251,7 @@ bool libraryEntryVisible() { return SETTINGS.libraryOnHome != 0; }
 // The Plugins entry follows the global Plugins setting (Settings > System).
 bool pluginsEntryVisible() { return SETTINGS.pluginsEnabled != 0; }
 
-bool isGridTheme() { return static_cast<InkMODSettings::UI_THEME>(SETTINGS.uiTheme) == InkMODSettings::UI_THEME::GRID; }
+bool isGridTheme() { return static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme) == InkOptimumSettings::UI_THEME::GRID; }
 
 // Grid home: a fixed 2x3 set of entries. Everything that is installed (built-in apps and plugins) lives under Apps.
 void appendGridMenuItems(HomeMenuEntries& items) {
@@ -371,7 +371,7 @@ int findMenuActionIndex(const HomeMenuEntries& items, HomeMenuAction action) {
 }
 
 bool isMinimalTheme() {
-  return static_cast<InkMODSettings::UI_THEME>(SETTINGS.uiTheme) == InkMODSettings::UI_THEME::MINIMAL;
+  return static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme) == InkOptimumSettings::UI_THEME::MINIMAL;
 }
 
 bool isAnyFrontButtonPressed(const MappedInputManager& mappedInput) {
@@ -397,7 +397,7 @@ std::string minimalHomeCoverPath(const RecentBook& book, int coverHeight) {
     return {};
   }
   if (FsHelpers::hasEpubExtension(book.path)) {
-    return Epub(book.path, "/.inkmod")
+    return Epub(book.path, "/.inkopt")
         .getAdaptiveThumbBmpPath(minimalHomeCoverWidth(coverHeight), minimalHomeCoverHeight(coverHeight));
   }
   return UITheme::getCoverThumbPath(book.coverBmpPath, minimalHomeCoverWidth(coverHeight),
@@ -438,7 +438,7 @@ void appendCarouselCoverStateToKey(std::string& key, const RecentBook& book) {
 }
 
 void appendSyncedStatsStateToKey(std::string& key) {
-  FsFile dir = Storage.open("/.inkmod/synced_stats");
+  FsFile dir = Storage.open("/.inkopt/synced_stats");
   if (!dir) {
     key += "no-synced-stats";
     key += '\0';
@@ -460,7 +460,7 @@ void appendSyncedStatsStateToKey(std::string& key) {
       key += name;
       key += '\0';
       file.close();
-      appendHashedFileStateToKey(key, std::string("/.inkmod/synced_stats/") + name);
+      appendHashedFileStateToKey(key, std::string("/.inkopt/synced_stats/") + name);
       continue;
     }
     file.close();
@@ -496,7 +496,7 @@ void buildCarouselCacheKey(const std::vector<RecentBook>& recentBooks, const boo
   for (const auto& book : recentBooks) {
     appendCarouselCoverStateToKey(key, book);
   }
-  appendHashedFileStateToKey(key, "/.inkmod/global_stats.bin");
+  appendHashedFileStateToKey(key, "/.inkopt/global_stats.bin");
   appendSyncedStatsStateToKey(key);
   keyHash = fnvHash64(key);
 }
@@ -648,7 +648,7 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
   Rect popupRect;
 
   const bool isCarouselTheme =
-      static_cast<InkMODSettings::UI_THEME>(SETTINGS.uiTheme) == InkMODSettings::UI_THEME::LYRA_CAROUSEL;
+      static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme) == InkOptimumSettings::UI_THEME::LYRA_CAROUSEL;
   const bool isMinimal = isMinimalTheme();
   const size_t recentBookCount = recentBooks.size();
   // Tracks which book indices had a thumbnail generated this pass.
@@ -676,7 +676,7 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
         if (centerMissing || sideMissing) {
           std::string epubPath;
           if (resolveRecentEpubPath(book, epubPath)) {
-            Epub epub(epubPath, "/.inkmod");
+            Epub epub(epubPath, "/.inkopt");
             if (!showingLoading) {
               showingLoading = true;
               popupRect = GUI.drawPopup(renderer, tr(STR_LOADING_POPUP));
@@ -708,7 +708,7 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
             coverRendered = false;
             requestUpdate();
           } else if (FsHelpers::hasXtcExtension(book.path)) {
-            Xtc xtc(book.path, "/.inkmod");
+            Xtc xtc(book.path, "/.inkopt");
             if (xtc.load()) {
               if (!showingLoading) {
                 showingLoading = true;
@@ -743,7 +743,7 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
         if (coverPath.empty() || !Storage.exists(coverPath.c_str())) {
           std::string epubPath;
           if (resolveRecentEpubPath(book, epubPath)) {
-            Epub epub(epubPath, "/.inkmod");
+            Epub epub(epubPath, "/.inkopt");
             if (!showingLoading) {
               showingLoading = true;
               popupRect = GUI.drawPopup(renderer, tr(STR_LOADING_POPUP));
@@ -771,7 +771,7 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
             coverRendered = false;
             requestUpdate();
           } else if (FsHelpers::hasXtcExtension(book.path)) {
-            Xtc xtc(book.path, "/.inkmod");
+            Xtc xtc(book.path, "/.inkopt");
             if (xtc.load()) {
               if (!showingLoading) {
                 showingLoading = true;
@@ -849,7 +849,7 @@ void HomeActivity::onEnter() {
 
   hasOpdsServers = OPDS_STORE.hasServers();
   const bool isCarouselTheme =
-      static_cast<InkMODSettings::UI_THEME>(SETTINGS.uiTheme) == InkMODSettings::UI_THEME::LYRA_CAROUSEL;
+      static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme) == InkOptimumSettings::UI_THEME::LYRA_CAROUSEL;
 
   // Check if any books have bookmarks (directory scan only, no file parsing)
   hasBookmarks = BookmarkStore::hasAnyBookmarks();
@@ -1136,7 +1136,7 @@ bool HomeActivity::buildCarouselCacheFile(const std::string& cacheKey, uint64_t 
   uint8_t* frameBuffer = renderer.getFrameBuffer();
   if (!frameBuffer || bookCount <= 0) return false;
 
-  Storage.mkdir("/.inkmod");
+  Storage.mkdir("/.inkopt");
   if (Storage.exists(CAROUSEL_CACHE_TMP_PATH)) {
     Storage.remove(CAROUSEL_CACHE_TMP_PATH);
   }
@@ -1599,7 +1599,7 @@ void HomeActivity::loop() {
   }
 
   const bool isCarousel =
-      static_cast<InkMODSettings::UI_THEME>(SETTINGS.uiTheme) == InkMODSettings::UI_THEME::LYRA_CAROUSEL;
+      static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme) == InkOptimumSettings::UI_THEME::LYRA_CAROUSEL;
   const int previousHighlightedBookIdx = getHighlightedBookIndex();
   const int visibleBookCount = getVisibleRecentBookCount();
 
@@ -1618,7 +1618,7 @@ void HomeActivity::loop() {
   }
 
   const bool isLyraExtended =
-      static_cast<InkMODSettings::UI_THEME>(SETTINGS.uiTheme) == InkMODSettings::UI_THEME::LYRA_3_COVERS;
+      static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme) == InkOptimumSettings::UI_THEME::LYRA_3_COVERS;
 
   if (isCarousel) {
     const int bookCount = visibleBookCount;
@@ -1755,14 +1755,14 @@ void HomeActivity::loop() {
     const auto& metrics = UITheme::getInstance().getMetrics();
     const int pageWidth = renderer.getScreenWidth();
     const int pageHeight = renderer.getScreenHeight();
-    const auto theme = static_cast<InkMODSettings::UI_THEME>(SETTINGS.uiTheme);
+    const auto theme = static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme);
     int tx = 0;
     int ty = 0;
 
     // Carousel: use a short activity-owned horizontal drag that starts on an
     // actual visible book cover. This feels like swiping the book itself and
     // does not change the global swipe threshold used by the reader/Back/etc.
-    if (theme == InkMODSettings::UI_THEME::LYRA_CAROUSEL && !recentBooks.empty()) {
+    if (theme == InkOptimumSettings::UI_THEME::LYRA_CAROUSEL && !recentBooks.empty()) {
       const int bookCount = static_cast<int>(recentBooks.size());
       const int centerIdx =
           (selectorIndex < bookCount) ? selectorIndex : std::clamp(lastCarouselBookIndex, 0, bookCount - 1);
@@ -1850,7 +1850,7 @@ void HomeActivity::loop() {
                                                     metrics.homeContinueReadingInMenu && !recentBooks.empty());
       const int menuCount = static_cast<int>(menuItems.size());
 
-      if (theme == InkMODSettings::UI_THEME::LYRA_CAROUSEL) {
+      if (theme == InkOptimumSettings::UI_THEME::LYRA_CAROUSEL) {
         const int bookCount = static_cast<int>(recentBooks.size());
         const int centerIdx = (selectorIndex < bookCount) ? selectorIndex : lastCarouselBookIndex;
         const Rect coverRect{0, metrics.homeTopPadding, pageWidth, metrics.homeCoverTileHeight};
@@ -1889,7 +1889,7 @@ void HomeActivity::loop() {
         // Book area for Classic, Lyra, Lyra-3-covers, RoundedRaff and Dashboard.
         const int recentCount = std::min(visibleBookCount, std::max(1, metrics.homeRecentBooksCount));
         if (recentCount > 0 && !metrics.homeContinueReadingInMenu) {
-          const bool lyra3 = theme == InkMODSettings::UI_THEME::LYRA_3_COVERS;
+          const bool lyra3 = theme == InkOptimumSettings::UI_THEME::LYRA_3_COVERS;
           const int coverTileHeight =
               lyra3 ? Lyra3CoversTheme::computeCoverTileHeight(renderer, pageWidth, recentBooks)
                     : metrics.homeCoverTileHeight;
@@ -1908,7 +1908,7 @@ void HomeActivity::loop() {
           }
         }
 
-        if (menuCount > 0 && theme == InkMODSettings::UI_THEME::GRID) {
+        if (menuCount > 0 && theme == InkOptimumSettings::UI_THEME::GRID) {
           // Two-column grid: hit-test with the exact geometry the theme draws.
           const int menuRectTop = metrics.homeTopPadding + metrics.homeCoverTileHeight + metrics.homeMenuTopOffset;
           const int menuHeight = std::max(0, pageHeight - metrics.buttonHintsHeight - menuRectTop);
@@ -1920,7 +1920,7 @@ void HomeActivity::loop() {
             return;
           }
         } else if (menuCount > 0) {
-          const bool lyra3 = theme == InkMODSettings::UI_THEME::LYRA_3_COVERS;
+          const bool lyra3 = theme == InkOptimumSettings::UI_THEME::LYRA_3_COVERS;
           const int coverTileHeight =
               lyra3 ? Lyra3CoversTheme::computeCoverTileHeight(renderer, pageWidth, recentBooks)
                     : metrics.homeCoverTileHeight;
@@ -1932,11 +1932,11 @@ void HomeActivity::loop() {
 
           // BaseTheme (Classic/Dashboard) intentionally adds its own 10 px top
           // inset and uses BaseMetrics for row geometry. Match that exactly.
-          if (theme == InkMODSettings::UI_THEME::CLASSIC || theme == InkMODSettings::UI_THEME::DASHBOARD) {
+          if (theme == InkOptimumSettings::UI_THEME::CLASSIC || theme == InkOptimumSettings::UI_THEME::DASHBOARD) {
             firstRowTop += BaseMetrics::values.verticalSpacing;
             rowHeight = BaseMetrics::values.menuRowHeight;
             rowStep = BaseMetrics::values.menuRowHeight + BaseMetrics::values.menuSpacing;
-          } else if (theme == InkMODSettings::UI_THEME::ROUNDEDRAFF) {
+          } else if (theme == InkOptimumSettings::UI_THEME::ROUNDEDRAFF) {
             const int available = std::max(1, pageHeight - metrics.buttonHintsHeight - menuRectTop);
             pageItems = std::max(1, available / rowStep);
           }
@@ -1977,13 +1977,13 @@ void HomeActivity::render(RenderLock&&) {
     if (firstHomePaintPending && gpio.deviceIsX3()) {
       firstHomePaintPending = false;
       switch (SETTINGS.refreshAction) {
-        case InkMODSettings::REFRESH_ACTION_FULL:
+        case InkOptimumSettings::REFRESH_ACTION_FULL:
           renderer.displayBuffer(HalDisplay::FULL_REFRESH);
           return;
-        case InkMODSettings::REFRESH_ACTION_BW_REINFORCEMENT:
+        case InkOptimumSettings::REFRESH_ACTION_BW_REINFORCEMENT:
           ReaderUtils::displayX3DoubleNoFlash(renderer);
           return;
-        case InkMODSettings::REFRESH_ACTION_MAXIMUM:
+        case InkOptimumSettings::REFRESH_ACTION_MAXIMUM:
           // UI transitions are latency-sensitive: cap Maximum at two passes.
         ReaderUtils::displayX3DoubleNoFlash(renderer);
           return;
@@ -2081,8 +2081,8 @@ void HomeActivity::render(RenderLock&&) {
                              recentBooks, centerIdx, inCarouselRow);
       if (!inCarouselRow) {
         const auto menuItems = buildHomeMenuItems(hasOpdsServers, hasReadingStats, hasBookmarks);
-        if (static_cast<InkMODSettings::UI_THEME>(SETTINGS.uiTheme) ==
-            InkMODSettings::UI_THEME::LYRA_CAROUSEL) {
+        if (static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme) ==
+            InkOptimumSettings::UI_THEME::LYRA_CAROUSEL) {
           static_cast<const LyraCarouselTheme&>(GUI).drawButtonMenuSelectionOverlay(
               renderer, static_cast<int>(menuItems.size()), selectorIndex - recentBooks.size(),
               [&menuItems](int index) { return std::string(menuItems[index].label); },
@@ -2137,7 +2137,7 @@ void HomeActivity::render(RenderLock&&) {
   // every other theme's cover area doesn't grow with title length the
   // same way, so they keep using the plain metric.
   const bool isLyra3Covers =
-      static_cast<InkMODSettings::UI_THEME>(SETTINGS.uiTheme) == InkMODSettings::UI_THEME::LYRA_3_COVERS;
+      static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme) == InkOptimumSettings::UI_THEME::LYRA_3_COVERS;
   const int coverTileHeight = isLyra3Covers
                                   ? Lyra3CoversTheme::computeCoverTileHeight(renderer, pageWidth, recentBooks)
                                   : metrics.homeCoverTileHeight;
@@ -2153,7 +2153,7 @@ void HomeActivity::render(RenderLock&&) {
       [&menuItems](int index) { return menuItems[index].icon; });
 
   const bool isCarouselTheme =
-      static_cast<InkMODSettings::UI_THEME>(SETTINGS.uiTheme) == InkMODSettings::UI_THEME::LYRA_CAROUSEL;
+      static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme) == InkOptimumSettings::UI_THEME::LYRA_CAROUSEL;
   const auto labels = isCarouselTheme ? mappedInput.mapLabels("", tr(STR_SELECT), tr(STR_DIR_LEFT), tr(STR_DIR_RIGHT))
                                       : mappedInput.mapLabels("", tr(STR_SELECT), tr(STR_DIR_UP), tr(STR_DIR_DOWN));
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
@@ -2232,7 +2232,7 @@ void HomeActivity::openSearchResultPath(const std::string& fullPath) {
                      (FsHelpers::checkFileExtension(fullPath, ".docx") || FsHelpers::hasConvertedBookExtension(fullPath)) || FsHelpers::hasMarkdownExtension(fullPath) || archiveType == BookArchiveType::Fb2;
 
   if (isFb2) {
-    const std::string cacheBasePath = "/.inkmod";
+    const std::string cacheBasePath = "/.inkopt";
     const Rect popupRect = GUI.drawPopup(renderer, tr(STR_LOADING_POPUP));
     GUI.fillPopupProgress(renderer, popupRect, 0);
 
@@ -2350,7 +2350,7 @@ void HomeActivity::onReadingStatsOpen() {
       highlightedBookIdx >= 0 ? recentBooks[highlightedBookIdx].title : std::string(tr(STR_READING_STATS));
   const std::string bookPath = getCurrentBookPath();
   const std::string cachePath =
-      FsHelpers::hasEpubExtension(bookPath) ? Epub::cachePathForFilePath(bookPath, "/.inkmod") : std::string{};
+      FsHelpers::hasEpubExtension(bookPath) ? Epub::cachePathForFilePath(bookPath, "/.inkopt") : std::string{};
   if (showAllDevicesStats) {
     startActivityForResult(std::make_unique<BookStatsActivity>(renderer, mappedInput, bookTitle, cachePath,
                                                                currentBookStats, currentBookProgressPercent, false, 0,

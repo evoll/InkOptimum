@@ -72,7 +72,7 @@ class HalPowerManager {
   // trackChargingState() observed USB charging; 0 if never observed this
   // boot/deep-sleep-retained cycle. Kept in RTC memory, not persisted to
   // SD directly (the app layer separately persists this to
-  // InkMODState::lastChargeEpochSeconds on real transitions - see
+  // InkOptimumState::lastChargeEpochSeconds on real transitions - see
   // main.cpp's loop() - since RTC memory alone doesn't survive this
   // device's battery-only deep sleep, which fully powers the MCU off).
   // Wall-clock time specifically (not esp_timer_get_time(), which resets
@@ -88,7 +88,7 @@ class HalPowerManager {
   bool markChargingNow() const;
 
   // Called once at startup with the value persisted from the previous
-  // session (InkMODState::lastChargeEpochSeconds), so "since last charge"
+  // session (InkOptimumState::lastChargeEpochSeconds), so "since last charge"
   // has something to show before this boot's own trackChargingState()
   // has observed anything - RTC memory survives deep sleep on its own but
   // resets on a fresh flash/reset, unlike the persisted copy this seeds

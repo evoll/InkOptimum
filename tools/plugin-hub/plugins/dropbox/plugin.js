@@ -2,7 +2,7 @@
 // `api` is provided by the page. All Dropbox traffic goes through api.relay (no CORS, TLS terminated on the book);
 // files are fetched by the book itself from a short-lived link (api.fetchToSd), never through the browser.
 const BOOK_EXT = ['epub', 'fb2', 'fb3', 'mobi', 'azw3', 'txt', 'md', 'rtf', 'docx', 'html', 'htm', 'xtc', 'xtch', 'pdf', 'cbz', 'zip'];
-const STORE = 'inkmod.dropbox.';
+const STORE = 'inkopt.dropbox.';
 const store = {
   get(k) { try { return localStorage.getItem(STORE + k) || ''; } catch (e) { return ''; } },
   set(k, v) { try { v ? localStorage.setItem(STORE + k, v) : localStorage.removeItem(STORE + k); } catch (e) { /* private mode */ } }

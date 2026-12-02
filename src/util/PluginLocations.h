@@ -4,12 +4,12 @@
 #include <vector>
 
 // SD-card plugins: a plugin is a folder under one of these roots; earlier roots win on name collisions.
-// /.inkmod/plugins is the native home, /.crosspoint/plugins is read for plugins written for CrossPoint, and
+// /.inkopt/plugins is the native home, /.crosspoint/plugins is read for plugins written for CrossPoint, and
 // /plugins and /.plugins are friendlier for copying folders onto the card from a computer.
 // Layout follows CrossPoint's SD plugin system (docs/sd-plugins.md there): manifest.json, plugin.js,
 // device.json, README.md.
 namespace PluginLocations {
-inline constexpr const char* ROOTS[] = {"/.inkmod/plugins", "/.crosspoint/plugins", "/plugins", "/.plugins"};
+inline constexpr const char* ROOTS[] = {"/.inkopt/plugins", "/.crosspoint/plugins", "/plugins", "/.plugins"};
 inline constexpr size_t ROOT_COUNT = sizeof(ROOTS) / sizeof(ROOTS[0]);
 inline constexpr const char* INSTALL_MARKER = ".installing";
 

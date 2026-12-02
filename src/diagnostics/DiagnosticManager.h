@@ -34,15 +34,15 @@ class DiagnosticManager {
   String buildReport();
   void clearFiles();
 
-  static constexpr const char* LOG_PATH = "/diagnostics/inkmod.log";
-  static constexpr const char* OLD_LOG_PATH = "/diagnostics/inkmod.log.old";
-  static constexpr const char* REPORT_PATH = "/diagnostics/inkmod-diagnostic.txt";
+  static constexpr const char* LOG_PATH = "/diagnostics/inkopt.log";
+  static constexpr const char* OLD_LOG_PATH = "/diagnostics/inkopt.log.old";
+  static constexpr const char* REPORT_PATH = "/diagnostics/inkopt-diagnostic.txt";
   static constexpr const char* SUPPORT_PATH = "/diagnostics/inkoptimum-support.json";
 
  private:
   uint8_t flags_ = 0;
   bool loaded_ = false;
-  static constexpr const char* CFG_PATH = "/.inkmod/diagnostics.cfg";
+  static constexpr const char* CFG_PATH = "/.inkopt/diagnostics.cfg";
   static constexpr size_t MAX_LOG_BYTES = 24 * 1024;
   void save();
   void rotateIfNeeded();

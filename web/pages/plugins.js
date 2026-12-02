@@ -222,7 +222,7 @@
     }
     const withJs = plugins.filter(function (p) { return p.hasPluginJs; });
     if (!withJs.length && !headless) {
-      listEl.innerHTML = '<div class="card"><p class="hint">No plugin.js plugins installed. Put a folder with plugin.js into /.inkmod/plugins/ on the card.</p></div>';
+      listEl.innerHTML = '<div class="card"><p class="hint">No plugin.js plugins installed. Put a folder with plugin.js into /.inkopt/plugins/ on the card.</p></div>';
     }
     for (const p of withJs) await loadPlugin(p);
     if (headless) {

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Wrap a hypher/Typst `.bin` hyphenation trie into an SD-card pack for InkOptimum.
 
-Copy the result to the SD card as /.inkmod/hyphenation/hyph-<primary tag>.trie
+Copy the result to the SD card as /.inkopt/hyphenation/hyph-<primary tag>.trie
 (e.g. hyph-nl.trie). The pack is used for languages that are not built into the
 firmware; built-in languages (en, fr, de, ru, es, it, pl, sv) always win.
 

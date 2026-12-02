@@ -29,7 +29,7 @@ class JpegTypeDetector {
 
   // Full progressive reconstruction is useful for normal FB2/EPUB artwork,
   // but becomes prohibitively slow on ESP32-C3 for multi-megapixel sources.
-  // Larger SOF2 images intentionally fall back to inkMOD's original patched
+  // Larger SOF2 images intentionally fall back to InkOptimum's original patched
   // JPEGDEC progressive path (DC-only, JPEG_SCALE_EIGHTH).
   static constexpr int64_t FULL_PROGRESSIVE_MAX_PIXELS = 1200000LL;
   static bool shouldUseFullProgressive(const JpegHeaderInfo& info) {

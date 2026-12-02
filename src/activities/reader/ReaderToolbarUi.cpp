@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <cstdio>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
 #include "components/icons/readerToolbarIcons.h"

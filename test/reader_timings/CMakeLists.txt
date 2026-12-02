@@ -1,4 +1,4 @@
 add_executable(ReaderTimingsTest ReaderTimingsTest.cpp)
 target_include_directories(ReaderTimingsTest PRIVATE ${REPO_ROOT}/lib/ReaderTimings)
-target_link_libraries(ReaderTimingsTest PRIVATE inkmod_test_common GTest::gtest_main)
+target_link_libraries(ReaderTimingsTest PRIVATE inkopt_test_common GTest::gtest_main)
 gtest_discover_tests(ReaderTimingsTest)

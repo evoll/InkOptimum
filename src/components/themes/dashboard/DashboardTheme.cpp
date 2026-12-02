@@ -27,9 +27,9 @@ constexpr int kCoverStatsGap = 15;
 constexpr int kStatsRowCount = 6;
 constexpr int kStatsValueLabelGap = 1;
 // CrossInk's real cover is 296x444 (2:3-ish). Kept as the target aspect ratio; the
-// actual pixel size is solved from the row height inkMOD has budgeted (see
+// actual pixel size is solved from the row height InkOptimum has budgeted (see
 // DashboardMetrics::values.homeCoverTileHeight) so it never overflows into the menu
-// below, the way a hardcoded 444px-tall cover would on inkMOD's generic home layout.
+// below, the way a hardcoded 444px-tall cover would on InkOptimum's generic home layout.
 constexpr float kCoverAspect = 296.0f / 444.0f;  // width / height
 
 // -- Cover geometry & loading (ported from CrossInk's DashboardTheme.cpp) --------
@@ -57,10 +57,10 @@ Rect fittedBitmapRect(const Bitmap& bitmap, const Rect& target) {
 
 // getAdaptiveThumbBmpPath() only computes a path - it does not create the file.
 // Actually generating the thumbnail is a separate call (generateAdaptiveThumbBmp),
-// which upstream CrossInk runs ahead of time during a library-scan pass. inkMOD's
+// which upstream CrossInk runs ahead of time during a library-scan pass. InkOptimum's
 // Dashboard theme is new, so nothing has generated a thumb at this exact size yet -
 // do it here, once, the first time this book is shown. After that the file exists
-// on the SD card and every later render just loads it straight away. inkMOD's
+// on the SD card and every later render just loads it straight away. InkOptimum's
 // generateAdaptiveThumbBmp() also only takes (width, height) - no renderer/font-id
 // params like CrossInk's newer version - so we still fall back to our own
 // drawMissingBookCover() below if the whole cover is missing.
@@ -69,7 +69,7 @@ std::string coverPathForRect(const RecentBook& book, const Rect& imageRect) {
     return {};
   }
   if (FsHelpers::hasEpubExtension(book.path)) {
-    Epub epub(book.path, "/.inkmod");
+    Epub epub(book.path, "/.inkopt");
     const std::string adaptivePath = epub.getAdaptiveThumbBmpPath(imageRect.width, imageRect.height);
     if (Storage.exists(adaptivePath.c_str())) {
       return adaptivePath;
@@ -158,7 +158,7 @@ void formatCompactDuration(const uint32_t seconds, char* buf, const size_t len) 
   }
 }
 
-// inkMOD's BookReadingStats has no estimatedTimeLeftSeconds field (unlike CrossInk's),
+// InkOptimum's BookReadingStats has no estimatedTimeLeftSeconds field (unlike CrossInk's),
 // so this only does the fallback estimate: total time so far, scaled by how much of
 // the book is left. Same formula CrossInk falls back to when it has no better number.
 bool estimatedTimeLeft(const uint32_t totalReadingSeconds, const float progressPercent, uint32_t& seconds) {
@@ -230,7 +230,7 @@ void DashboardTheme::drawCoverPanel(const GfxRenderer& renderer, Rect rect, cons
 void DashboardTheme::drawStatsColumn(const GfxRenderer& renderer, Rect rect, const BookReadingStats* stats,
                                      const GlobalReadingStats* globalStats, float progressPercent) const {
   (void)globalStats;  // Reserved: the fuller CrossInk footer (streak / reader type) needs
-                      // more i18n strings than inkMOD currently has; not ported in this pass.
+                      // more i18n strings than InkOptimum currently has; not ported in this pass.
   const int rightX = rect.x + rect.width;
   const int blockH = statsBlockHeight(renderer);
   const BookReadingStats emptyStats{};

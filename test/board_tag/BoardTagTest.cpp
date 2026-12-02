@@ -9,7 +9,7 @@ using board_tag::Scanner;
 using board_tag::Verdict;
 
 namespace {
-std::string tag(const std::string& v) { return std::string("INKMOD_") + "BOARD=" + v + ";"; }
+std::string tag(const std::string& v) { return std::string("INKOPTIMUM_") + "BOARD=" + v + ";"; }
 
 Scanner scan(const std::string& data, size_t chunk) {
   Scanner s;
@@ -44,7 +44,7 @@ TEST(BoardTag, UntaggedWhenAbsent) {
 }
 
 TEST(BoardTag, RestartsAfterPartialPrefix) {
-  const std::string img = std::string("INKMOD_BOAR") + "INKMOD_INKMOD_BOARD=x3x4;";
+  const std::string img = std::string("INKOPTIMUM_BOAR") + "INKOPTIMUM_INKOPTIMUM_BOARD=x3x4;";
   const Scanner s = scan(img, 3);
   ASSERT_TRUE(s.found());
   EXPECT_STREQ(s.variant(), "x3x4");

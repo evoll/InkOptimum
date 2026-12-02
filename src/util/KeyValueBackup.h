@@ -12,7 +12,7 @@
 namespace kv_backup {
 
 inline std::string serialize(const std::vector<std::pair<std::string, uint8_t>>& entries) {
-  std::string out = "# inkmod button settings v1\n";
+  std::string out = "# inkopt button settings v1\n";
   for (const auto& e : entries) {
     out += e.first;
     out += '=';

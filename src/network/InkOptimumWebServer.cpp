@@ -1,4 +1,4 @@
-#include "InkMODWebServer.h"
+#include "InkOptimumWebServer.h"
 
 #include <Memory.h>
 
@@ -34,9 +34,9 @@
 
 #include "AppVersion.h"
 #include "WebAccessGuard.h"
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "diagnostics/DiagnosticManager.h"
-#include "InkMODState.h"
+#include "InkOptimumState.h"
 #include "FontInstaller.h"
 #include "StaticEtag.h"
 #include <FontUploadRules.h>
@@ -141,7 +141,7 @@ void closeIdleWsClients(WebSocketsServer& ws) {
 }
 
 // Static pointer for WebSocket callback (WebSocketsServer requires C-style callback)
-InkMODWebServer* wsInstance = nullptr;
+InkOptimumWebServer* wsInstance = nullptr;
 
 uint8_t enumDisplayIndexForRawValue(const SettingInfo& setting, uint8_t rawValue) {
   if (setting.enumRawValues.empty()) {
@@ -239,11 +239,11 @@ bool isProtectedPath(const String& path) {
 // - HomePageHtml (from html/HomePage.html)
 // - FilesPageHeaderHtml (from html/FilesPageHeader.html)
 // - FilesPageFooterHtml (from html/FilesPageFooter.html)
-InkMODWebServer::InkMODWebServer() {}
+InkOptimumWebServer::InkOptimumWebServer() {}
 
-InkMODWebServer::~InkMODWebServer() { stop(); }
+InkOptimumWebServer::~InkOptimumWebServer() { stop(); }
 
-void InkMODWebServer::begin() {
+void InkOptimumWebServer::begin() {
   if (running) {
     LOG_DBG("WEB", "Web server already running");
     return;
@@ -444,7 +444,7 @@ void InkMODWebServer::begin() {
   LOG_DBG("WEB", "Starting WebSocket server on port %d...", wsPort);
   wsServer.reset(new WebSocketsServer(wsPort));
   std::fill(std::begin(wsLastActivity), std::end(wsLastActivity), 0);
-  wsInstance = const_cast<InkMODWebServer*>(this);
+  wsInstance = const_cast<InkOptimumWebServer*>(this);
   wsServer->begin();
   wsServer->onEvent(wsEventCallback);
   LOG_DBG("WEB", "WebSocket server started");
@@ -462,7 +462,7 @@ void InkMODWebServer::begin() {
   LOG_DBG("WEB", "[MEM] Free heap after server.begin(): %d bytes", ESP.getFreeHeap());
 }
 
-void InkMODWebServer::abortWsUpload(const char* tag) {
+void InkOptimumWebServer::abortWsUpload(const char* tag) {
   // Explicit close() required: file-scope global persists beyond function scope
   wsUploadFile.close();
   String filePath = wsUploadPath;
@@ -478,7 +478,7 @@ void InkMODWebServer::abortWsUpload(const char* tag) {
   wsLastProgressSent = 0;
 }
 
-void InkMODWebServer::stop() {
+void InkOptimumWebServer::stop() {
   companionapi::reset();
   if (!running || !server) {
     LOG_DBG("WEB", "stop() called but already stopped (running=%d, server=%p)", running, server.get());
@@ -524,7 +524,7 @@ void InkMODWebServer::stop() {
   LOG_DBG("WEB", "[MEM] Free heap final: %d bytes", ESP.getFreeHeap());
 }
 
-void InkMODWebServer::handleClient() {
+void InkOptimumWebServer::handleClient() {
   static unsigned long lastDebugPrint = 0;
 
   // Check running flag FIRST before accessing server
@@ -557,7 +557,7 @@ void InkMODWebServer::handleClient() {
 
 // Discovery uses a plain socket: NetworkUDP keeps a 1,460-byte send buffer while it is open, for a
 // reply of a few dozen bytes.
-void InkMODWebServer::openDiscoverySocket() {
+void InkOptimumWebServer::openDiscoverySocket() {
   if (discoverySocket >= 0) return;
   const int fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
   if (fd < 0) return;
@@ -573,14 +573,14 @@ void InkMODWebServer::openDiscoverySocket() {
   discoverySocket = fd;
 }
 
-void InkMODWebServer::closeDiscoverySocket() {
+void InkOptimumWebServer::closeDiscoverySocket() {
   if (discoverySocket < 0) return;
   close(discoverySocket);
   discoverySocket = -1;
 }
 
 // Answers a "hello" broadcast with the device name and WebSocket port.
-void InkMODWebServer::answerDiscovery() const {
+void InkOptimumWebServer::answerDiscovery() const {
   if (discoverySocket < 0) return;
   char buffer[16];
   sockaddr_in from = {};
@@ -593,13 +593,13 @@ void InkMODWebServer::answerDiscovery() const {
   const char* hostname = WiFi.getHostname();
   char message[96];
   const int messageLen = snprintf(message, sizeof(message), "crosspoint (on %s);%u",
-                                  hostname && hostname[0] ? hostname : "inkmod", static_cast<unsigned>(wsPort));
+                                  hostname && hostname[0] ? hostname : "inkopt", static_cast<unsigned>(wsPort));
   if (messageLen <= 0) return;
   sendto(discoverySocket, message, std::min(static_cast<size_t>(messageLen), sizeof(message) - 1), 0,
          reinterpret_cast<sockaddr*>(&from), fromLen);
 }
 
-InkMODWebServer::WsUploadStatus InkMODWebServer::getWsUploadStatus() const {
+InkOptimumWebServer::WsUploadStatus InkOptimumWebServer::getWsUploadStatus() const {
   WsUploadStatus status;
   status.inProgress = wsUploadInProgress;
   status.received = wsUploadReceived;
@@ -630,19 +630,19 @@ static void sendHtmlContent(WebServer* server, const char* data, size_t len) {
   server->send_P(200, "text/html", data, len);
 }
 
-void InkMODWebServer::handleRoot() const {
+void InkOptimumWebServer::handleRoot() const {
   sendHtmlContent(server.get(), HomePageHtml, sizeof(HomePageHtml));
   LOG_DBG("WEB", "Served root page");
 }
 
-void InkMODWebServer::handleJszip() const {
+void InkOptimumWebServer::handleJszip() const {
   if (sendNotModifiedIfCurrent(server.get(), reinterpret_cast<const char*>(jszip_minJs), jszip_minJsCompressedSize)) return;
   server->sendHeader("Content-Encoding", "gzip");
   server->send_P(200, "application/javascript", jszip_minJs, jszip_minJsCompressedSize);
   LOG_DBG("WEB", "Served jszip.min.js");
 }
 
-void InkMODWebServer::handleI18nJs() const {
+void InkOptimumWebServer::handleI18nJs() const {
   if (sendNotModifiedIfCurrent(server.get(), reinterpret_cast<const char*>(i18nJs), i18nJsCompressedSize)) return;
   server->sendHeader("Content-Encoding", "gzip");
   server->send_P(200, "application/javascript", i18nJs, i18nJsCompressedSize);
@@ -651,32 +651,32 @@ void InkMODWebServer::handleI18nJs() const {
 
 // Shared stylesheet and logo are referenced with a content-hashed ?v= query,
 // so they can be cached aggressively: a new build changes the URL.
-void InkMODWebServer::handleStyleCss() const {
+void InkOptimumWebServer::handleStyleCss() const {
   server->sendHeader("Content-Encoding", "gzip");
   server->sendHeader("Cache-Control", "public, max-age=31536000, immutable");
   server->send_P(200, "text/css", StyleCss, StyleCssCompressedSize);
   LOG_DBG("WEB", "Served style.css");
 }
 
-void InkMODWebServer::handleLogo() const {
+void InkOptimumWebServer::handleLogo() const {
   // Raw PNG (already compressed); no Content-Encoding.
   server->sendHeader("Cache-Control", "public, max-age=31536000, immutable");
   server->send_P(200, "image/png", LogoPng, LogoPngSize);
   LOG_DBG("WEB", "Served logo.png");
 }
 
-void InkMODWebServer::handleNotFound() const {
+void InkOptimumWebServer::handleNotFound() const {
   String message = "404 Not Found\n\n";
   message += "URI: " + server->uri() + "\n";
   server->send(404, "text/plain", message);
 }
 
-void InkMODWebServer::handleStatus() const {
+void InkOptimumWebServer::handleStatus() const {
   // Get correct IP based on AP vs STA mode
   const String ipAddr = apMode ? WiFi.softAPIP().toString() : WiFi.localIP().toString();
 
   JsonDocument doc;
-  doc["version"] = INKMOD_VERSION;
+  doc["version"] = INKOPTIMUM_VERSION;
   doc["ip"] = ipAddr;
   doc["mode"] = apMode ? "AP" : "STA";
   doc["rssi"] = apMode ? 0 : WiFi.RSSI();
@@ -693,16 +693,16 @@ void InkMODWebServer::handleStatus() const {
 }
 
 // Plain-text diagnostic report for bug reports. `?download=1` makes the browser save it as a file.
-void InkMODWebServer::handleDiagnostics() const {
+void InkOptimumWebServer::handleDiagnostics() const {
   const String report = DIAGNOSTICS.buildReport();
   if (server->hasArg("download")) {
-    server->sendHeader("Content-Disposition", "attachment; filename=\"inkmod-diagnostic.txt\"");
+    server->sendHeader("Content-Disposition", "attachment; filename=\"inkopt-diagnostic.txt\"");
   }
   server->sendHeader("Cache-Control", "no-store");
   server->send(200, "text/plain; charset=utf-8", report);
 }
 
-void InkMODWebServer::scanFiles(const char* path, const std::function<void(FileInfo)>& callback) const {
+void InkOptimumWebServer::scanFiles(const char* path, const std::function<void(FileInfo)>& callback) const {
   HalFile root = Storage.open(path);
   if (!root) {
     LOG_DBG("WEB", "Failed to open directory: %s", path);
@@ -760,24 +760,24 @@ void InkMODWebServer::scanFiles(const char* path, const std::function<void(FileI
   root.close();
 }
 
-bool InkMODWebServer::isEpubFile(const String& filename) const { return FsHelpers::hasEpubExtension(filename); }
+bool InkOptimumWebServer::isEpubFile(const String& filename) const { return FsHelpers::hasEpubExtension(filename); }
 
-void InkMODWebServer::handleFileList() const {
+void InkOptimumWebServer::handleFileList() const {
   sendHtmlContent(server.get(), FilesPageHtml, sizeof(FilesPageHtml));
 }
 
-void InkMODWebServer::handleEpubKitPage() const {
+void InkOptimumWebServer::handleEpubKitPage() const {
   sendHtmlContent(server.get(), EpubKitPageHtml, sizeof(EpubKitPageHtml));
   LOG_DBG("WEB", "Served EPUB Kit page");
 }
 
 
-void InkMODWebServer::handleWallpapersPage() const {
+void InkOptimumWebServer::handleWallpapersPage() const {
   sendHtmlContent(server.get(), WallpapersPageHtml, sizeof(WallpapersPageHtml));
   LOG_DBG("WEB", "Served sleep-screen generator page");
 }
 
-void InkMODWebServer::handleFileListData() const {
+void InkOptimumWebServer::handleFileListData() const {
   // Get current path from query string (default to root)
   String currentPath = "/";
   if (server->hasArg("path")) {
@@ -832,7 +832,7 @@ void InkMODWebServer::handleFileListData() const {
     });
 
     body += "]";
-    server->sendHeader("X-InkMOD-Has-More", hasMore ? "1" : "0");
+    server->sendHeader("X-InkOptimum-Has-More", hasMore ? "1" : "0");
     server->sendHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
     server->sendHeader("Pragma", "no-cache");
     server->send(200, "application/json", body);
@@ -880,7 +880,7 @@ void InkMODWebServer::handleFileListData() const {
   LOG_DBG("WEB", "Served file listing page for path: %s", currentPath.c_str());
 }
 
-void InkMODWebServer::handleDownload() const {
+void InkOptimumWebServer::handleDownload() const {
   if (!server->hasArg("path")) {
     server->send(400, "text/plain", "Missing path");
     return;
@@ -960,7 +960,7 @@ static unsigned long uploadStartTime = 0;
 static unsigned long totalWriteTime = 0;
 static size_t writeCount = 0;
 
-static bool flushUploadBuffer(InkMODWebServer::UploadState& state) {
+static bool flushUploadBuffer(InkOptimumWebServer::UploadState& state) {
   if (state.bufferPos > 0 && state.file) {
     resetTaskWatchdogIfSubscribed();  // Reset watchdog before potentially slow SD write
     const unsigned long writeStart = millis();
@@ -979,7 +979,7 @@ static bool flushUploadBuffer(InkMODWebServer::UploadState& state) {
   return true;
 }
 
-void InkMODWebServer::handleUpload(UploadState& state, const bool preparedBookCache,
+void InkOptimumWebServer::handleUpload(UploadState& state, const bool preparedBookCache,
                                    const bool preparedFb2Package,
                                    const bool preparedWrappedEpub) const {
   static size_t lastLoggedSize = 0;
@@ -1072,21 +1072,21 @@ void InkMODWebServer::handleUpload(UploadState& state, const bool preparedBookCa
           h *= 16777619u;
         }
         char wrappedPath[64];
-        std::snprintf(wrappedPath, sizeof(wrappedPath), "/.inkmod/wrapped_epub/%08lx.epub",
+        std::snprintf(wrappedPath, sizeof(wrappedPath), "/.inkopt/wrapped_epub/%08lx.epub",
                       static_cast<unsigned long>(h));
         if (preparedWrappedEpub) {
-          state.path = "/.inkmod/wrapped_epub";
+          state.path = "/.inkopt/wrapped_epub";
           char wrappedName[32];
           std::snprintf(wrappedName, sizeof(wrappedName), "%08lx.epub.tmp", static_cast<unsigned long>(h));
           state.fileName = wrappedName;
         } else {
-          state.path = Epub::cachePathForFilePath(wrappedPath, "/.inkmod").c_str();
+          state.path = Epub::cachePathForFilePath(wrappedPath, "/.inkopt").c_str();
         }
       } else if (fb2Mode) {
-        Fb2 fb2(bookPath.c_str(), "/.inkmod");
+        Fb2 fb2(bookPath.c_str(), "/.inkopt");
         state.path = fb2.getCachePath().c_str();
       } else {
-        state.path = Epub::cachePathForFilePath(bookPath.c_str(), "/.inkmod").c_str();
+        state.path = Epub::cachePathForFilePath(bookPath.c_str(), "/.inkopt").c_str();
       }
       Storage.mkdir(state.path.c_str(), true);
     } else if (server->hasArg("path")) {
@@ -1280,7 +1280,7 @@ void InkMODWebServer::handleUpload(UploadState& state, const bool preparedBookCa
   }
 }
 
-void InkMODWebServer::handleUploadPost(UploadState& state) const {
+void InkOptimumWebServer::handleUploadPost(UploadState& state) const {
   if (state.success) {
     server->send(200, "text/plain", "File uploaded successfully: " + state.fileName);
   } else {
@@ -1289,7 +1289,7 @@ void InkMODWebServer::handleUploadPost(UploadState& state) const {
   }
 }
 
-void InkMODWebServer::handleCreateFolder() const {
+void InkOptimumWebServer::handleCreateFolder() const {
   // Get folder name from form data
   if (!server->hasArg("name")) {
     server->send(400, "text/plain", "Missing folder name");
@@ -1298,7 +1298,7 @@ void InkMODWebServer::handleCreateFolder() const {
 
   const String requestedName = server->arg("name");
   // sanitizeFilename() intentionally strips leading dots from ordinary user
-  // names. These two roots are managed by InkMOD's web tools, though, and
+  // names. These two roots are managed by InkOptimum's web tools, though, and
   // must keep their leading dot (otherwise dictionary preparation creates an
   // empty /dictionaries next to the real /.dictionaries store).
   const bool managedHiddenFolder = requestedName == ".dictionaries" || requestedName == ".screenshots";
@@ -1345,7 +1345,7 @@ void InkMODWebServer::handleCreateFolder() const {
   }
 }
 
-void InkMODWebServer::handleRename() const {
+void InkOptimumWebServer::handleRename() const {
   if (!server->hasArg("path") || !server->hasArg("name")) {
     server->send(400, "text/plain", "Missing path or new name");
     return;
@@ -1423,7 +1423,7 @@ void InkMODWebServer::handleRename() const {
   }
 }
 
-void InkMODWebServer::handleMove() const {
+void InkOptimumWebServer::handleMove() const {
   if (!server->hasArg("path") || !server->hasArg("dest")) {
     server->send(400, "text/plain", "Missing path or destination");
     return;
@@ -1554,7 +1554,7 @@ void clearBookCachesRecursively(const String& itemPath, const int depth = 0) {
 }
 }  // namespace
 
-void InkMODWebServer::handleDelete() const {
+void InkOptimumWebServer::handleDelete() const {
   // To ensure backwards compatibility, plain `path` is mapped
   // to a single element JSON array.
   bool hasPathArg = server->hasArg("path");
@@ -1631,7 +1631,7 @@ void InkMODWebServer::handleDelete() const {
       f.close();
       // Clear every book cache while the directory tree still exists, then
       // remove the selected directory. This prevents web deletions from
-      // leaving orphaned /.inkmod/fb2_* / epub_* cache directories behind.
+      // leaving orphaned /.inkopt/fb2_* / epub_* cache directories behind.
       clearBookCachesRecursively(itemPath);
       success = Storage.removeDir(itemPath.c_str());
     } else {
@@ -1656,7 +1656,7 @@ void InkMODWebServer::handleDelete() const {
   }
 }
 
-void InkMODWebServer::handleApplyWallpaper() {
+void InkOptimumWebServer::handleApplyWallpaper() {
   if (!server->hasArg("path")) {
     server->send(400, "text/plain", "Missing path");
     return;
@@ -1679,7 +1679,7 @@ void InkMODWebServer::handleApplyWallpaper() {
   }
 
   APP_STATE.favoriteSleepImagePath = path.c_str();
-  SETTINGS.sleepScreen = InkMODSettings::OVERLAY;
+  SETTINGS.sleepScreen = InkOptimumSettings::OVERLAY;
 
   const bool stateSaved = APP_STATE.saveToFile();
   const bool settingsSaved = SETTINGS.saveToFile();
@@ -1692,12 +1692,12 @@ void InkMODWebServer::handleApplyWallpaper() {
   server->send(200, "application/json", "{\"ok\":true}");
 }
 
-void InkMODWebServer::handleSettingsPage() const {
+void InkOptimumWebServer::handleSettingsPage() const {
   sendHtmlContent(server.get(), SettingsPageHtml, sizeof(SettingsPageHtml));
   LOG_DBG("WEB", "Served settings page");
 }
 
-void InkMODWebServer::handleGetSettings() const {
+void InkOptimumWebServer::handleGetSettings() const {
   // /api/settings is one of the largest dynamic JSON responses in the web UI.
   // Do not build it as one Arduino String (large contiguous heap allocation),
   // and do not use dozens of tiny HTTP chunks (can block the ESP32 WebServer
@@ -1846,7 +1846,7 @@ void InkMODWebServer::handleGetSettings() const {
           static_cast<unsigned>(itemCount));
 }
 
-void InkMODWebServer::handlePostSettings() {
+void InkOptimumWebServer::handlePostSettings() {
   if (!server->hasArg("plain")) {
     server->send(400, "text/plain", "Missing JSON body");
     return;
@@ -1909,8 +1909,8 @@ void InkMODWebServer::handlePostSettings() {
       case SettingType::STRING: {
         const std::string val = doc[s.key].as<std::string>();
         if (s.obfuscated && val.empty()) break;  // masked on read: an empty value means "unchanged"
-        if (std::strcmp(s.key, "deviceName") == 0 && (val.length() < InkMODSettings::MIN_DEVICE_NAME_LENGTH ||
-                                                      val.length() > InkMODSettings::MAX_DEVICE_NAME_LENGTH)) {
+        if (std::strcmp(s.key, "deviceName") == 0 && (val.length() < InkOptimumSettings::MIN_DEVICE_NAME_LENGTH ||
+                                                      val.length() > InkOptimumSettings::MAX_DEVICE_NAME_LENGTH)) {
           break;
         }
         if (s.stringSetter) {
@@ -1941,7 +1941,7 @@ void InkMODWebServer::handlePostSettings() {
 
 // ---- OPDS Server API ----
 
-void InkMODWebServer::handleGetOpdsServers() const {
+void InkOptimumWebServer::handleGetOpdsServers() const {
   const auto& servers = OPDS_STORE.getServers();
 
   // Stream JSON array incrementally to avoid allocating the full response in memory
@@ -1980,7 +1980,7 @@ void InkMODWebServer::handleGetOpdsServers() const {
   LOG_DBG("WEB", "Served OPDS servers API (%zu servers)", servers.size());
 }
 
-void InkMODWebServer::handlePostOpdsServer() {
+void InkOptimumWebServer::handlePostOpdsServer() {
   if (!server->hasArg("plain")) {
     server->send(400, "text/plain", "Missing JSON body");
     return;
@@ -2070,7 +2070,7 @@ void InkMODWebServer::handlePostOpdsServer() {
 }
 
 // Uses POST (not HTTP DELETE) because ESP32 WebServer doesn't support DELETE with body.
-void InkMODWebServer::handleDeleteOpdsServer() {
+void InkOptimumWebServer::handleDeleteOpdsServer() {
   if (!server->hasArg("plain")) {
     server->send(400, "text/plain", "Missing JSON body");
     return;
@@ -2102,7 +2102,7 @@ void InkMODWebServer::handleDeleteOpdsServer() {
 
 // ---- Wi-Fi Credentials API ----
 
-void InkMODWebServer::handleGetWifiNetworks() const {
+void InkOptimumWebServer::handleGetWifiNetworks() const {
   const auto& credentials = WIFI_STORE.getCredentials();
   const std::string& lastConnectedSsid = WIFI_STORE.getLastConnectedSsid();
 
@@ -2137,7 +2137,7 @@ void InkMODWebServer::handleGetWifiNetworks() const {
   LOG_DBG("WEB", "Served Wi-Fi credentials API (%zu network(s))", credentials.size());
 }
 
-void InkMODWebServer::handlePostWifiNetwork() {
+void InkOptimumWebServer::handlePostWifiNetwork() {
   if (!server->hasArg("plain")) {
     server->send(400, "text/plain", "Missing JSON body");
     return;
@@ -2200,7 +2200,7 @@ void InkMODWebServer::handlePostWifiNetwork() {
 }
 
 // Uses POST (not HTTP DELETE) because ESP32 WebServer doesn't support DELETE with body.
-void InkMODWebServer::handleDeleteWifiNetwork() {
+void InkOptimumWebServer::handleDeleteWifiNetwork() {
   if (!server->hasArg("plain")) {
     server->send(400, "text/plain", "Missing JSON body");
     return;
@@ -2237,7 +2237,7 @@ void InkMODWebServer::handleDeleteWifiNetwork() {
 }
 
 // WebSocket callback trampoline
-void InkMODWebServer::wsEventCallback(uint8_t num, WStype_t type, uint8_t* payload, size_t length) {
+void InkOptimumWebServer::wsEventCallback(uint8_t num, WStype_t type, uint8_t* payload, size_t length) {
   if (wsInstance) {
     wsInstance->onWebSocketEvent(num, type, payload, length);
   }
@@ -2249,7 +2249,7 @@ void InkMODWebServer::wsEventCallback(uint8_t num, WStype_t type, uint8_t* paylo
 //   2. Client sends BINARY messages with file data chunks
 //   3. Server sends TEXT "PROGRESS:<received>:<total>" after each chunk
 //   4. Server sends TEXT "DONE" or "ERROR:<message>" when complete
-void InkMODWebServer::onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length) {
+void InkOptimumWebServer::onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length) {
   if (num < WEBSOCKETS_SERVER_CLIENT_MAX) wsLastActivity[num] = type == WStype_DISCONNECTED ? 0 : millis();
   switch (type) {
     case WStype_DISCONNECTED:
@@ -2431,12 +2431,12 @@ void InkMODWebServer::onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* payl
 
 // --- Font management handlers ---
 
-void InkMODWebServer::handleFontsPage() const {
+void InkOptimumWebServer::handleFontsPage() const {
   sendHtmlContent(server.get(), FontsPageHtml, sizeof(FontsPageHtml));
   LOG_DBG("WEB", "Served fonts page");
 }
 
-void InkMODWebServer::handleFontList() const {
+void InkOptimumWebServer::handleFontList() const {
   const_cast<SdCardFontSystem&>(sdFontSystem).refreshIfDirty();
   const auto& families = sdFontSystem.registry().getFamilies();
 
@@ -2495,7 +2495,7 @@ void InkMODWebServer::handleFontList() const {
   server->sendContent("");
 }
 
-void InkMODWebServer::handleFontUploadData() {
+void InkOptimumWebServer::handleFontUploadData() {
   HTTPUpload& upload = server->upload();
 
   switch (upload.status) {
@@ -2522,14 +2522,14 @@ void InkMODWebServer::handleFontUploadData() {
       filename.replace(' ', '_');
       // Validate filename: rejects path traversal (../, /, \) and enforces
       // a .cpfont basename of alphanumeric + hyphen + underscore. Without
-      // this an attacker could supply "../../.inkmod/settings.json" as
+      // this an attacker could supply "../../.inkopt/settings.json" as
       // a "filename" and have it written outside the fonts directory.
       const font_upload::Kind uploadKind = font_upload::classify(filename.c_str());
       if (uploadKind == font_upload::Kind::None) {
         LOG_ERR("WEB", "Invalid font filename: %s", filename.c_str());
         break;
       }
-#if !INKMOD_VECTOR_FONTS
+#if !INKOPTIMUM_VECTOR_FONTS
       if (uploadKind == font_upload::Kind::Vector) {
         LOG_ERR("WEB", "TrueType upload refused: this board has no PSRAM");
         fontUpload.error = "TrueType fonts need a board with PSRAM; convert to .cpfont first";
@@ -2656,7 +2656,7 @@ void InkMODWebServer::handleFontUploadData() {
   }
 }
 
-void InkMODWebServer::handleFontUpload() {
+void InkOptimumWebServer::handleFontUpload() {
   if (fontUpload.valid) {
     sdFontSystem.markRegistryDirty();
     server->send(200, "application/json", "{\"ok\":true}");
@@ -2671,7 +2671,7 @@ void InkMODWebServer::handleFontUpload() {
   }
 }
 
-void InkMODWebServer::handleFontDelete() {
+void InkOptimumWebServer::handleFontDelete() {
   String body = server->arg("plain");
   JsonDocument doc;
   DeserializationError err = deserializeJson(doc, body);

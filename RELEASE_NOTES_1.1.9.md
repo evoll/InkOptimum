@@ -1,4 +1,4 @@
-# inkMOD 1.1.9 — X4 Pro bug-fix source drop
+# InkOptimum 1.1.9 — X4 Pro bug-fix source drop
 
 This source package applies the ten fixes from the X4 Pro test report.
 
@@ -21,4 +21,4 @@ Version in `platformio.ini` is bumped to **1.1.9**.
 - whitespace/error check on the source diff passed.
 - static assertions/checks confirm every requested fix is present in the edited tree.
 
-A full PlatformIO firmware build was not run in this container because the PlatformIO toolchain is not installed here. The package is therefore a source drop intended to be built/flashed in the normal inkMOD development environment and tested on X3/X4/X4 Pro hardware.
+A full PlatformIO firmware build was not run in this container because the PlatformIO toolchain is not installed here. The package is therefore a source drop intended to be built/flashed in the normal InkOptimum development environment and tested on X3/X4/X4 Pro hardware.

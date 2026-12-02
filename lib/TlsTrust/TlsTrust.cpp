@@ -8,8 +8,8 @@
 
 namespace {
 
-constexpr char PIN_FILE[] = "/.inkmod/tls_pins.json";
-constexpr char CA_FILE[] = "/.inkmod/ca.pem";
+constexpr char PIN_FILE[] = "/.inkopt/tls_pins.json";
+constexpr char CA_FILE[] = "/.inkopt/ca.pem";
 constexpr size_t MAX_CA_BYTES = 24 * 1024;
 
 tlspolicy::PinStore& pins() {
@@ -26,7 +26,7 @@ tlspolicy::PinStore& pins() {
 void savePins() {
   tlspolicy::PinStore& store = pins();
   if (!store.changed()) return;
-  if (!Storage.exists("/.inkmod")) Storage.mkdir("/.inkmod");
+  if (!Storage.exists("/.inkopt")) Storage.mkdir("/.inkopt");
   if (Storage.writeFile(PIN_FILE, store.toJson().c_str())) store.markSaved();
 }
 

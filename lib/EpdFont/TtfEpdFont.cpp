@@ -1,6 +1,6 @@
 #include "TtfEpdFont.h"
 
-#if INKMOD_VECTOR_FONTS
+#if INKOPTIMUM_VECTOR_FONTS
 
 #include <Logging.h>
 #include <Utf8.h>
@@ -479,4 +479,4 @@ bool TtfEpdFont::addCoverage(const char* utf8) {
   return true;
 }
 
-#endif  // INKMOD_VECTOR_FONTS
+#endif  // INKOPTIMUM_VECTOR_FONTS

@@ -5,7 +5,7 @@
 
 #include <string>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 
 namespace {
 

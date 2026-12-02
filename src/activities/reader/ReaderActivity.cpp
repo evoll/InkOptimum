@@ -8,7 +8,7 @@
 #include <Memory.h>
 #include <cstdio>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "util/PluginEventBus.h"
 #include "Epub.h"
 #include "Fb2.h"
@@ -52,8 +52,8 @@ bool ReaderActivity::shouldShowLoadingPopup(const std::string& path) {
   // Keep the no-extra-refresh behaviour for books that have genuinely been
   // opened before, but show feedback whenever there is no saved reader
   // progress yet. Web preparation intentionally does not create progress.bin.
-  Epub epub(path, "/.inkmod");
-  const bool hasMetadataCache = Epub::hasCache(path, "/.inkmod");
+  Epub epub(path, "/.inkopt");
+  const bool hasMetadataCache = Epub::hasCache(path, "/.inkopt");
   if (!hasMetadataCache) {
     return true;
   }
@@ -88,7 +88,7 @@ std::unique_ptr<Epub> ReaderActivity::loadEpub(const std::string& path, const st
   // this change only removes it from the runtime open path.
   const std::string& readPath = path;
 
-  auto epub = makeUniqueNoThrow<Epub>(readPath, "/.inkmod");
+  auto epub = makeUniqueNoThrow<Epub>(readPath, "/.inkopt");
   if (!epub) {
     LOG_ERR("READER", "OOM: could not allocate EPUB reader");
     return nullptr;
@@ -111,7 +111,7 @@ std::unique_ptr<Xtc> ReaderActivity::loadXtc(const std::string& path) {
     return nullptr;
   }
 
-  auto xtc = makeUniqueNoThrow<Xtc>(path, "/.inkmod");
+  auto xtc = makeUniqueNoThrow<Xtc>(path, "/.inkopt");
   if (!xtc) {
     LOG_ERR("READER", "OOM: could not allocate XTC reader");
     return nullptr;
@@ -133,7 +133,7 @@ std::unique_ptr<Txt> ReaderActivity::loadTxt(const std::string& path) {
     return nullptr;
   }
 
-  auto txt = makeUniqueNoThrow<Txt>(path, "/.inkmod");
+  auto txt = makeUniqueNoThrow<Txt>(path, "/.inkopt");
   if (!txt) {
     LOG_ERR("READER", "OOM: could not allocate TXT reader");
     return nullptr;
@@ -233,7 +233,7 @@ void ReaderActivity::onEnter() {
   } else if (isMarkdownFile(initialBookPath) || isDocxFile(initialBookPath)) {
     // Reached with a raw .md/.docx path (e.g. an older "recent" entry): build the
     // package here, then open it like any other book.
-    Fb2 markdownBook(initialBookPath, "/.inkmod");
+    Fb2 markdownBook(initialBookPath, "/.inkopt");
     const auto markdownProgress = [&reportProgress](int percent) {
       if (reportProgress) reportProgress(static_cast<uint8_t>(percent));
     };

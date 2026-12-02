@@ -10,7 +10,7 @@
 #include <CompanionAuth.h>
 
 #include "AppVersion.h"
-#include "InkMODState.h"
+#include "InkOptimumState.h"
 #include "util/VocabLog.h"
 
 namespace companionapi {
@@ -62,7 +62,7 @@ void handleInfo(WebServer& s) {
   JsonDocument doc;
   doc["api"] = 1;
   doc["name"] = "InkOptimum";
-  doc["version"] = INKMOD_VERSION;
+  doc["version"] = INKOPTIMUM_VERSION;
   doc["device"] = gpio.deviceIsX3() ? "X3" : "X4";
   doc["paired"] = !tokens.tokens().empty();
   doc["pairingOpen"] = pairing.active(millis());

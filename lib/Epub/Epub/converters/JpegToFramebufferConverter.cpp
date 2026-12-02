@@ -511,7 +511,7 @@ bool JpegToFramebufferConverter::decodeToFramebuffer(const std::string& imagePat
   }
 
   // Baseline keeps its original adaptive coarse scale. Large progressive
-  // images use the original inkMOD/JPEGDEC safe path: DC-only at 1/8.
+  // images use the original InkOptimum/JPEGDEC safe path: DC-only at 1/8.
   int jpegScaleOption;
   int jpegScaleDenom;
   if (legacyProgressive) {

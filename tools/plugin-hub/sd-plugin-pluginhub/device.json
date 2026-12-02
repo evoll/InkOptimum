@@ -23,7 +23,7 @@
   },
   "download": {
     "headers": { "Authorization": "Bearer {token}" },
-    "dest_dir": "/.inkmod/plugins",
+    "dest_dir": "/.inkopt/plugins",
     "bundle": { "base": "base", "files": "files", "subdir": "{id}" }
   }
 }

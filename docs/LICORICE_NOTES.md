@@ -27,4 +27,4 @@ so it is not done blind. A measurement comes first: the build already logs secti
 
 Cold open to first page, time to the end of preparation, re-open, far jump, font-size change; plain text, heavy CSS,
 images, one huge chapter; several repeats; clear only the test book's cache between runs (Settings > System >
-Clear reading cache clears all books; delete `/.inkmod/epub_<hash>/` for one).
+Clear reading cache clears all books; delete `/.inkopt/epub_<hash>/` for one).

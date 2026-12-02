@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <cstddef>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "components/themes/BaseTheme.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
@@ -68,7 +68,7 @@ bool drawHeaderDateBeforeClock(const GfxRenderer& renderer, const Rect& headerRe
   constexpr int fontId = SMALL_FONT_ID;
 
   const bool showBatteryPercentage =
-      SETTINGS.hideBatteryPercentage != InkMODSettings::HIDE_BATTERY_PERCENTAGE::HIDE_ALWAYS;
+      SETTINGS.hideBatteryPercentage != InkOptimumSettings::HIDE_BATTERY_PERCENTAGE::HIDE_ALWAYS;
   int batteryClusterLeftX = headerRect.x + headerRect.width - rightInset - metrics.batteryWidth;
   if (showBatteryPercentage) {
     batteryClusterLeftX -= renderer.getTextWidth(fontId, "100%") + batteryPercentSpacing;

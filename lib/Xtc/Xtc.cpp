@@ -2,7 +2,7 @@
  * Xtc.cpp
  *
  * Main XTC ebook class implementation
- * XTC ebook support for InkMOD Reader
+ * XTC ebook support for InkOptimum Reader
  */
 
 #include "Xtc.h"

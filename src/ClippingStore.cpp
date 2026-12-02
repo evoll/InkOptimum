@@ -11,7 +11,7 @@
 
 namespace {
 constexpr uint8_t CLIPPING_FILE_VERSION = 2;
-constexpr char CLIPPING_DIR[] = "/.inkmod/clippings";
+constexpr char CLIPPING_DIR[] = "/.inkopt/clippings";
 constexpr char KINDLE_EXPORT[] = "/My Clippings.txt";
 
 bool writeFixed(FsFile& file, const void* data, const size_t size) {
@@ -210,11 +210,11 @@ bool ClippingStore::appendKindleExport(const Clipping& clipping) const {
   }
   file.print("\r\n");
   if (clipping.endPageNumber > clipping.pageNumber) {
-    file.printf("- Your Highlight on %s | InkMOD pages %u-%u\r\n\r\n", chapter,
+    file.printf("- Your Highlight on %s | InkOptimum pages %u-%u\r\n\r\n", chapter,
                 static_cast<unsigned>(clipping.pageNumber + 1),
                 static_cast<unsigned>(clipping.endPageNumber + 1));
   } else {
-    file.printf("- Your Highlight on %s | InkMOD page %u\r\n\r\n", chapter,
+    file.printf("- Your Highlight on %s | InkOptimum page %u\r\n\r\n", chapter,
                 static_cast<unsigned>(clipping.pageNumber + 1));
   }
   file.print(clipping.text);

@@ -6,16 +6,16 @@
 
 #include "HalGPIO.h"
 
-// TODO: Move enums into new header and share with InkMODSettings.h
-namespace InkMODOrientation {
+// TODO: Move enums into new header and share with InkOptimumSettings.h
+namespace InkOptimumOrientation {
 enum Value : uint8_t { PORTRAIT = 0, LANDSCAPE_CW = 1, INVERTED = 2, LANDSCAPE_CCW = 3 };
 }
 
-namespace InkMODTiltPageTurn {
+namespace InkOptimumTiltPageTurn {
 enum Value : uint8_t { TILT_OFF = 0, TILT_ON = 1 };
 }
 
-namespace InkMODTiltPageTurnDirection {
+namespace InkOptimumTiltPageTurnDirection {
 enum Value : uint8_t {
   TILT_LEFT_RIGHT = 0,
   TILT_LEFT_RIGHT_INVERTED = 1,

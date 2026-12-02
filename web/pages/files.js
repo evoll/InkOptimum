@@ -3,7 +3,7 @@
 
   if (currentPath !== '/') {
     const leaf = currentPath.split('/').filter(Boolean).pop();
-    if (leaf) document.title = leaf + ' - Files - inkMOD Reader';
+    if (leaf) document.title = leaf + ' - Files - InkOptimum Reader';
   }
 
   // Network status monitoring
@@ -91,7 +91,7 @@
   }
 
   async function hydrate() {
-    // Fetch inkMOD version
+    // Fetch InkOptimum version
     fetchVersion();
 
     // Close modals when clicking overlay - call proper cleanup functions
@@ -153,7 +153,7 @@
         if (!Array.isArray(page)) throw new Error('Invalid file-list response');
         files.push(...page);
 
-        const hasMore = response.headers.get('X-InkMOD-Has-More') === '1';
+        const hasMore = response.headers.get('X-InkOptimum-Has-More') === '1';
         if (!hasMore || page.length === 0) break;
         offset += page.length;
 
@@ -1446,8 +1446,8 @@ const logSection = document.getElementById('log-section');
 const logContainer = document.getElementById('log-container');
 const exportLogCheckbox = document.getElementById('export-log-checkbox');
 
-// inkMOD version (fetched from API)
-let inkmodVersion = 'Unknown';
+// InkOptimum version (fetched from API)
+let inkoptVersion = 'Unknown';
 
 // Fetch version from API
 async function fetchVersion() {
@@ -1455,7 +1455,7 @@ async function fetchVersion() {
     const response = await fetch('/api/status');
     if (response.ok) {
       const data = await response.json();
-      inkmodVersion = data.version || 'Unknown';
+      inkoptVersion = data.version || 'Unknown';
       if (data.device === 'X3' || data.device === 'X4') {
         DETECTED_DEVICE = data.device;
         applyDeviceTarget();
@@ -1792,7 +1792,7 @@ function exportLogToFile(filename = null, isBatch = false) {
   }
   // Extract text from log entries
   const entries = logContainer.querySelectorAll('.log-entry');
-  let logText = `inkMOD Reader ${inkmodVersion} - EPUB Conversion Log\n`;
+  let logText = `InkOptimum Reader ${inkoptVersion} - EPUB Conversion Log\n`;
   logText += `Generated: ${new Date().toLocaleString()}\n`;
   logText += `${'='.repeat(60)}\n\n`;
 
@@ -1951,7 +1951,7 @@ function safeSerialize(doc, originalContent) {
 
 function protectWhitespaceOnlyTextNodes(content) {
   const preserved = [];
-  const tokenPrefix = '__INKMOD_PRESERVE_WS_';
+  const tokenPrefix = '__INKOPTIMUM_PRESERVE_WS_';
   const protectedContent = content.replace(/>([\s\u00a0]+)</g, (_, whitespace) => {
     const token = `${tokenPrefix}${preserved.length}__`;
     preserved.push(whitespace);
@@ -3746,14 +3746,14 @@ async function convertFb2ToEpub(file, progressCallback, optimizeImages = true) {
   // Native FB2 on the device renders metadata/annotation and direct body-level
   // epigraphs before the first real <section>. Build the same front-matter
   // fragment in browser-prepared packages instead of silently dropping it or
-  // flattening <emphasis> to plain text. Private inkMOD classes let the reader
+  // flattening <emphasis> to plain text. Private InkOptimum classes let the reader
   // suppress the chapter footer/page counter on these pages exactly as for the
   // native FB2 path.
   {
     const frontDoc = createXhtmlDoc(meta.title);
     const frontBody = frontDoc.querySelector('body');
     const wrapper = frontDoc.createElementNS(ns, 'div');
-    wrapper.setAttribute('class', 'annotation inkmod-fb2-frontmatter');
+    wrapper.setAttribute('class', 'annotation inkopt-fb2-frontmatter');
     if (meta.authors.length) {
       const h = frontDoc.createElementNS(ns, 'h2');
       h.setAttribute('class', 'fb2-book-author');
@@ -3784,12 +3784,12 @@ async function convertFb2ToEpub(file, progressCallback, optimizeImages = true) {
       if (tag === 'section') break;
       if (tag === 'title') continue;
       const pre = frontDoc.createElementNS(ns, 'div');
-      pre.setAttribute('class', 'inkmod-fb2-frontmatter');
+      pre.setAttribute('class', 'inkopt-fb2-frontmatter');
       renderFb2SingleBlock(child, frontDoc, pre, ctx);
       frontBody.appendChild(pre);
     }
     const br = frontDoc.createElementNS(ns, 'div');
-    br.setAttribute('class', 'inkmod-fb2-frontmatter-page-break');
+    br.setAttribute('class', 'inkopt-fb2-frontmatter-page-break');
     frontBody.appendChild(br);
     if (frontBody.textContent.trim() || frontBody.querySelector('img')) {
       chapters.push({ id: 'frontmatter', filename: 'frontmatter.xhtml', title: meta.title, xhtmlString: serializeXhtmlDoc(frontDoc), navHidden: true });
@@ -4346,7 +4346,7 @@ async function convertEpubFile(file, progressCallback) {
         let modified = false;
 
         // Remove width/height attributes from ALL img tags (dimensions may have changed)
-        // This prevents inkMOD and other readers from using wrong dimensions
+        // This prevents InkOptimum and other readers from using wrong dimensions
         const allImgElements = doc.querySelectorAll('img');
         for (const img of allImgElements) {
           if (img.hasAttribute('width')) { img.removeAttribute('width'); modified = true; }
@@ -6384,7 +6384,7 @@ function retryAllFailedUploads() {
     try {
       const databases = await indexedDB.databases();
       const staleNames = databases.map(database => database.name || '')
-        .filter(name => name.startsWith('inkmod-dictionary-'));
+        .filter(name => name.startsWith('inkopt-dictionary-'));
       for (const name of staleNames) {
         await new Promise(resolve => {
           const request = indexedDB.deleteDatabase(name);
@@ -6406,7 +6406,7 @@ function retryAllFailedUploads() {
       if (typeof indexedDB === 'undefined' || typeof IDBKeyRange === 'undefined') {
         throw new Error(t('files.dictionary_storage_unavailable'));
       }
-      const name = 'inkmod-dictionary-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+      const name = 'inkopt-dictionary-' + Date.now() + '-' + Math.random().toString(16).slice(2);
       try {
         const database = await new Promise((resolve, reject) => {
           const request = indexedDB.open(name, 1);

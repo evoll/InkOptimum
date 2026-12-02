@@ -71,15 +71,15 @@ if "bool Fb2Parser::renderCoverForFirstSection(" not in parser_cpp_text:
     )
 
 # ChapterHtmlSlimParser already owns the only safe primitive for finalizing a
-# partially-filled page. Add a private inkMOD marker understood by generated
+# partially-filled page. Add a private InkOptimum marker understood by generated
 # FB2 XHTML so the cover can end page 1 without fake blank paragraphs or a
 # viewport-size guess. Normal EPUB content is unchanged.
 parser_text = EPUB_PARSER_CPP.read_text(encoding="utf-8")
-if "inkmod-fb2-cover-page-break" not in parser_text:
+if "inkopt-fb2-cover-page-break" not in parser_text:
     replace_once(
         EPUB_PARSER_CPP,
         '''  auto centeredBlockStyle = BlockStyle();\n''',
-        '''  // Synthetic FB2 packages use this private marker immediately after\n  // their metadata cover. Finalize the cover page and start a clean page for\n  // title/annotation/body text. It deliberately bypasses CSS so publisher\n  // styles cannot accidentally disable the boundary.\n  if (attributeContainsToken(classAttr.c_str(), "inkmod-fb2-cover-page-break")) {\n    if (self->partWordBufferIndex > 0 && self->currentTextBlock) {\n      self->flushPartWordBuffer();\n    }\n    if (self->currentTextBlock && !self->currentTextBlock->isEmpty()) {\n      self->makePages();\n    }\n    self->currentTextBlock.reset();\n    if (self->currentPage && !self->currentPage->elements.empty()) {\n      self->completePageFn(std::move(self->currentPage), self->xpathParagraphIndex, self->xpathListItemIndex);\n      self->completedPageCount++;\n    }\n    if (!self->startNewPage("FB2 cover page break")) {\n      return;\n    }\n    self->skipCurrentElement();\n    return;\n  }\n\n  auto centeredBlockStyle = BlockStyle();\n''',
+        '''  // Synthetic FB2 packages use this private marker immediately after\n  // their metadata cover. Finalize the cover page and start a clean page for\n  // title/annotation/body text. It deliberately bypasses CSS so publisher\n  // styles cannot accidentally disable the boundary.\n  if (attributeContainsToken(classAttr.c_str(), "inkopt-fb2-cover-page-break")) {\n    if (self->partWordBufferIndex > 0 && self->currentTextBlock) {\n      self->flushPartWordBuffer();\n    }\n    if (self->currentTextBlock && !self->currentTextBlock->isEmpty()) {\n      self->makePages();\n    }\n    self->currentTextBlock.reset();\n    if (self->currentPage && !self->currentPage->elements.empty()) {\n      self->completePageFn(std::move(self->currentPage), self->xpathParagraphIndex, self->xpathListItemIndex);\n      self->completedPageCount++;\n    }\n    if (!self->startNewPage("FB2 cover page break")) {\n      return;\n    }\n    self->skipCurrentElement();\n    return;\n  }\n\n  auto centeredBlockStyle = BlockStyle();\n''',
     )
 
 # Reorder generated chapter XHTML to match EPUB semantics:
@@ -94,10 +94,10 @@ if "inkmod-fb2-cover-page-break" not in parser_text:
 # than the exact C++ call syntax: the call lives inside an if-expression after
 # the first application, so a semicolon-based marker is not stable.
 fb2_text = FB2_CPP.read_text(encoding="utf-8")
-cover_block_marker = "inkmod-fb2-cover-page-break"
+cover_block_marker = "inkopt-fb2-cover-page-break"
 if cover_block_marker not in fb2_text:
     old_block = '''  if (!title.empty()) {\n    const int heading = std::min(std::max(static_cast<int>(level) + 1, 1), 6);\n    writeHeadingTag(out, heading, false);\n    writeXmlEscaped(out, title);\n    writeHeadingTag(out, heading, true);\n  }\n\n  // An FB2 annotation belongs to <description>, not to a body section.  It\n'''
-    new_block = '''  Fb2SectionIndexEntry section;  // only innerStartOffset is read by renderSection()\n  section.innerStartOffset = innerStartOffset;\n  section.level = level;\n  Fb2Parser parser;\n  StreamSink sink(out, packageCachePath + IMAGES_INDEX_FILE, buildLinkResolver(packageCachePath));\n\n  // FB2 stores coverpage in <description>, outside the body. Emit it as the\n  // very first visual content, matching normal EPUB opening behaviour. If a\n  // real cover was emitted, the private marker below gives it a dedicated\n  // first page before generated title/annotation/body content.\n  if (chapterIndex == 0 && parser.renderCoverForFirstSection(reader, section, sink)) {\n    writeBytes(out, "<div class=\\\"inkmod-fb2-cover-page-break\\\"></div>");\n  }\n\n  if (!title.empty()) {\n    const int heading = std::min(std::max(static_cast<int>(level) + 1, 1), 6);\n    writeHeadingTag(out, heading, false);\n    writeXmlEscaped(out, title);\n    writeHeadingTag(out, heading, true);\n  }\n\n  // An FB2 annotation belongs to <description>, not to a body section.  It\n'''
+    new_block = '''  Fb2SectionIndexEntry section;  // only innerStartOffset is read by renderSection()\n  section.innerStartOffset = innerStartOffset;\n  section.level = level;\n  Fb2Parser parser;\n  StreamSink sink(out, packageCachePath + IMAGES_INDEX_FILE, buildLinkResolver(packageCachePath));\n\n  // FB2 stores coverpage in <description>, outside the body. Emit it as the\n  // very first visual content, matching normal EPUB opening behaviour. If a\n  // real cover was emitted, the private marker below gives it a dedicated\n  // first page before generated title/annotation/body content.\n  if (chapterIndex == 0 && parser.renderCoverForFirstSection(reader, section, sink)) {\n    writeBytes(out, "<div class=\\\"inkopt-fb2-cover-page-break\\\"></div>");\n  }\n\n  if (!title.empty()) {\n    const int heading = std::min(std::max(static_cast<int>(level) + 1, 1), 6);\n    writeHeadingTag(out, heading, false);\n    writeXmlEscaped(out, title);\n    writeHeadingTag(out, heading, true);\n  }\n\n  // An FB2 annotation belongs to <description>, not to a body section.  It\n'''
     replace_once(FB2_CPP, old_block, new_block)
 
     replace_once(

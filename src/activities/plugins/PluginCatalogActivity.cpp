@@ -34,8 +34,8 @@ using plugincat::Vars;
 
 namespace {
 
-constexpr char TMP_RESPONSE[] = "/.inkmod/plugin_catalog.tmp";
-constexpr char DEFAULT_PLUGIN_ROOT[] = "/.inkmod/plugins";
+constexpr char TMP_RESPONSE[] = "/.inkopt/plugin_catalog.tmp";
+constexpr char DEFAULT_PLUGIN_ROOT[] = "/.inkopt/plugins";
 constexpr size_t MAX_SMALL_RESPONSE = 48 * 1024;
 constexpr int MAX_BUNDLE_FILES = 64;
 
@@ -171,7 +171,7 @@ void PluginCatalogActivity::onWifiResult(bool connected) {
 Vars PluginCatalogActivity::baseVars() const {
   Vars vars = secretVars_;
   vars.emplace_back("firmware_family", plugincat::identity::FAMILY);
-  vars.emplace_back("firmware_version", "inkmod");
+  vars.emplace_back("firmware_version", "inkopt");
   vars.emplace_back("plugin_api", std::to_string(plugincat::identity::PLUGIN_API));
   vars.emplace_back("plugin_capabilities", plugincat::identity::CAPABILITIES);
   return vars;

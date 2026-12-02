@@ -9,7 +9,7 @@ target_include_directories(StreamingJsonParserTest PRIVATE
 )
 
 target_link_libraries(StreamingJsonParserTest PRIVATE
-  inkmod_test_common
+  inkopt_test_common
   GTest::gtest_main
 )
 

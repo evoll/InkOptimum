@@ -22,7 +22,7 @@ constexpr uint8_t TXT_CACHE_VERSION = 3;
 float clampProgressPercent(const float progress) { return std::clamp(progress, 0.0f, 100.0f); }
 
 float loadEpubProgressPercent(const RecentBook& book) {
-  Epub epub(book.path, "/.inkmod");
+  Epub epub(book.path, "/.inkopt");
   if (!epub.load(false, true)) {
     return -1.0f;
   }
@@ -41,7 +41,7 @@ float loadEpubProgressPercent(const RecentBook& book) {
 }
 
 float loadXtcProgressPercent(const RecentBook& book) {
-  Xtc xtc(book.path, "/.inkmod");
+  Xtc xtc(book.path, "/.inkopt");
   if (!xtc.load()) {
     return -1.0f;
   }
@@ -64,7 +64,7 @@ float loadXtcProgressPercent(const RecentBook& book) {
 }
 
 float loadTxtProgressPercent(const RecentBook& book) {
-  Txt txt(book.path, "/.inkmod");
+  Txt txt(book.path, "/.inkopt");
   if (!txt.load()) {
     return -1.0f;
   }

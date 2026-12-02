@@ -73,7 +73,7 @@ class BookmarkStore {
   static bool migrateForFilePath(const std::string& oldFilePath, const std::string& newFilePath,
                                  const std::string& title, const std::string& author, const std::string& bookType);
 
-  // Scan /.inkmod/bookmarks/ and populate `out` with one entry per book that has bookmarks.
+  // Scan /.inkopt/bookmarks/ and populate `out` with one entry per book that has bookmarks.
   // Reads only the file header (does not load full bookmark records).
   // Caller should reserve `out` before calling.
   static bool getAllBookmarkedBooks(std::vector<BookmarkedBookEntry>& out);

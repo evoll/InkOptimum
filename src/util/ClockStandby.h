@@ -2,7 +2,7 @@
 
 #include <HalClock.h>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 
 // Clock app power saving. After 15 s without input the Clock app calls enter(): it paints the clock face without
 // button hints, arms an RTC timer for the next minute and deep-sleeps. Every timer wake runs a minimal boot (no

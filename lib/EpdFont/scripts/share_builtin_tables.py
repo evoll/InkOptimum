@@ -134,4 +134,4 @@ else:
     source = Path(env.subst("$PROJECT_DIR")) / "lib/EpdFont/builtinFonts"
     output = Path(env.subst("$BUILD_DIR")) / "builtin_fonts"
     generate(source, output)
-    env.Append(CPPPATH=[str(output)], CPPDEFINES=["INKMOD_PACKED_BUILTIN_FONTS"])
+    env.Append(CPPPATH=[str(output)], CPPDEFINES=["INKOPTIMUM_PACKED_BUILTIN_FONTS"])

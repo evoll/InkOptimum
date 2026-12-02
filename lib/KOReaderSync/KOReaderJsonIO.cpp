@@ -64,14 +64,14 @@ bool load(KOReaderCredentialStore& store, const char* json, bool* needsResave) {
   store.setCredentials(user, pass);
 
   // CrossPoint now uses sync.crosspointreader.com as the default server.
-  // Old inkMOD files used an empty URL to mean sync.koreader.rocks, so pin
+  // Old InkOptimum files used an empty URL to mean sync.koreader.rocks, so pin
   // those legacy files explicitly instead of silently moving an existing
   // account to another server.
   const bool hasSyncBehavior = !doc["syncBehavior"].isNull();
   const bool hasSendMetadata = !doc["sendMetadata"].isNull();
-  const bool legacyInkmodFile = !hasSyncBehavior && !hasSendMetadata;
+  const bool legacyInkOptimumFile = !hasSyncBehavior && !hasSendMetadata;
   std::string server = doc["serverUrl"] | std::string("");
-  if (legacyInkmodFile && server.empty() && !user.empty()) {
+  if (legacyInkOptimumFile && server.empty() && !user.empty()) {
     server = "https://sync.koreader.rocks";
     if (needsResave) *needsResave = true;
   }

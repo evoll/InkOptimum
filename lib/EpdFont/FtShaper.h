@@ -11,7 +11,7 @@
 
 #include "VectorFontSupport.h"
 
-#if INKMOD_VECTOR_FONTS
+#if INKOPTIMUM_VECTOR_FONTS
 
 #include <FtFont.h>
 #include <OtShaper.h>
@@ -67,4 +67,4 @@ class FtShaper {
   std::string langKey_;
 };
 
-#endif  // INKMOD_VECTOR_FONTS
+#endif  // INKOPTIMUM_VECTOR_FONTS

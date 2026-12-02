@@ -7,7 +7,7 @@
 #include <I18n.h>
 #include <Logging.h>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "MappedInputManager.h"
 #include "SdCardFontSystem.h"
 #include "components/UITheme.h"
@@ -32,7 +32,7 @@ uint8_t closestSizeIndex(const std::vector<uint8_t>& sizes, const uint8_t target
 }
 
 uint8_t currentFontPointSize(const SdCardFontRegistry* registry) {
-  if (SETTINGS.sdFontFamilyName[0] == '\0' && SETTINGS.fontFamily == InkMODSettings::TEST_FONTS) {
+  if (SETTINGS.sdFontFamilyName[0] == '\0' && SETTINGS.fontFamily == InkOptimumSettings::TEST_FONTS) {
     return 12;
   }
 
@@ -47,7 +47,7 @@ uint8_t currentFontPointSize(const SdCardFontRegistry* registry) {
       }
     }
   }
-  return InkMODSettings::getReaderFontPointSize(SETTINGS.getEffectiveReaderFontSize());
+  return InkOptimumSettings::getReaderFontPointSize(SETTINGS.getEffectiveReaderFontSize());
 }
 }  // namespace
 
@@ -62,12 +62,12 @@ void FontSelectionActivity::onEnter() {
   // the same picker works whether or not the user has installed extra fonts.
   fonts_.clear();
   fonts_.reserve(1 + (registry_ ? registry_->getFamilyCount() : 0));
-  fonts_.push_back({"DejaVu Sans", true, static_cast<uint8_t>(InkMODSettings::TEST_FONTS)});
+  fonts_.push_back({"DejaVu Sans", true, static_cast<uint8_t>(InkOptimumSettings::TEST_FONTS)});
 
   if (registry_) {
     const auto& families = registry_->getFamilies();
     for (int i = 0; i < static_cast<int>(families.size()); i++) {
-      fonts_.push_back({families[i].name, false, static_cast<uint8_t>(InkMODSettings::BUILTIN_FONT_COUNT + i)});
+      fonts_.push_back({families[i].name, false, static_cast<uint8_t>(InkOptimumSettings::BUILTIN_FONT_COUNT + i)});
     }
   }
 
@@ -210,8 +210,8 @@ void FontSelectionActivity::handleSelection() {
 
   const auto& font = fonts_[selectedIndex_];
   if (font.isBuiltin) {
-    SETTINGS.fontFamily = InkMODSettings::TEST_FONTS;
-    const uint8_t stored = InkMODSettings::getStoredReaderFontSize(InkMODSettings::SMALL);
+    SETTINGS.fontFamily = InkOptimumSettings::TEST_FONTS;
+    const uint8_t stored = InkOptimumSettings::getStoredReaderFontSize(InkOptimumSettings::SMALL);
     SETTINGS.fontSize = stored == UINT8_MAX ? 0 : stored;
     SETTINGS.sdFontFamilyName[0] = '\0';
     finish();
@@ -220,7 +220,7 @@ void FontSelectionActivity::handleSelection() {
 
   const uint8_t targetPointSize = currentFontPointSize(registry_);
   if (registry_) {
-    const int sdIdx = font.settingIndex - InkMODSettings::BUILTIN_FONT_COUNT;
+    const int sdIdx = font.settingIndex - InkOptimumSettings::BUILTIN_FONT_COUNT;
     const auto& families = registry_->getFamilies();
     if (sdIdx >= 0 && sdIdx < static_cast<int>(families.size())) {
       const std::vector<uint8_t> sizes = families[sdIdx].availableSizes();
@@ -298,7 +298,7 @@ void FontSelectionActivity::render(RenderLock&&) {
 
   // Determine which font index is currently active (to mark as "Selected").
   int currentFontIndex =
-      (SETTINGS.sdFontFamilyName[0] == '\0' && SETTINGS.fontFamily == InkMODSettings::TEST_FONTS) ? 0 : -1;
+      (SETTINGS.sdFontFamilyName[0] == '\0' && SETTINGS.fontFamily == InkOptimumSettings::TEST_FONTS) ? 0 : -1;
   if (SETTINGS.sdFontFamilyName[0] != '\0' && registry_) {
     const auto& families = registry_->getFamilies();
     for (int i = 0; i < static_cast<int>(families.size()); i++) {

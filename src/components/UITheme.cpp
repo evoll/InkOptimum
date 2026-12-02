@@ -43,12 +43,12 @@ std::string addBmpSuffix(const std::string& path, const char* suffix) {
 UITheme UITheme::instance;
 
 UITheme::UITheme() {
-  const auto themeType = static_cast<InkMODSettings::UI_THEME>(SETTINGS.uiTheme);
+  const auto themeType = static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme);
   setTheme(themeType);
 }
 
 void UITheme::reload() {
-  const auto themeType = static_cast<InkMODSettings::UI_THEME>(SETTINGS.uiTheme);
+  const auto themeType = static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme);
   // The singleton is constructed before settings are loaded from SD, and setup()
   // calls reload() afterwards. When the persisted theme equals the already-active
   // default, recreating the polymorphic theme only adds a heap free+allocation at
@@ -57,51 +57,51 @@ void UITheme::reload() {
   setTheme(themeType);
 }
 
-void UITheme::setTheme(InkMODSettings::UI_THEME type) {
+void UITheme::setTheme(InkOptimumSettings::UI_THEME type) {
   switch (type) {
-    case InkMODSettings::UI_THEME::CLASSIC:
+    case InkOptimumSettings::UI_THEME::CLASSIC:
       LOG_DBG("UI", "Using Classic theme");
       currentTheme = std::make_unique<BaseTheme>();
       currentMetrics = &BaseMetrics::values;
       currentType = type;
       break;
-    case InkMODSettings::UI_THEME::LYRA:
+    case InkOptimumSettings::UI_THEME::LYRA:
       LOG_DBG("UI", "Using Lyra theme");
       currentTheme = std::make_unique<LyraTheme>();
       currentMetrics = &LyraMetrics::values;
       currentType = type;
       break;
-    case InkMODSettings::UI_THEME::ROUNDEDRAFF:
+    case InkOptimumSettings::UI_THEME::ROUNDEDRAFF:
       LOG_DBG("UI", "Using RoundedRaff theme");
       currentTheme = std::make_unique<RoundedRaffTheme>();
       currentMetrics = &RoundedRaffMetrics::values;
       currentType = type;
       break;
-    case InkMODSettings::UI_THEME::LYRA_3_COVERS:
+    case InkOptimumSettings::UI_THEME::LYRA_3_COVERS:
       LOG_DBG("UI", "Using Lyra 3 Covers theme");
       currentTheme = std::make_unique<Lyra3CoversTheme>();
       currentMetrics = &Lyra3CoversMetrics::values;
       currentType = type;
       break;
-    case InkMODSettings::UI_THEME::LYRA_CAROUSEL:
+    case InkOptimumSettings::UI_THEME::LYRA_CAROUSEL:
       LOG_DBG("UI", "Using Lyra Carousel theme");
       currentTheme = std::make_unique<LyraCarouselTheme>();
       currentMetrics = &LyraCarouselMetrics::values;
       currentType = type;
       break;
-    case InkMODSettings::UI_THEME::MINIMAL:
+    case InkOptimumSettings::UI_THEME::MINIMAL:
       LOG_DBG("UI", "Using Minimal theme");
       currentTheme = std::make_unique<MinimalTheme>();
       currentMetrics = &MinimalMetrics::values;
       currentType = type;
       break;
-    case InkMODSettings::UI_THEME::DASHBOARD:
+    case InkOptimumSettings::UI_THEME::DASHBOARD:
       LOG_DBG("UI", "Using Dashboard theme");
       currentTheme = std::make_unique<DashboardTheme>();
       currentMetrics = &DashboardMetrics::values;
       currentType = type;
       break;
-    case InkMODSettings::UI_THEME::GRID:
+    case InkOptimumSettings::UI_THEME::GRID:
       LOG_DBG("UI", "Using Grid theme");
       currentTheme = std::make_unique<GridTheme>();
       currentMetrics = &GridMetrics::values;
@@ -111,7 +111,7 @@ void UITheme::setTheme(InkMODSettings::UI_THEME type) {
       LOG_ERR("UI", "Unknown theme %d, falling back to Classic", static_cast<int>(type));
       currentTheme = std::make_unique<BaseTheme>();
       currentMetrics = &BaseMetrics::values;
-      currentType = InkMODSettings::UI_THEME::CLASSIC;
+      currentType = InkOptimumSettings::UI_THEME::CLASSIC;
       break;
   }
 
@@ -282,11 +282,11 @@ int UITheme::getStatusBarHeight() {
   const ThemeMetrics& metrics = UITheme::getInstance().getMetrics();
 
   const bool showStatusBar = SETTINGS.statusBarChapterPageCount || SETTINGS.statusBarBookProgressPercentage ||
-                             SETTINGS.statusBarTitle != InkMODSettings::STATUS_BAR_TITLE::HIDE_TITLE ||
-                             SETTINGS.statusBarTimeLeft != InkMODSettings::STATUS_BAR_TIME_LEFT::TIME_LEFT_HIDE ||
+                             SETTINGS.statusBarTitle != InkOptimumSettings::STATUS_BAR_TITLE::HIDE_TITLE ||
+                             SETTINGS.statusBarTimeLeft != InkOptimumSettings::STATUS_BAR_TIME_LEFT::TIME_LEFT_HIDE ||
                              SETTINGS.statusBarBattery;
   const bool showProgressBar =
-      SETTINGS.statusBarProgressBar != InkMODSettings::STATUS_BAR_PROGRESS_BAR::HIDE_PROGRESS;
+      SETTINGS.statusBarProgressBar != InkOptimumSettings::STATUS_BAR_PROGRESS_BAR::HIDE_PROGRESS;
   // A larger font makes the text band taller by what its line is taller than the small font's.
   const int fontExtra =
       showStatusBar ? std::max(0, renderer.getLineHeight(getStatusBarFontId()) - renderer.getLineHeight(SMALL_FONT_ID))
@@ -298,7 +298,7 @@ int UITheme::getStatusBarHeight() {
 int UITheme::getProgressBarHeight() {
   const ThemeMetrics& metrics = UITheme::getInstance().getMetrics();
   const bool showProgressBar =
-      SETTINGS.statusBarProgressBar != InkMODSettings::STATUS_BAR_PROGRESS_BAR::HIDE_PROGRESS;
+      SETTINGS.statusBarProgressBar != InkOptimumSettings::STATUS_BAR_PROGRESS_BAR::HIDE_PROGRESS;
   return (showProgressBar ? (((SETTINGS.statusBarProgressBarThickness + 1) * 2) + metrics.progressBarMarginTop) : 0);
 }
 

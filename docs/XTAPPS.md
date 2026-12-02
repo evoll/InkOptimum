@@ -76,6 +76,6 @@ Without the permission `ctx.reader` is `nil`. Methods (call with `:`): `summary(
 `current()` → the most recent book or `nil`; `days('YYYY-MM-DD', 'YYYY-MM-DD')` → `{{date, sec}}` ascending, inclusive, **only days with recorded seconds**;
 `book_days(a, b)` → an **empty table** (per-book per-day rows are not stored); `cover(id)` → `nil, "not_found"`.
 Field names follow the official host docs (tla `firmware-notes.md`) and what the community Bookworm app reads (its test stand-in shows the `days` row format).
-`today_sec` and `days()` come from `/.inkmod/daily_seconds.bin`, which is written at the end of each EPUB/FB2/DOCX reading session (reading before this
+`today_sec` and `days()` come from `/.inkopt/daily_seconds.bin`, which is written at the end of each EPUB/FB2/DOCX reading session (reading before this
 file existed is not back-filled; TXT/XTC sessions are not recorded by the firmware at all). Totals and streaks come from `GlobalReadingStats`, books from
 `RecentBooksStore` + `BookReadingStats`. `capabilities.reader` is true. Not tested on a device.

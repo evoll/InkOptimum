@@ -11,9 +11,9 @@
 
 #include <algorithm>
 
-#include "InkMODSettings.h"
-#include "InkMODHumor.h"
-#include "InkMODState.h"
+#include "InkOptimumSettings.h"
+#include "InkOptimumHumor.h"
+#include "InkOptimumState.h"
 #include "GlobalActions.h"
 #include "MappedInputManager.h"
 #include "ReaderUtils.h"
@@ -180,9 +180,9 @@ void TxtReaderActivity::loop() {
   }
 
   const bool sideLongPressOrientation =
-      SETTINGS.sideButtonLongPress == InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_ORIENTATION_CHANGE;
+      SETTINGS.sideButtonLongPress == InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_ORIENTATION_CHANGE;
   const bool sideLongPressPreviousPage =
-      SETTINGS.sideButtonLongPress == InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_PREVIOUS_PAGE;
+      SETTINGS.sideButtonLongPress == InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_PREVIOUS_PAGE;
   if (sideLongPressOrientation || sideLongPressPreviousPage) {
     const bool topReleased = mappedInput.wasReleased(MappedInputManager::Button::Up);
     const bool bottomReleased = mappedInput.wasReleased(MappedInputManager::Button::Down);
@@ -221,8 +221,8 @@ void TxtReaderActivity::loop() {
     }
   }
 
-  const bool frontLongPressChangesFont = SETTINGS.longPressButtonBehavior == InkMODSettings::FONT_SIZE_CHANGE;
-  if (SETTINGS.longPressButtonBehavior == InkMODSettings::ORIENTATION_CHANGE || frontLongPressChangesFont) {
+  const bool frontLongPressChangesFont = SETTINGS.longPressButtonBehavior == InkOptimumSettings::FONT_SIZE_CHANGE;
+  if (SETTINGS.longPressButtonBehavior == InkOptimumSettings::ORIENTATION_CHANGE || frontLongPressChangesFont) {
     const bool leftReleased = mappedInput.wasReleased(MappedInputManager::Button::Left);
     const bool rightReleased = mappedInput.wasReleased(MappedInputManager::Button::Right);
     if (frontButtonLongPressHandled && (leftReleased || rightReleased)) {
@@ -330,9 +330,9 @@ bool TxtReaderActivity::consumeLongPowerButtonHold() {
 }
 
 bool TxtReaderActivity::handleShortcutAction(const uint8_t rawAction) {
-  const auto action = static_cast<InkMODSettings::SHORT_PWRBTN>(rawAction);
+  const auto action = static_cast<InkOptimumSettings::SHORT_PWRBTN>(rawAction);
   switch (action) {
-    case InkMODSettings::SHORT_PWRBTN::PAGE_TURN:
+    case InkOptimumSettings::SHORT_PWRBTN::PAGE_TURN:
       if (currentPage < totalPages - 1) {
         ++currentPage;
         requestUpdate();
@@ -340,26 +340,26 @@ bool TxtReaderActivity::handleShortcutAction(const uint8_t rawAction) {
         onGoHome();
       }
       return true;
-    case InkMODSettings::SHORT_PWRBTN::REINFORCE_SCREEN:
+    case InkOptimumSettings::SHORT_PWRBTN::REINFORCE_SCREEN:
       ReaderUtils::forceBwReinforcement(pagesUntilFullRefresh);
       requestUpdate();
       return true;
-    case InkMODSettings::SHORT_PWRBTN::FILE_TRANSFER:
+    case InkOptimumSettings::SHORT_PWRBTN::FILE_TRANSFER:
       activityManager.goToFileTransfer(txt ? txt->getPath() : "");
       return true;
-    case InkMODSettings::SHORT_PWRBTN::CALIBRE_WIRELESS:
+    case InkOptimumSettings::SHORT_PWRBTN::CALIBRE_WIRELESS:
       activityManager.goToCalibreWireless(txt ? txt->getPath() : "");
       return true;
-    case InkMODSettings::SHORT_PWRBTN::JOIN_NETWORK:
+    case InkOptimumSettings::SHORT_PWRBTN::JOIN_NETWORK:
       activityManager.goToJoinNetworkFileTransfer(txt ? txt->getPath() : "");
       return true;
-    case InkMODSettings::SHORT_PWRBTN::CREATE_HOTSPOT:
+    case InkOptimumSettings::SHORT_PWRBTN::CREATE_HOTSPOT:
       activityManager.goToHotspotFileTransfer(txt ? txt->getPath() : "");
       return true;
-    case InkMODSettings::SHORT_PWRBTN::TOGGLE_DARK_MODE:
+    case InkOptimumSettings::SHORT_PWRBTN::TOGGLE_DARK_MODE:
       toggleDarkMode();
       return true;
-    case InkMODSettings::SHORT_PWRBTN::FILE_BROWSER:
+    case InkOptimumSettings::SHORT_PWRBTN::FILE_BROWSER:
       activityManager.goToFileBrowser(txt ? txt->getPath() : "");
       return true;
     default:
@@ -368,27 +368,27 @@ bool TxtReaderActivity::handleShortcutAction(const uint8_t rawAction) {
 }
 
 bool TxtReaderActivity::executePowerButtonAction() {
-  auto executeAction = [this](const InkMODSettings::SHORT_PWRBTN action) {
+  auto executeAction = [this](const InkOptimumSettings::SHORT_PWRBTN action) {
     switch (action) {
-      case InkMODSettings::SHORT_PWRBTN::FILE_TRANSFER:
+      case InkOptimumSettings::SHORT_PWRBTN::FILE_TRANSFER:
         activityManager.goToFileTransfer(txt ? txt->getPath() : "");
         return true;
-      case InkMODSettings::SHORT_PWRBTN::CALIBRE_WIRELESS:
+      case InkOptimumSettings::SHORT_PWRBTN::CALIBRE_WIRELESS:
         activityManager.goToCalibreWireless(txt ? txt->getPath() : "");
         return true;
-      case InkMODSettings::SHORT_PWRBTN::JOIN_NETWORK:
+      case InkOptimumSettings::SHORT_PWRBTN::JOIN_NETWORK:
         activityManager.goToJoinNetworkFileTransfer(txt ? txt->getPath() : "");
         return true;
-      case InkMODSettings::SHORT_PWRBTN::CREATE_HOTSPOT:
+      case InkOptimumSettings::SHORT_PWRBTN::CREATE_HOTSPOT:
         activityManager.goToHotspotFileTransfer(txt ? txt->getPath() : "");
         return true;
-      case InkMODSettings::SHORT_PWRBTN::TOGGLE_DARK_MODE:
+      case InkOptimumSettings::SHORT_PWRBTN::TOGGLE_DARK_MODE:
         toggleDarkMode();
         return true;
-      case InkMODSettings::SHORT_PWRBTN::FILE_BROWSER:
+      case InkOptimumSettings::SHORT_PWRBTN::FILE_BROWSER:
         activityManager.goToFileBrowser(txt ? txt->getPath() : "");
         return true;
-      case InkMODSettings::SHORT_PWRBTN::REINFORCE_SCREEN:
+      case InkOptimumSettings::SHORT_PWRBTN::REINFORCE_SCREEN:
         ReaderUtils::forceBwReinforcement(pagesUntilFullRefresh);
         requestUpdate();
         return true;
@@ -399,11 +399,11 @@ bool TxtReaderActivity::executePowerButtonAction() {
 
   if (mappedInput.wasReleased(MappedInputManager::Button::Power) &&
       mappedInput.getHeldTime() < SETTINGS.getPowerButtonLongPressDuration()) {
-    return executeAction(static_cast<InkMODSettings::SHORT_PWRBTN>(SETTINGS.shortPwrBtn));
+    return executeAction(static_cast<InkOptimumSettings::SHORT_PWRBTN>(SETTINGS.shortPwrBtn));
   }
 
-  const auto longPowerAction = static_cast<InkMODSettings::SHORT_PWRBTN>(SETTINGS.longPwrBtn);
-  if (longPowerAction == InkMODSettings::SHORT_PWRBTN::PAGE_TURN || !consumeLongPowerButtonHold()) {
+  const auto longPowerAction = static_cast<InkOptimumSettings::SHORT_PWRBTN>(SETTINGS.longPwrBtn);
+  if (longPowerAction == InkOptimumSettings::SHORT_PWRBTN::PAGE_TURN || !consumeLongPowerButtonHold()) {
     return false;
   }
 
@@ -415,30 +415,30 @@ bool TxtReaderActivity::executePowerButtonAction() {
 }
 
 bool TxtReaderActivity::executeLongPressBackAction() {
-  switch (static_cast<InkMODSettings::LONG_PRESS_MENU_ACTION>(SETTINGS.longPressBackAction)) {
-    case InkMODSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_SLEEP:
+  switch (static_cast<InkOptimumSettings::LONG_PRESS_MENU_ACTION>(SETTINGS.longPressBackAction)) {
+    case InkOptimumSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_SLEEP:
       enterDeepSleep();
       return true;
-    case InkMODSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_REFRESH_SCREEN:
+    case InkOptimumSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_REFRESH_SCREEN:
       ReaderUtils::forceFullRefresh(pagesUntilFullRefresh);
       requestUpdate();
       return true;
-    case InkMODSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_FILE_TRANSFER:
+    case InkOptimumSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_FILE_TRANSFER:
       activityManager.goToFileTransfer(txt ? txt->getPath() : "");
       return true;
-    case InkMODSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_CALIBRE_WIRELESS:
+    case InkOptimumSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_CALIBRE_WIRELESS:
       activityManager.goToCalibreWireless(txt ? txt->getPath() : "");
       return true;
-    case InkMODSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_JOIN_NETWORK:
+    case InkOptimumSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_JOIN_NETWORK:
       activityManager.goToJoinNetworkFileTransfer(txt ? txt->getPath() : "");
       return true;
-    case InkMODSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_CREATE_HOTSPOT:
+    case InkOptimumSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_CREATE_HOTSPOT:
       activityManager.goToHotspotFileTransfer(txt ? txt->getPath() : "");
       return true;
-    case InkMODSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_TOGGLE_DARK_MODE:
+    case InkOptimumSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_TOGGLE_DARK_MODE:
       toggleDarkMode();
       return true;
-    case InkMODSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_ROTATE_FLIP: {
+    case InkOptimumSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_ROTATE_FLIP: {
       SETTINGS.orientation = ReaderUtils::flippedOrientation(SETTINGS.orientation);
       SETTINGS.saveToFile();
       {
@@ -451,7 +451,7 @@ bool TxtReaderActivity::executeLongPressBackAction() {
       requestUpdate();
       return true;
     }
-    case InkMODSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_FILE_BROWSER:
+    case InkOptimumSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_FILE_BROWSER:
       activityManager.goToFileBrowser(txt ? txt->getPath() : "");
       return true;
     default:
@@ -480,7 +480,7 @@ void TxtReaderActivity::initializeReader() {
                                         topStatusBarReservedHeight + ReaderUtils::STATUS_BAR_TEXT_PADDING);
   } else {
     cachedOrientedMarginTop += SETTINGS.effectiveMarginTop();
-    if (gpio.deviceIsX3() && SETTINGS.orientation == InkMODSettings::ORIENTATION::PORTRAIT) {
+    if (gpio.deviceIsX3() && SETTINGS.orientation == InkOptimumSettings::ORIENTATION::PORTRAIT) {
       cachedOrientedMarginTop = std::max(0, cachedOrientedMarginTop - 6);
     }
   }
@@ -616,7 +616,7 @@ void TxtReaderActivity::render(RenderLock&&) {
     const auto& metrics = UITheme::getInstance().getMetrics();
     const int jokeTop = 345;
     const int jokeBottom = renderer.getScreenHeight() - metrics.buttonHintsHeight - 10;
-    InkMODHumor::drawBounded(renderer, InkMODHumor::Moment::EmptyTextFile, 0, jokeTop,
+    InkOptimumHumor::drawBounded(renderer, InkOptimumHumor::Moment::EmptyTextFile, 0, jokeTop,
                              renderer.getScreenWidth(), std::max(0, jokeBottom - jokeTop), SMALL_FONT_ID,
                              ReaderUtils::readerForegroundBlack());
     renderer.displayBuffer();
@@ -653,27 +653,27 @@ void TxtReaderActivity::renderPage() {
         int x = cachedOrientedMarginLeft;
         const bool lineIsRtl = BidiUtils::startsWithRtl(line.c_str(), BidiUtils::RTL_PARAGRAPH_PROBE_DEPTH);
         uint8_t effectiveAlignment = cachedParagraphAlignment;
-        if (lineIsRtl && (effectiveAlignment == InkMODSettings::LEFT_ALIGN ||
-                          effectiveAlignment == InkMODSettings::JUSTIFIED)) {
-          effectiveAlignment = InkMODSettings::RIGHT_ALIGN;
+        if (lineIsRtl && (effectiveAlignment == InkOptimumSettings::LEFT_ALIGN ||
+                          effectiveAlignment == InkOptimumSettings::JUSTIFIED)) {
+          effectiveAlignment = InkOptimumSettings::RIGHT_ALIGN;
         }
         const int textWidth = renderer.getTextAdvanceX(cachedFontId, line.c_str(), EpdFontFamily::REGULAR);
 
         // Apply text alignment
         switch (effectiveAlignment) {
-          case InkMODSettings::LEFT_ALIGN:
+          case InkOptimumSettings::LEFT_ALIGN:
           default:
             // x already set to left margin
             break;
-          case InkMODSettings::CENTER_ALIGN: {
+          case InkOptimumSettings::CENTER_ALIGN: {
             x = cachedOrientedMarginLeft + (contentWidth - textWidth) / 2;
             break;
           }
-          case InkMODSettings::RIGHT_ALIGN: {
+          case InkOptimumSettings::RIGHT_ALIGN: {
             x = cachedOrientedMarginLeft + contentWidth - textWidth;
             break;
           }
-          case InkMODSettings::JUSTIFIED:
+          case InkOptimumSettings::JUSTIFIED:
             // For plain text, justified is treated as left-aligned
             // (true justification would require word spacing adjustments)
             break;
@@ -727,7 +727,7 @@ void TxtReaderActivity::renderPage() {
 void TxtReaderActivity::renderStatusBar() const {
   const float progress = totalPages > 0 ? (currentPage + 1) * 100.0f / totalPages : 0;
   std::string title;
-  if (SETTINGS.statusBarTitle != InkMODSettings::STATUS_BAR_TITLE::HIDE_TITLE) {
+  if (SETTINGS.statusBarTitle != InkOptimumSettings::STATUS_BAR_TITLE::HIDE_TITLE) {
     title = txt->getTitle();
   }
   GUI.drawStatusBar(renderer, progress, currentPage + 1, totalPages, title, 0, 0, false, nullptr,
@@ -897,7 +897,7 @@ void TxtReaderActivity::savePageIndexCache() const {
 }
 
 bool TxtReaderActivity::drawCurrentPageToBuffer(const std::string& filePath, GfxRenderer& renderer) {
-  Txt txt(filePath, "/.inkmod");
+  Txt txt(filePath, "/.inkopt");
   if (!txt.load()) {
     LOG_DBG("SLP", "TXT: failed to load %s", filePath.c_str());
     return false;
@@ -905,16 +905,16 @@ bool TxtReaderActivity::drawCurrentPageToBuffer(const std::string& filePath, Gfx
 
   // Apply the reader orientation so margins match what the reader would produce
   switch (SETTINGS.orientation) {
-    case InkMODSettings::ORIENTATION::PORTRAIT:
+    case InkOptimumSettings::ORIENTATION::PORTRAIT:
       renderer.setOrientation(GfxRenderer::Orientation::Portrait);
       break;
-    case InkMODSettings::ORIENTATION::LANDSCAPE_CW:
+    case InkOptimumSettings::ORIENTATION::LANDSCAPE_CW:
       renderer.setOrientation(GfxRenderer::Orientation::LandscapeClockwise);
       break;
-    case InkMODSettings::ORIENTATION::INVERTED:
+    case InkOptimumSettings::ORIENTATION::INVERTED:
       renderer.setOrientation(GfxRenderer::Orientation::PortraitInverted);
       break;
-    case InkMODSettings::ORIENTATION::LANDSCAPE_CCW:
+    case InkOptimumSettings::ORIENTATION::LANDSCAPE_CCW:
       renderer.setOrientation(GfxRenderer::Orientation::LandscapeCounterClockwise);
       break;
     default:
@@ -936,7 +936,7 @@ bool TxtReaderActivity::drawCurrentPageToBuffer(const std::string& filePath, Gfx
                           topStatusBarReservedHeight + ReaderUtils::STATUS_BAR_TEXT_PADDING);
   } else {
     marginTop += SETTINGS.effectiveMarginTop();
-    if (gpio.deviceIsX3() && SETTINGS.orientation == InkMODSettings::ORIENTATION::PORTRAIT) {
+    if (gpio.deviceIsX3() && SETTINGS.orientation == InkOptimumSettings::ORIENTATION::PORTRAIT) {
       marginTop = std::max(0, marginTop - 6);
     }
   }
@@ -1057,10 +1057,10 @@ bool TxtReaderActivity::drawCurrentPageToBuffer(const std::string& filePath, Gfx
     if (!line.empty()) {
       int x = marginLeft;
       switch (paragraphAlignment) {
-        case InkMODSettings::CENTER_ALIGN:
+        case InkOptimumSettings::CENTER_ALIGN:
           x = marginLeft + (vw - renderer.getTextWidth(fontId, line.c_str())) / 2;
           break;
-        case InkMODSettings::RIGHT_ALIGN:
+        case InkOptimumSettings::RIGHT_ALIGN:
           x = marginLeft + vw - renderer.getTextWidth(fontId, line.c_str());
           break;
         default:

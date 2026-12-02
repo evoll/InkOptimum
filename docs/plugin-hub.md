@@ -5,7 +5,7 @@
 
 ## 1. Структура плагина
 
-Плагин — папка в `/.inkmod/plugins/<имя>/` на SD (читаются также `/.crosspoint/plugins`, `/plugins`, `/.plugins`).
+Плагин — папка в `/.inkopt/plugins/<имя>/` на SD (читаются также `/.crosspoint/plugins`, `/plugins`, `/.plugins`).
 
 ```
 <имя>/
@@ -90,7 +90,7 @@ sign, rsadec, pkcs12 (бинарные поля — base64). `api.bookKey(path, 
   `{offset}`: ответ — один статический список, читалка листает его сама.
 * Строки, несовместимые по `compatibility`, скрываются и не занимают место на странице. Семейство прошивки —
   `crosspoint` (прошивка сохраняет контракт плагинов CrossPoint, как разрешают его документы); записи с
-  `inkmod` тоже видны. Возможности: `catalog.lists, notices, bundle_install, version_tracking, compatibility,
+  `inkopt` тоже видны. Возможности: `catalog.lists, notices, bundle_install, version_tracking, compatibility,
   item_details, encoded_item_fields`. `{id_enc} {title_enc} {author_enc} {url_enc}` — поля элемента с
   процентным кодированием (как у CrossPoint; у нас значения элемента и так кодируются внутри URL, а в теле и
   заголовках `_enc` даёт закодированную форму). Перед отправкой в адресе кодируются пробел, управляющие и не-ASCII
@@ -151,10 +151,10 @@ WebDAV (PROPFIND), Atom/OPDS и любой XML-список.
 plugins/<id>/{manifest.json, plugin.js, …}   сами плагины; hub.json (необязательно) — служебные поля каталога
 server.py        динамический сервер (HTTP/HTTPS, токен, листы, поиск)
 build_catalog.py статический вариант для nginx / GitHub Pages / S3
-sd-plugin-pluginhub/   готовый плагин «каталог» для SD книги (положить в /.inkmod/plugins/)
+sd-plugin-pluginhub/   готовый плагин «каталог» для SD книги (положить в /.inkopt/plugins/)
 ```
 
-`hub.json` внутри папки плагина: `{"families":"inkmod","api_min":1,"requires":"","lists":["games","tools"]}`.
+`hub.json` внутри папки плагина: `{"families":"inkopt","api_min":1,"requires":"","lists":["games","tools"]}`.
 В каталог попадают только папки, где есть `manifest.json` (по нему книга определяет установленную версию).
 
 ### Запуск
@@ -186,13 +186,13 @@ python3 build_catalog.py --dir plugins --out public --base-url https://user.gith
 
 | Режим | Поведение |
 |---|---|
-| Запомнить при первом входе (по умолчанию) | отпечаток сертификата сервера запоминается при первом подключении (`/.inkmod/tls_pins.json`); изменился — соединение отклоняется |
-| Строгий | проверка цепочки и имени по вашему `/.inkmod/ca.pem` (можно несколько сертификатов подряд); нет файла — всё отклоняется |
+| Запомнить при первом входе (по умолчанию) | отпечаток сертификата сервера запоминается при первом подключении (`/.inkopt/tls_pins.json`); изменился — соединение отклоняется |
+| Строгий | проверка цепочки и имени по вашему `/.inkopt/ca.pem` (можно несколько сертификатов подряд); нет файла — всё отклоняется |
 | Выкл | без проверки (как раньше) |
 
 «Забыть сертификаты серверов» стирает запомненные отпечатки. Отпечаток — SHA-256 листового сертификата, поэтому
 после продления Let's Encrypt (новый лист) в режиме «запомнить» сервер будет отклонён, пока вы не нажмёте «Забыть
 …», не положите CA в `ca.pem` и не перейдёте на «Строгий». Для своего хаба проще всего «Строгий» с корнем
-вашего CA (для Let's Encrypt — ISRG Root X1) в `/.inkmod/ca.pem`.
+вашего CA (для Let's Encrypt — ISRG Root X1) в `/.inkopt/ca.pem`.
 
 `api.lcpUnlock(path, {passphrase, userKey})` → `POST /api/lcp-unlock`: берёт `META-INF/license.lcpl` из книги, проверяет пароль по `key_check` и сохраняет ключ контента так же, как `/api/book-key` (срок — из `rights.end`). Basic-профиль Readium LCP открывается паролем. Для production-профиля нужен готовый `userKey` (base64, 32 байта), который считает плагин или сервис: секретное преобразование профиля в прошивке не реализовано. Ответ при ошибке: `need_passphrase`, `wrong_passphrase`, `unsupported_profile`, `no license.lcpl`; `hint` — подсказка из лицензии.

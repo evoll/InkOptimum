@@ -18,7 +18,7 @@
 #include "BookActions.h"
 #include "activities/shelves/ShelfFlow.h"
 #include "util/BookArchiveUtils.h"
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "FileBrowserActionActivity.h"
 #include "MappedInputManager.h"
 #include "RecentBookProgress.h"
@@ -44,7 +44,7 @@ void drawGridHeader(const GfxRenderer& renderer, const int pageWidth) {
   renderer.fillRect(rect.x, rect.y, rect.width, rect.height, false);
 
   const bool showBatteryPercentage =
-      SETTINGS.hideBatteryPercentage != InkMODSettings::HIDE_BATTERY_PERCENTAGE::HIDE_ALWAYS;
+      SETTINGS.hideBatteryPercentage != InkOptimumSettings::HIDE_BATTERY_PERCENTAGE::HIDE_ALWAYS;
   const int batteryX = rect.x + rect.width - 12 - LyraMetrics::values.batteryWidth;
   GUI.drawBatteryRight(renderer,
                        Rect{batteryX, rect.y + 5, LyraMetrics::values.batteryWidth, LyraMetrics::values.batteryHeight},
@@ -214,10 +214,10 @@ void calculateCoverFillCrop(const Bitmap& bitmap, float& cropX, float& cropY) {
 std::string getReusableCoverPath(const RecentBook& book) {
   std::string epubPath;
   if (resolveRecentEpubPath(book, epubPath)) {
-    return Epub(epubPath, "/.inkmod").getThumbBmpPath();
+    return Epub(epubPath, "/.inkopt").getThumbBmpPath();
   }
   if (FsHelpers::hasXtcExtension(book.path)) {
-    return Xtc(book.path, "/.inkmod").getThumbBmpPath();
+    return Xtc(book.path, "/.inkopt").getThumbBmpPath();
   }
   return book.coverBmpPath;
 }
@@ -226,7 +226,7 @@ void ensureReusableCoverPath(RecentBook& book) {
   if (book.coverBmpPath.empty()) {
     std::string epubPath;
     if (!resolveRecentEpubPath(book, epubPath)) return;
-    const std::string reusablePath = Epub(epubPath, "/.inkmod").getThumbBmpPath();
+    const std::string reusablePath = Epub(epubPath, "/.inkopt").getThumbBmpPath();
     if (reusablePath.empty()) return;
     book.coverBmpPath = reusablePath;
     updateRecentBookCoverPath(book, reusablePath);
@@ -302,7 +302,7 @@ void RecentBooksGridActivity::loadPageCovers(int pageStart) {
     if (needsCoverThumbGeneration(book, coverPath)) {
       std::string epubPath;
       if (resolveRecentEpubPath(book, epubPath)) {
-        Epub epub(epubPath, "/.inkmod");
+        Epub epub(epubPath, "/.inkopt");
         if (epub.load(false, true)) {
           if (!showingLoading) {
             showingLoading = true;
@@ -319,7 +319,7 @@ void RecentBooksGridActivity::loadPageCovers(int pageStart) {
           }
         }
       } else if (FsHelpers::hasXtcExtension(book.path)) {
-        Xtc xtc(book.path, "/.inkmod");
+        Xtc xtc(book.path, "/.inkopt");
         if (xtc.load()) {
           if (!showingLoading) {
             showingLoading = true;

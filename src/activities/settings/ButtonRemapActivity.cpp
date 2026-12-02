@@ -3,7 +3,7 @@
 #include <GfxRenderer.h>
 #include <I18n.h>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
@@ -77,15 +77,15 @@ void ButtonRemapActivity::loop() {
     // Persist default mapping immediately so the user can recover quickly.
     if (readerMode) {
       SETTINGS.readerFrontButtonsEnabled = 0;  // Revert to system mapping
-      SETTINGS.readerFrontButtonBack = InkMODSettings::FRONT_HW_BACK;
-      SETTINGS.readerFrontButtonConfirm = InkMODSettings::FRONT_HW_CONFIRM;
-      SETTINGS.readerFrontButtonLeft = InkMODSettings::FRONT_HW_LEFT;
-      SETTINGS.readerFrontButtonRight = InkMODSettings::FRONT_HW_RIGHT;
+      SETTINGS.readerFrontButtonBack = InkOptimumSettings::FRONT_HW_BACK;
+      SETTINGS.readerFrontButtonConfirm = InkOptimumSettings::FRONT_HW_CONFIRM;
+      SETTINGS.readerFrontButtonLeft = InkOptimumSettings::FRONT_HW_LEFT;
+      SETTINGS.readerFrontButtonRight = InkOptimumSettings::FRONT_HW_RIGHT;
     } else {
-      SETTINGS.frontButtonBack = InkMODSettings::FRONT_HW_BACK;
-      SETTINGS.frontButtonConfirm = InkMODSettings::FRONT_HW_CONFIRM;
-      SETTINGS.frontButtonLeft = InkMODSettings::FRONT_HW_LEFT;
-      SETTINGS.frontButtonRight = InkMODSettings::FRONT_HW_RIGHT;
+      SETTINGS.frontButtonBack = InkOptimumSettings::FRONT_HW_BACK;
+      SETTINGS.frontButtonConfirm = InkOptimumSettings::FRONT_HW_CONFIRM;
+      SETTINGS.frontButtonLeft = InkOptimumSettings::FRONT_HW_LEFT;
+      SETTINGS.frontButtonRight = InkOptimumSettings::FRONT_HW_RIGHT;
     }
     SETTINGS.saveToFile();
     finish();
@@ -184,10 +184,10 @@ void ButtonRemapActivity::render(RenderLock&&) {
 
   // Live preview of logical labels under front buttons.
   // This mirrors the on-device front button order: Back, Confirm, Left, Right.
-  GUI.drawButtonHints(renderer, labelForHardware(InkMODSettings::FRONT_HW_BACK),
-                      labelForHardware(InkMODSettings::FRONT_HW_CONFIRM),
-                      labelForHardware(InkMODSettings::FRONT_HW_LEFT),
-                      labelForHardware(InkMODSettings::FRONT_HW_RIGHT));
+  GUI.drawButtonHints(renderer, labelForHardware(InkOptimumSettings::FRONT_HW_BACK),
+                      labelForHardware(InkOptimumSettings::FRONT_HW_CONFIRM),
+                      labelForHardware(InkOptimumSettings::FRONT_HW_LEFT),
+                      labelForHardware(InkOptimumSettings::FRONT_HW_RIGHT));
   renderer.displayBuffer();
 }
 
@@ -235,13 +235,13 @@ const char* ButtonRemapActivity::getRoleName(const uint8_t roleIndex) const {
 
 const char* ButtonRemapActivity::getHardwareName(const uint8_t buttonIndex) const {
   switch (buttonIndex) {
-    case InkMODSettings::FRONT_HW_BACK:
+    case InkOptimumSettings::FRONT_HW_BACK:
       return tr(STR_HW_BACK_LABEL);
-    case InkMODSettings::FRONT_HW_CONFIRM:
+    case InkOptimumSettings::FRONT_HW_CONFIRM:
       return tr(STR_HW_CONFIRM_LABEL);
-    case InkMODSettings::FRONT_HW_LEFT:
+    case InkOptimumSettings::FRONT_HW_LEFT:
       return tr(STR_HW_LEFT_LABEL);
-    case InkMODSettings::FRONT_HW_RIGHT:
+    case InkOptimumSettings::FRONT_HW_RIGHT:
       return tr(STR_HW_RIGHT_LABEL);
     default:
       return "Unknown";

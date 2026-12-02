@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "activities/Activity.h"
 #include "util/ButtonNavigator.h"
 
@@ -52,7 +52,7 @@ enum class SettingAction {
   ClockSync,
   CalculateStorageUsage,
   BookMenuSettings,
-  SupportInkMOD,
+  SupportInkOptimum,
   SystemDiagnostics,
   Weather,
   ScreenCalibration,
@@ -61,13 +61,13 @@ enum class SettingAction {
 struct SettingInfo {
   StrId nameId;
   SettingType type;
-  uint8_t InkMODSettings::* valuePtr = nullptr;
+  uint8_t InkOptimumSettings::* valuePtr = nullptr;
   std::vector<StrId> enumValues;
   std::vector<uint8_t> enumRawValues;
   std::vector<std::string> enumStringValues;  // runtime alternative to StrId enumValues (for SD card fonts etc.)
   SettingAction action = SettingAction::None;
   // TOGGLE only: the stored field's own sense is the opposite of what the
-  // row should say - e.g. InkMODSettings::clockDisabled is true when the
+  // row should say - e.g. InkOptimumSettings::clockDisabled is true when the
   // clock is OFF, so showing "ВКЛ"/"ВЫКЛ" straight off that value reads
   // backwards. Flips which label the ON/OFF text uses without touching
   // the field's actual stored meaning (renaming/inverting the field
@@ -86,11 +86,11 @@ struct SettingInfo {
   StrId category = StrId::STR_NONE_OPT;  // Category for web UI grouping
   bool obfuscated = false;               // Save/load via base64 obfuscation (passwords)
 
-  // Direct char[] string fields (for settings stored in InkMODSettings)
+  // Direct char[] string fields (for settings stored in InkOptimumSettings)
   size_t stringOffset = 0;
   size_t stringMaxLen = 0;
 
-  // Dynamic accessors (for settings stored outside InkMODSettings, e.g. KOReaderCredentialStore)
+  // Dynamic accessors (for settings stored outside InkOptimumSettings, e.g. KOReaderCredentialStore)
   std::function<uint8_t()> valueGetter;
   std::function<void(uint8_t)> valueSetter;
   std::function<std::string()> stringGetter;
@@ -101,7 +101,7 @@ struct SettingInfo {
     return *this;
   }
 
-  static SettingInfo Toggle(StrId nameId, uint8_t InkMODSettings::* ptr, const char* key = nullptr,
+  static SettingInfo Toggle(StrId nameId, uint8_t InkOptimumSettings::* ptr, const char* key = nullptr,
                             StrId category = StrId::STR_NONE_OPT, bool invertedToggleDisplay = false) {
     SettingInfo s;
     s.nameId = nameId;
@@ -119,7 +119,7 @@ struct SettingInfo {
   // skipped over by up/down navigation - same treatment as SECTION_HEADER
   // (see the loops in SettingsActivity.cpp that check for that type).
   // For things like storage usage or "time since last charge" that are
-  // computed live from hardware/state rather than stored in InkMODSettings.
+  // computed live from hardware/state rather than stored in InkOptimumSettings.
   static SettingInfo Info(StrId nameId, std::function<std::string()> getter,
                           StrId category = StrId::STR_NONE_OPT) {
     SettingInfo s;
@@ -130,7 +130,7 @@ struct SettingInfo {
     return s;
   }
 
-  static SettingInfo Enum(StrId nameId, uint8_t InkMODSettings::* ptr, std::vector<StrId> values,
+  static SettingInfo Enum(StrId nameId, uint8_t InkOptimumSettings::* ptr, std::vector<StrId> values,
                           const char* key = nullptr, StrId category = StrId::STR_NONE_OPT) {
     SettingInfo s;
     s.nameId = nameId;
@@ -170,7 +170,7 @@ struct SettingInfo {
     return s;
   }
 
-  static SettingInfo Value(StrId nameId, uint8_t InkMODSettings::* ptr, const ValueRange valueRange,
+  static SettingInfo Value(StrId nameId, uint8_t InkOptimumSettings::* ptr, const ValueRange valueRange,
                            const char* key = nullptr, StrId category = StrId::STR_NONE_OPT) {
     SettingInfo s;
     s.nameId = nameId;

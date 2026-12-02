@@ -11,7 +11,7 @@
 
 #include <cstring>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "LcpDeviceStore.h"
 #include "LcpLoans.h"
 #include "network/HttpDownloader.h"

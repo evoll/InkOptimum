@@ -22,10 +22,10 @@ JSZIP = os.path.join(ROOT, "src", "network", "html", "js", "jszip.min.js")
 
 # slug -> (route, title, active, extra <head> markup)
 PAGES = {
-    "home":     ("/",         "inkMOD",                   "home",     ""),
-    "files":    ("/files",    "Files - inkMOD",           "files",    '  <script src="/js/jszip.min.js"></script>'),
-    "settings": ("/settings", "Settings - inkMOD Reader", "settings", ""),
-    "fonts":    ("/fonts",    "Fonts - inkMOD",           "fonts",    ""),
+    "home":     ("/",         "InkOptimum",                   "home",     ""),
+    "files":    ("/files",    "Files - InkOptimum",           "files",    '  <script src="/js/jszip.min.js"></script>'),
+    "settings": ("/settings", "Settings - InkOptimum Reader", "settings", ""),
+    "fonts":    ("/fonts",    "Fonts - InkOptimum",           "fonts",    ""),
 }
 ROUTE_TO_SLUG = {route: slug for slug, (route, *_rest) in PAGES.items()}
 
@@ -80,7 +80,7 @@ MOCK_API = {
         {"key": "quickResumeSleepScreen", "name": "Quick Resume on Timeout",
          "category": "Reading", "type": "toggle", "value": 0},
         {"key": "deviceName", "name": "Device Name", "category": "Network", "type": "string",
-         "value": "inkMOD-01"},
+         "value": "InkOptimum-01"},
     ],
 }
 
@@ -128,7 +128,7 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
     httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    print(f"inkMOD web preview: http://localhost:{port}  (Ctrl+C to stop)")
+    print(f"InkOptimum web preview: http://localhost:{port}  (Ctrl+C to stop)")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

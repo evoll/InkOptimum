@@ -2,7 +2,7 @@
  * XtcParser.h
  *
  * XTC file parsing and page data extraction
- * XTC ebook support for InkMOD Reader
+ * XTC ebook support for InkOptimum Reader
  */
 
 #pragma once

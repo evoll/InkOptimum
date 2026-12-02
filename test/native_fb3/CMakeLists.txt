@@ -17,7 +17,7 @@ target_include_directories(NativeFb3Test PRIVATE
 )
 
 target_link_libraries(NativeFb3Test PRIVATE
-  inkmod_test_common
+  inkopt_test_common
   GTest::gtest_main
 )
 

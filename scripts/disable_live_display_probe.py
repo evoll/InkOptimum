@@ -11,7 +11,7 @@ except NameError:
 HAL_DISPLAY_CPP = ROOT / "lib/hal/HalDisplay.cpp"
 
 # Pin the Xteink display stack to one immutable FreeInk SDK snapshot. Do not
-# combine controller drivers from this revision with inkMOD's older EpdBus API.
+# combine controller drivers from this revision with InkOptimum's older EpdBus API.
 FREEINK_COMMIT = "ffeaaa271231d865590f8c54ea45ec02b1342d4e"
 RAW_SRC_BASE = f"https://raw.githubusercontent.com/Free-Ink/freeink-sdk/{FREEINK_COMMIT}/libs/display/FreeInkDisplay/src"
 DISPLAY_SRC = ROOT / "freeink-sdk/libs/display/FreeInkDisplay/src"
@@ -33,7 +33,7 @@ PINNED_FILES = (
 
 
 def fetch_text(url: str) -> str:
-    req = Request(url, headers={"User-Agent": "inkMOD-build/1.1.5"})
+    req = Request(url, headers={"User-Agent": "InkOptimum-build/1.1.5"})
     with urlopen(req, timeout=30) as response:
         data = response.read()
     text = data.decode("utf-8")
@@ -53,7 +53,7 @@ print(f"Pinned Xteink drivers + EpdBus to FreeInk SDK {FREEINK_COMMIT}")
 # after an SD update, leaving the retained E-Ink SUCCESS frame visible.
 # Keep X3/X4 family detection, but restore the conservative factory NVS
 # screenType selection for the panel controller. The pinned SDK supplies the
-# actual controller drivers; inkMOD no longer tries to outsmart them at boot.
+# actual controller drivers; InkOptimum no longer tries to outsmart them at boot.
 text = HAL_DISPLAY_CPP.read_text(encoding="utf-8")
 text = text.replace("#include <XteinkDetect.h>\n", "")
 

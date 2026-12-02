@@ -8,7 +8,7 @@
 namespace lcploans {
 
 namespace {
-constexpr char FILE_PATH[] = "/.inkmod/lcp_loans.json";
+constexpr char FILE_PATH[] = "/.inkopt/lcp_loans.json";
 
 std::vector<std::string> load() {
   std::vector<std::string> out;
@@ -29,7 +29,7 @@ bool save(const std::vector<std::string>& books) {
   for (const auto& b : books) arr.add(b);
   String out;
   serializeJson(doc, out);
-  Storage.mkdir("/.inkmod");
+  Storage.mkdir("/.inkopt");
   return Storage.writeFile(FILE_PATH, out);
 }
 }  // namespace

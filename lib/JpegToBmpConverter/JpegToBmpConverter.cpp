@@ -596,7 +596,7 @@ bool JpegToBmpConverter::jpegFileToBmpStreamInternal(FsFile& jpegFile, Print& bm
   // Those assets used to trigger the same 10 progressive scans again after the
   // reader had already decoded/cached the image, adding tens of seconds for no
   // visible benefit at thumbnail resolution. Keep the high-quality path for
-  // normal/full-size BMP output, but use inkMOD's legacy JPEGDEC 1/8 path when
+  // normal/full-size BMP output, but use InkOptimum's legacy JPEGDEC 1/8 path when
   // the requested output is small. Baseline JPEG routing is untouched.
   constexpr int64_t FULL_PROGRESSIVE_MIN_OUTPUT_PIXELS = 160000LL;
   const int64_t requestedOutputPixels =
@@ -705,7 +705,7 @@ bool JpegToBmpConverter::jpegFileToBmpStreamInternal(FsFile& jpegFile, Print& bm
   int decodeDenom = 1;
   int decodeFlags = 0;
   if (legacyProgressive) {
-    // Exact legacy behavior from inkMOD before the full progressive decoder:
+    // Exact legacy behavior from InkOptimum before the full progressive decoder:
     // patched JPEGDEC decodes the first/DC scan at 1/8 very quickly.
     decodeDenom = 8;
     decodeFlags = JPEG_SCALE_EIGHTH;

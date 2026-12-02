@@ -28,8 +28,8 @@
 
 #include "AppVersion.h"
 #include "ClippingStore.h"
-#include "InkMODSettings.h"
-#include "InkMODState.h"
+#include "InkOptimumSettings.h"
+#include "InkOptimumState.h"
 #include "RecentBooksStore.h"
 #include "SleepCoverAssets.h"
 #include "activities/reader/ReaderUtils.h"
@@ -37,8 +37,8 @@
 #include "components/themes/dashboard/DashboardTheme.h"
 #include "components/themes/minimal/MinimalTheme.h"
 #include "fontIds.h"
-#include "images/InkMODLogo120.h"
-#include "images/InkMODLogo240.h"
+#include "images/InkOptimumLogo120.h"
+#include "images/InkOptimumLogo240.h"
 #include "images/MoonIcon.h"
 #include "WeatherIcons.h"
 #include "weather/WeatherService.h"
@@ -46,7 +46,7 @@
 
 // Adaptive tone applies to user-supplied sleep images only; overlays and covers draw as before.
 static BitmapToneMapping sleepImageToneMapping() {
-  return SETTINGS.sleepScreenCoverFilter == InkMODSettings::SLEEP_SCREEN_COVER_FILTER::ADAPTIVE_TONE
+  return SETTINGS.sleepScreenCoverFilter == InkOptimumSettings::SLEEP_SCREEN_COVER_FILTER::ADAPTIVE_TONE
              ? BitmapToneMapping::Adaptive
              : BitmapToneMapping::None;
 }
@@ -125,7 +125,7 @@ static bool replaySleepPngCache(GfxRenderer& renderer, const std::string& cacheP
 
 namespace {
 
-void drawInkMODBitmap(const GfxRenderer& renderer, const uint8_t* bitmap, const int width, const int height,
+void drawInkOptimumBitmap(const GfxRenderer& renderer, const uint8_t* bitmap, const int width, const int height,
                       const int x, const int y) {
   const int bytesPerRow = (width + 7) / 8;
   for (int row = 0; row < height; ++row) {
@@ -180,7 +180,7 @@ void hideOverlayBatteryStrip(const GfxRenderer& renderer) {
 
   const int textY = renderer.getScreenHeight() - statusBarHeight - orientedMarginBottom - 4;
   const bool showBatteryPercentage =
-      SETTINGS.hideBatteryPercentage == InkMODSettings::HIDE_BATTERY_PERCENTAGE::HIDE_NEVER;
+      SETTINGS.hideBatteryPercentage == InkOptimumSettings::HIDE_BATTERY_PERCENTAGE::HIDE_NEVER;
 
   // Reserve the full left-side status indicator lane used by bookmark + battery.
   // This keeps chapter/progress text readable while removing the battery glance target.
@@ -407,7 +407,7 @@ RecentBook recentBookForPath(const std::string& path) {
   return loadedBook;
 }
 
-std::string epubCachePathFor(const std::string& path) { return Epub::cachePathForFilePath(path, "/.inkmod"); }
+std::string epubCachePathFor(const std::string& path) { return Epub::cachePathForFilePath(path, "/.inkopt"); }
 
 BookReadingStats loadBookStatsForPath(const std::string& path) {
   if (!FsHelpers::hasEpubExtension(path)) {
@@ -572,18 +572,18 @@ uint8_t SleepActivity::effectiveSleepScreenMode() const {
   if (!fromTimeout) return SETTINGS.sleepScreen;
 
   switch (SETTINGS.quickResumeSleepScreen) {
-    case InkMODSettings::QUICK_RESUME_AFTER_TIMEOUT:
-      return InkMODSettings::SLEEP_SCREEN_MODE::QUICK_RESUME;
-    case InkMODSettings::TIMEOUT_SLEEP_OVERLAY:
-      return InkMODSettings::SLEEP_SCREEN_MODE::OVERLAY;
-    case InkMODSettings::TIMEOUT_SLEEP_CUSTOM:
-      return InkMODSettings::SLEEP_SCREEN_MODE::CUSTOM;
-    case InkMODSettings::TIMEOUT_SLEEP_COVER:
+    case InkOptimumSettings::QUICK_RESUME_AFTER_TIMEOUT:
+      return InkOptimumSettings::SLEEP_SCREEN_MODE::QUICK_RESUME;
+    case InkOptimumSettings::TIMEOUT_SLEEP_OVERLAY:
+      return InkOptimumSettings::SLEEP_SCREEN_MODE::OVERLAY;
+    case InkOptimumSettings::TIMEOUT_SLEEP_CUSTOM:
+      return InkOptimumSettings::SLEEP_SCREEN_MODE::CUSTOM;
+    case InkOptimumSettings::TIMEOUT_SLEEP_COVER:
       // Timeout cover is independent from the normal/manual sleep-screen
       // setting. Without this explicit mapping it fell through to
       // SETTINGS.sleepScreen, so users who selected wallpapers for manual
       // sleep got a wallpaper on timeout instead of the current book cover.
-      return InkMODSettings::SLEEP_SCREEN_MODE::COVER;
+      return InkOptimumSettings::SLEEP_SCREEN_MODE::COVER;
     default:
       return SETTINGS.sleepScreen;
   }
@@ -591,8 +591,8 @@ uint8_t SleepActivity::effectiveSleepScreenMode() const {
 
 const std::string& SleepActivity::effectivePinnedSleepImagePath() const {
   if (fromTimeout &&
-      (SETTINGS.quickResumeSleepScreen == InkMODSettings::TIMEOUT_SLEEP_OVERLAY ||
-       SETTINGS.quickResumeSleepScreen == InkMODSettings::TIMEOUT_SLEEP_CUSTOM) &&
+      (SETTINGS.quickResumeSleepScreen == InkOptimumSettings::TIMEOUT_SLEEP_OVERLAY ||
+       SETTINGS.quickResumeSleepScreen == InkOptimumSettings::TIMEOUT_SLEEP_CUSTOM) &&
       !APP_STATE.timeoutSleepImagePath.empty()) {
     return APP_STATE.timeoutSleepImagePath;
   }
@@ -604,12 +604,12 @@ void SleepActivity::onEnter() {
 
   const uint8_t sleepMode = effectiveSleepScreenMode();
 
-  if (sleepMode == InkMODSettings::SLEEP_SCREEN_MODE::QUICK_RESUME) {
+  if (sleepMode == InkOptimumSettings::SLEEP_SCREEN_MODE::QUICK_RESUME) {
     return renderLastScreenSleepScreen();
   }
 
   overlayBackgroundBufferStored =
-      sleepMode == InkMODSettings::SLEEP_SCREEN_MODE::OVERLAY && renderer.storeBwBuffer();
+      sleepMode == InkOptimumSettings::SLEEP_SCREEN_MODE::OVERLAY && renderer.storeBwBuffer();
 
   // Show the popup in the reader's orientation when sleep starts from an open book.
   // Reset to portrait afterwards so the sleep screen renderer keeps its existing layout.
@@ -628,32 +628,32 @@ void SleepActivity::onEnter() {
   }
 
   switch (sleepMode) {
-    case (InkMODSettings::SLEEP_SCREEN_MODE::BLANK):
+    case (InkOptimumSettings::SLEEP_SCREEN_MODE::BLANK):
       return renderBlankSleepScreen();
-    case (InkMODSettings::SLEEP_SCREEN_MODE::CUSTOM):
+    case (InkOptimumSettings::SLEEP_SCREEN_MODE::CUSTOM):
       return renderCustomSleepScreen();
-    case (InkMODSettings::SLEEP_SCREEN_MODE::COVER):
+    case (InkOptimumSettings::SLEEP_SCREEN_MODE::COVER):
       return renderCoverSleepScreen();
-    case (InkMODSettings::SLEEP_SCREEN_MODE::COVER_CUSTOM):
+    case (InkOptimumSettings::SLEEP_SCREEN_MODE::COVER_CUSTOM):
       return renderCoverSleepScreen();
-    case (InkMODSettings::SLEEP_SCREEN_MODE::OVERLAY):
-    case (InkMODSettings::SLEEP_SCREEN_MODE::COVER_OVERLAY):
+    case (InkOptimumSettings::SLEEP_SCREEN_MODE::OVERLAY):
+    case (InkOptimumSettings::SLEEP_SCREEN_MODE::COVER_OVERLAY):
       return renderOverlaySleepScreen();
-    case (InkMODSettings::SLEEP_SCREEN_MODE::READING_STATS_SLEEP):
+    case (InkOptimumSettings::SLEEP_SCREEN_MODE::READING_STATS_SLEEP):
       return renderReadingStatsSleepScreen();
-    case (InkMODSettings::SLEEP_SCREEN_MODE::QUOTE_SLEEP):
+    case (InkOptimumSettings::SLEEP_SCREEN_MODE::QUOTE_SLEEP):
       return renderQuoteSleepScreen();
-    case (InkMODSettings::SLEEP_SCREEN_MODE::MINIMAL_SLEEP):
+    case (InkOptimumSettings::SLEEP_SCREEN_MODE::MINIMAL_SLEEP):
       return renderMinimalSleepScreen();
-    case (InkMODSettings::SLEEP_SCREEN_MODE::MINIMAL_STATS_SLEEP):
+    case (InkOptimumSettings::SLEEP_SCREEN_MODE::MINIMAL_STATS_SLEEP):
       return renderMinimalStatsSleepScreen();
-    case (InkMODSettings::SLEEP_SCREEN_MODE::DASHBOARD_SLEEP):
+    case (InkOptimumSettings::SLEEP_SCREEN_MODE::DASHBOARD_SLEEP):
       return renderDashboardSleepScreen();
-    case (InkMODSettings::SLEEP_SCREEN_MODE::CALENDAR_SLEEP):
-    case (InkMODSettings::SLEEP_SCREEN_MODE::CALENDAR_SLEEP_INVERTED):
+    case (InkOptimumSettings::SLEEP_SCREEN_MODE::CALENDAR_SLEEP):
+    case (InkOptimumSettings::SLEEP_SCREEN_MODE::CALENDAR_SLEEP_INVERTED):
       return renderCalendarSleepScreen();
-    case (InkMODSettings::SLEEP_SCREEN_MODE::CALENDAR_SLEEP_LANDSCAPE):
-    case (InkMODSettings::SLEEP_SCREEN_MODE::CALENDAR_SLEEP_LANDSCAPE_INVERTED):
+    case (InkOptimumSettings::SLEEP_SCREEN_MODE::CALENDAR_SLEEP_LANDSCAPE):
+    case (InkOptimumSettings::SLEEP_SCREEN_MODE::CALENDAR_SLEEP_LANDSCAPE_INVERTED):
       return renderCalendarSleepScreenLandscape();
     default:
       return renderDefaultSleepScreen();
@@ -764,19 +764,19 @@ void SleepActivity::renderDefaultSleepScreen() const {
   const auto pageHeight = renderer.getScreenHeight();
 
   renderer.clearScreen();
-  drawInkMODBitmap(renderer, InkMODLogo240, INKMODLOGO240_WIDTH, INKMODLOGO240_HEIGHT,
-                   (pageWidth - INKMODLOGO240_WIDTH) / 2,
-                   (pageHeight - INKMODLOGO240_HEIGHT) / 2);
+  drawInkOptimumBitmap(renderer, InkOptimumLogo240, INKOPTIMUMLOGO240_WIDTH, INKOPTIMUMLOGO240_HEIGHT,
+                   (pageWidth - INKOPTIMUMLOGO240_WIDTH) / 2,
+                   (pageHeight - INKOPTIMUMLOGO240_HEIGHT) / 2);
   renderer.drawCenteredText(SMALL_FONT_ID, pageHeight / 2 + 95, tr(STR_SLEEPING));
 
   // Make sleep screen dark unless light is selected in settings
-  const bool lightSleepScreen = SETTINGS.sleepScreen == InkMODSettings::SLEEP_SCREEN_MODE::LIGHT;
+  const bool lightSleepScreen = SETTINGS.sleepScreen == InkOptimumSettings::SLEEP_SCREEN_MODE::LIGHT;
   if (!lightSleepScreen) {
     renderer.invertScreen();
   }
 
-#ifdef INKMOD_SHOW_SLEEP_BUILD_INFO
-  const std::string buildInfo = std::string(INKMOD_BUILD_ENV) + " " + INKMOD_VERSION;
+#ifdef INKOPTIMUM_SHOW_SLEEP_BUILD_INFO
+  const std::string buildInfo = std::string(INKOPTIMUM_BUILD_ENV) + " " + INKOPTIMUM_VERSION;
   const std::string visibleBuildInfo =
       renderer.truncatedText(SMALL_FONT_ID, buildInfo.c_str(), pageWidth - sleepBuildInfoSideMargin * 2);
   renderer.drawCenteredText(SMALL_FONT_ID, pageHeight / 2 + 118, visibleBuildInfo.c_str(), lightSleepScreen);
@@ -800,7 +800,7 @@ void SleepActivity::renderBitmapSleepScreen(const Bitmap& bitmap, const bool bla
     LOG_DBG("SLP", "bitmap ratio: %f, screen ratio: %f", ratio, screenRatio);
     if (ratio > screenRatio) {
       // image wider than viewport ratio, scaled down image needs to be centered vertically
-      if (SETTINGS.sleepScreenCoverMode == InkMODSettings::SLEEP_SCREEN_COVER_MODE::CROP) {
+      if (SETTINGS.sleepScreenCoverMode == InkOptimumSettings::SLEEP_SCREEN_COVER_MODE::CROP) {
         cropX = 1.0f - (screenRatio / ratio);
         LOG_DBG("SLP", "Cropping bitmap x: %f", cropX);
         ratio = (1.0f - cropX) * static_cast<float>(bitmap.getWidth()) / static_cast<float>(bitmap.getHeight());
@@ -810,7 +810,7 @@ void SleepActivity::renderBitmapSleepScreen(const Bitmap& bitmap, const bool bla
       LOG_DBG("SLP", "Centering with ratio %f to y=%d", ratio, y);
     } else {
       // image taller than viewport ratio, scaled down image needs to be centered horizontally
-      if (SETTINGS.sleepScreenCoverMode == InkMODSettings::SLEEP_SCREEN_COVER_MODE::CROP) {
+      if (SETTINGS.sleepScreenCoverMode == InkOptimumSettings::SLEEP_SCREEN_COVER_MODE::CROP) {
         cropY = 1.0f - (ratio / screenRatio);
         LOG_DBG("SLP", "Cropping bitmap y: %f", cropY);
         ratio = static_cast<float>(bitmap.getWidth()) / ((1.0f - cropY) * static_cast<float>(bitmap.getHeight()));
@@ -856,13 +856,13 @@ void SleepActivity::renderBitmapSleepScreen(const Bitmap& bitmap, const bool bla
   const bool x4Pro = BoardConfig::isX4Pro();
   // ADAPTIVE_TONE changes how levels are derived, not whether they exist: it stays a greyscale mode.
   const bool hasGreyscale = !x4Pro && bitmap.hasGreyscale() &&
-                            (SETTINGS.sleepScreenCoverFilter == InkMODSettings::SLEEP_SCREEN_COVER_FILTER::NO_FILTER ||
-                             SETTINGS.sleepScreenCoverFilter == InkMODSettings::SLEEP_SCREEN_COVER_FILTER::ADAPTIVE_TONE);
+                            (SETTINGS.sleepScreenCoverFilter == InkOptimumSettings::SLEEP_SCREEN_COVER_FILTER::NO_FILTER ||
+                             SETTINGS.sleepScreenCoverFilter == InkOptimumSettings::SLEEP_SCREEN_COVER_FILTER::ADAPTIVE_TONE);
 
   renderer.drawBitmap(bitmap, x, y, pageWidth, pageHeight, cropX, cropY);
 
   if (!blackBackground &&
-      SETTINGS.sleepScreenCoverFilter == InkMODSettings::SLEEP_SCREEN_COVER_FILTER::INVERTED_BLACK_AND_WHITE) {
+      SETTINGS.sleepScreenCoverFilter == InkOptimumSettings::SLEEP_SCREEN_COVER_FILTER::INVERTED_BLACK_AND_WHITE) {
     renderer.invertScreen();
   }
 
@@ -895,7 +895,7 @@ void SleepActivity::renderBitmapSleepScreen(const Bitmap& bitmap, const bool bla
 void SleepActivity::renderCoverSleepScreen() const {
   void (SleepActivity::*renderNoCoverSleepScreen)() const;
   switch (SETTINGS.sleepScreen) {
-    case (InkMODSettings::SLEEP_SCREEN_MODE::COVER_CUSTOM):
+    case (InkOptimumSettings::SLEEP_SCREEN_MODE::COVER_CUSTOM):
       renderNoCoverSleepScreen = &SleepActivity::renderCustomSleepScreen;
       break;
     default:
@@ -908,8 +908,8 @@ void SleepActivity::renderCoverSleepScreen() const {
     return (this->*renderNoCoverSleepScreen)();
   }
 
-  const bool cropped = SETTINGS.sleepScreenCoverMode == InkMODSettings::SLEEP_SCREEN_COVER_MODE::CROP;
-  const bool blackBackground = SETTINGS.sleepScreenCoverMode == InkMODSettings::SLEEP_SCREEN_COVER_MODE::BLACK_BACKGROUND;
+  const bool cropped = SETTINGS.sleepScreenCoverMode == InkOptimumSettings::SLEEP_SCREEN_COVER_MODE::CROP;
+  const bool blackBackground = SETTINGS.sleepScreenCoverMode == InkOptimumSettings::SLEEP_SCREEN_COVER_MODE::BLACK_BACKGROUND;
 
   // The full-size cover may not be cached yet (e.g. a progressive JPEG was
   // deferred to avoid expensive first-open decoding). Never discard the
@@ -1180,7 +1180,7 @@ void drawBigDigit(const GfxRenderer& renderer, const int x, const int y, const i
 // GfxRenderer::drawImage() rotates where an image ends up on screen for the
 // current orientation, but not the bitmap's own pixels (its own source has
 // a "TODO: Rotate bits" marking exactly this gap) - fine for every other
-// screen that draws InkMODLogo120, since they all use Portrait, but the
+// screen that draws InkOptimumLogo120, since they all use Portrait, but the
 // landscape calendar below is the first to draw it under
 // LandscapeClockwise, where the pixels come out wrong. A manual 180-degree
 // pre-rotation of the bitmap (matching how LandscapeClockwise's own
@@ -1378,20 +1378,20 @@ void SleepActivity::renderCalendarSleepScreen() const {
     }
   }
 
-  // Small inkMOD wordmark at the bottom, matching the default sleep screen's branding.
-  // drawImage() doesn't scale - it reads InkMODLogo120's raw bytes assuming the width/
+  // Small InkOptimum wordmark at the bottom, matching the default sleep screen's branding.
+  // drawImage() doesn't scale - it reads InkOptimumLogo120's raw bytes assuming the width/
   // height passed in match its actual 120x120 layout, so it has to be drawn at native
   // size (like renderDefaultSleepScreen does) or the row stride comes out wrong and
   // the image comes out corrupted instead of shrunk.
   const bool weatherShown = SETTINGS.calendarSleepWeather &&
                             drawCalendarWeather(renderer, pageWidth, pageHeight - kLogoAreaH, kLogoAreaH, now.date);
   if (!weatherShown) {
-    const int logoY = pageHeight - INKMODLOGO240_HEIGHT - 18;
-    drawInkMODBitmap(renderer, InkMODLogo240, INKMODLOGO240_WIDTH, INKMODLOGO240_HEIGHT,
-                     (pageWidth - INKMODLOGO240_WIDTH) / 2, logoY);
+    const int logoY = pageHeight - INKOPTIMUMLOGO240_HEIGHT - 18;
+    drawInkOptimumBitmap(renderer, InkOptimumLogo240, INKOPTIMUMLOGO240_WIDTH, INKOPTIMUMLOGO240_HEIGHT,
+                     (pageWidth - INKOPTIMUMLOGO240_WIDTH) / 2, logoY);
   }
 
-  if (SETTINGS.sleepScreen == InkMODSettings::SLEEP_SCREEN_MODE::CALENDAR_SLEEP_INVERTED) {
+  if (SETTINGS.sleepScreen == InkOptimumSettings::SLEEP_SCREEN_MODE::CALENDAR_SLEEP_INVERTED) {
     renderer.invertScreen();
   }
 
@@ -1510,14 +1510,14 @@ void SleepActivity::renderCalendarSleepScreenLandscape() const {
   // Full logo + wordmark, same as the portrait sleep screens use - unlike
   // the earlier version of this screen, there's room for it here once the
   // big digits above are trimmed down a little: drawImage() can't scale
-  // InkMODLogo120 (it assumes the width/height passed in match the image's
+  // InkOptimumLogo120 (it assumes the width/height passed in match the image's
   // actual native 120x120 layout, so shrinking it would corrupt it rather
   // than resize it), so it's drawn at that native size, not scaled to fit.
   // drawRotationSafeLogo(), not a plain drawImage() call, specifically
   // because this screen runs under LandscapeClockwise - see that
   // function's own comment for why.
   const int landscapeLogoX = kMargin + (kSidebarW - kLogoSize) / 2;
-  drawInkMODBitmap(renderer, InkMODLogo120, INKMODLOGO120_WIDTH, INKMODLOGO120_HEIGHT,
+  drawInkOptimumBitmap(renderer, InkOptimumLogo120, INKOPTIMUMLOGO120_WIDTH, INKOPTIMUMLOGO120_HEIGHT,
                    landscapeLogoX, sidebarY);
   sidebarY += kLogoSize + 4;
 
@@ -1569,7 +1569,7 @@ void SleepActivity::renderCalendarSleepScreenLandscape() const {
     }
   }
 
-  if (SETTINGS.sleepScreen == InkMODSettings::SLEEP_SCREEN_MODE::CALENDAR_SLEEP_LANDSCAPE_INVERTED) {
+  if (SETTINGS.sleepScreen == InkOptimumSettings::SLEEP_SCREEN_MODE::CALENDAR_SLEEP_LANDSCAPE_INVERTED) {
     renderer.invertScreen();
   }
 
@@ -1595,7 +1595,7 @@ bool SleepActivity::drawCoverBackground() const {
   const std::string& bookPath = currentBookPath.empty() ? APP_STATE.openEpubPath : currentBookPath;
   if (bookPath.empty()) return false;
 
-  const bool cropped = SETTINGS.sleepScreenCoverMode == InkMODSettings::SLEEP_SCREEN_COVER_MODE::CROP;
+  const bool cropped = SETTINGS.sleepScreenCoverMode == InkOptimumSettings::SLEEP_SCREEN_COVER_MODE::CROP;
   const auto pageWidth = renderer.getScreenWidth();
   const auto pageHeight = renderer.getScreenHeight();
 
@@ -1630,7 +1630,7 @@ bool SleepActivity::drawCoverBackground() const {
     }
     renderer.clearScreen(0xFF);
     renderer.drawBitmap(bitmap, x, y, pageWidth, pageHeight, cropX, cropY);
-    if (SETTINGS.sleepScreenCoverFilter == InkMODSettings::SLEEP_SCREEN_COVER_FILTER::INVERTED_BLACK_AND_WHITE) {
+    if (SETTINGS.sleepScreenCoverFilter == InkOptimumSettings::SLEEP_SCREEN_COVER_FILTER::INVERTED_BLACK_AND_WHITE) {
       renderer.invertScreen();
     }
     return true;
@@ -1652,7 +1652,7 @@ void SleepActivity::renderOverlaySleepScreen() const {
   const auto pageWidth = renderer.getScreenWidth();
   const auto pageHeight = renderer.getScreenHeight();
   // "Cover + Overlay" puts the overlay picture over the book cover instead of the page that was on screen.
-  const bool coverBackground = SETTINGS.sleepScreen == InkMODSettings::SLEEP_SCREEN_MODE::COVER_OVERLAY;
+  const bool coverBackground = SETTINGS.sleepScreen == InkOptimumSettings::SLEEP_SCREEN_MODE::COVER_OVERLAY;
   const bool shouldUseReaderPageBackground = canSnapshotOverlayBackground && !coverBackground;
   const std::string path = shouldUseReaderPageBackground
                                ? (currentBookPath.empty() ? APP_STATE.openEpubPath : currentBookPath)

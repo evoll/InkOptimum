@@ -25,7 +25,7 @@
 #include "ClockSyncActivity.h"
 #include "activities/pin/PinFlow.h"
 #include "activities/weather/WeatherActivity.h"
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "FontSelectionActivity.h"
 #include "UiFontSelectActivity.h"
 #include "BleSettingsActivity.h"
@@ -40,7 +40,7 @@
 #include "SettingsList.h"
 #include "activities/reader/ReaderUtils.h"
 #include "StatusBarSettingsActivity.h"
-#include "SupportInkMODActivity.h"
+#include "SupportInkOptimumActivity.h"
 #include "SystemDiagnosticsActivity.h"
 #include "activities/home/AlertActivity.h"
 #include "activities/network/WifiSelectionActivity.h"
@@ -56,7 +56,7 @@
 #include "fontIds.h"
 #include "network/FirmwareFlasher.h"
 #include "util/ButtonSettingsBackup.h"
-#include "InkMODState.h"
+#include "InkOptimumState.h"
 #include "network/OtaBootSwitch.h"
 
 const StrId SettingsActivity::categoryNames[categoryCount] = {StrId::STR_CAT_DISPLAY, StrId::STR_CAT_READER,
@@ -122,7 +122,7 @@ std::string formatCompactDuration(const uint32_t seconds) {
 
 void drawSystemVersionFooter(const GfxRenderer& renderer, const int pageWidth, const int pageHeight,
                              const ThemeMetrics& metrics) {
-  const std::string label = "inkMOD " INKMOD_VERSION;
+  const std::string label = "InkOptimum " INKOPTIMUM_VERSION;
   const int maxWidth = pageWidth - systemVersionFooterSideMargin * 2;
   const int bottomLineY =
       pageHeight - metrics.buttonHintsHeight - metrics.verticalSpacing - systemVersionFooterBottomInset;
@@ -161,7 +161,7 @@ void drawSystemVersionFooter(const GfxRenderer& renderer, const int pageWidth, c
 
 std::string formatSettingValue(const SettingInfo& setting) {
   if (setting.nameId == StrId::STR_TIME_TO_SLEEP) {
-    if (SETTINGS.sleepTimeoutMinutes >= InkMODSettings::SLEEP_TIMEOUT_NEVER_MINUTES) {
+    if (SETTINGS.sleepTimeoutMinutes >= InkOptimumSettings::SLEEP_TIMEOUT_NEVER_MINUTES) {
       return tr(STR_SLEEP_NEVER);
     }
     char valueBuffer[32];
@@ -169,13 +169,13 @@ std::string formatSettingValue(const SettingInfo& setting) {
              static_cast<unsigned int>(SETTINGS.*(setting.valuePtr)));
     return valueBuffer;
   }
-  if (setting.valuePtr == &InkMODSettings::lineHeightPercent) {
+  if (setting.valuePtr == &InkOptimumSettings::lineHeightPercent) {
     return std::to_string(SETTINGS.*(setting.valuePtr)) + "%";
   }
-  if (setting.valuePtr == &InkMODSettings::readingIdleTimeThresholdUnits) {
+  if (setting.valuePtr == &InkOptimumSettings::readingIdleTimeThresholdUnits) {
     return formatCompactDuration(SETTINGS.getReadingIdleTimeThresholdSeconds());
   }
-  if (setting.valuePtr == &InkMODSettings::clockUtcOffsetQ) {
+  if (setting.valuePtr == &InkOptimumSettings::clockUtcOffsetQ) {
     return formatUtcOffset(SETTINGS.*(setting.valuePtr));
   }
   return std::to_string(SETTINGS.*(setting.valuePtr));
@@ -450,8 +450,8 @@ void SettingsActivity::openEnumOptionPicker(const SettingInfo& setting) {
           selectedSetting.valueSetter(selection->index);
         }
 
-        const bool sleepScreenChanged = selectedSetting.valuePtr == &InkMODSettings::sleepScreen;
-        const bool quickResumeTimeoutChanged = selectedSetting.valuePtr == &InkMODSettings::quickResumeSleepScreen;
+        const bool sleepScreenChanged = selectedSetting.valuePtr == &InkOptimumSettings::sleepScreen;
+        const bool quickResumeTimeoutChanged = selectedSetting.valuePtr == &InkOptimumSettings::quickResumeSleepScreen;
         syncQuickResumeTimeoutForSleepScreen(sleepScreenChanged, quickResumeTimeoutChanged);
         applyUiTextSize(renderer);
         {
@@ -515,7 +515,7 @@ void SettingsActivity::openStringEditor(const SettingInfo& setting) {
   }
 
   const size_t maxLength = setting.stringMaxLen > 0 ? setting.stringMaxLen - 1 : 0;
-  const size_t minLength = setting.nameId == StrId::STR_DEVICE_NAME ? InkMODSettings::MIN_DEVICE_NAME_LENGTH : 0;
+  const size_t minLength = setting.nameId == StrId::STR_DEVICE_NAME ? InkOptimumSettings::MIN_DEVICE_NAME_LENGTH : 0;
   const SettingInfo selectedSetting = setting;
   startActivityForResult(std::make_unique<KeyboardEntryActivity>(renderer, mappedInput, I18N.get(setting.nameId),
                                                                  initialText, maxLength,
@@ -535,8 +535,8 @@ void SettingsActivity::openStringEditor(const SettingInfo& setting) {
 
                            const std::string value = trimAsciiSpaces(kb->text);
                            if (selectedSetting.nameId == StrId::STR_DEVICE_NAME &&
-                               (value.length() < InkMODSettings::MIN_DEVICE_NAME_LENGTH ||
-                                value.length() > InkMODSettings::MAX_DEVICE_NAME_LENGTH)) {
+                               (value.length() < InkOptimumSettings::MIN_DEVICE_NAME_LENGTH ||
+                                value.length() > InkOptimumSettings::MAX_DEVICE_NAME_LENGTH)) {
                              requestUpdate();
                              return;
                            }
@@ -556,7 +556,7 @@ void SettingsActivity::openStringEditor(const SettingInfo& setting) {
 void SettingsActivity::onEnter() {
   Activity::onEnter();
   cleanupOnNextRender = gpio.deviceIsX3() &&
-      SETTINGS.refreshAction != InkMODSettings::REFRESH_ACTION_FULL;
+      SETTINGS.refreshAction != InkOptimumSettings::REFRESH_ACTION_FULL;
 
   // Reset selection to first category
   selectedCategoryIndex = 0;
@@ -564,7 +564,7 @@ void SettingsActivity::onEnter() {
   activeSubmenu = SettingAction::None;
   parentSubmenu = SettingAction::None;
   preserveQuickResumeTimeoutOn =
-      SETTINGS.quickResumeSleepScreen == InkMODSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_AFTER_TIMEOUT;
+      SETTINGS.quickResumeSleepScreen == InkOptimumSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_AFTER_TIMEOUT;
   quickResumeTimeoutAutoEnabled = false;
   syncQuickResumeTimeoutForSleepScreen(/*sleepScreenChanged=*/true, /*quickResumeTimeoutChanged=*/false);
 
@@ -596,7 +596,7 @@ void SettingsActivity::loop() {
   }
 
   // X4 Pro touch: tabs and settings rows activate exactly the same actions as Confirm.
-  // Keep this at the activity level so the existing inkMOD settings lists/themes stay intact.
+  // Keep this at the activity level so the existing InkOptimum settings lists/themes stay intact.
   if (mappedInput.hasTouch()) {
     int tx = 0, ty = 0;
     // X4 Pro: activate tabs/rows on a normal completed tap. The previous
@@ -635,7 +635,7 @@ void SettingsActivity::loop() {
           settingsCount > 0) {
         int touched = -1;
 
-        if (static_cast<InkMODSettings::UI_THEME>(SETTINGS.uiTheme) == InkMODSettings::UI_THEME::ROUNDEDRAFF) {
+        if (static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme) == InkOptimumSettings::UI_THEME::ROUNDEDRAFF) {
           // RoundedRaff does not use metrics.listRowHeight verbatim on X4 Pro:
           // drawList() expands ordinary rows to at least 56 px and lays section
           // headers out with their own height/padding. Mirror that visual geometry
@@ -848,26 +848,26 @@ void SettingsActivity::toggleCurrentSetting() {
   }
 
   const auto& setting = (*currentSettings)[selectedSetting];
-  const bool sleepScreenChanged = setting.valuePtr == &InkMODSettings::sleepScreen;
-  const bool quickResumeTimeoutChanged = setting.valuePtr == &InkMODSettings::quickResumeSleepScreen;
+  const bool sleepScreenChanged = setting.valuePtr == &InkOptimumSettings::sleepScreen;
+  const bool quickResumeTimeoutChanged = setting.valuePtr == &InkOptimumSettings::quickResumeSleepScreen;
 
   if (setting.nameId == StrId::STR_TIME_TO_SLEEP) {
     openSleepTimeoutPicker();
     return;
   }
-  if (setting.valuePtr == &InkMODSettings::lineHeightPercent) {
+  if (setting.valuePtr == &InkOptimumSettings::lineHeightPercent) {
     openLineHeightPicker();
     return;
   }
-  if (setting.valuePtr == &InkMODSettings::screenMargin) {
+  if (setting.valuePtr == &InkOptimumSettings::screenMargin) {
     openScreenMarginPicker(setting);
     return;
   }
-  if (setting.valuePtr == &InkMODSettings::readingIdleTimeThresholdUnits) {
+  if (setting.valuePtr == &InkOptimumSettings::readingIdleTimeThresholdUnits) {
     openIdleTimeThresholdPicker();
     return;
   }
-  if (setting.valuePtr == &InkMODSettings::clockUtcOffsetQ) {
+  if (setting.valuePtr == &InkOptimumSettings::clockUtcOffsetQ) {
     startActivityForResult(std::make_unique<ClockOffsetActivity>(renderer, mappedInput), [this](const ActivityResult&) {
       SETTINGS.saveToFile();
       requestUpdate();
@@ -1178,8 +1178,8 @@ void SettingsActivity::toggleCurrentSetting() {
       case SettingAction::BookMenuSettings:
         startActivityForResult(std::make_unique<BookMenuSettingsActivity>(renderer, mappedInput), resultHandler);
         break;
-      case SettingAction::SupportInkMOD:
-        startActivityForResult(std::make_unique<SupportInkMODActivity>(renderer, mappedInput), resultHandler);
+      case SettingAction::SupportInkOptimum:
+        startActivityForResult(std::make_unique<SupportInkOptimumActivity>(renderer, mappedInput), resultHandler);
         break;
       case SettingAction::SystemDiagnostics:
         startActivityForResult(std::make_unique<SystemDiagnosticsActivity>(renderer, mappedInput), resultHandler);
@@ -1213,13 +1213,13 @@ void SettingsActivity::toggleCurrentSetting() {
 void SettingsActivity::syncQuickResumeTimeoutForSleepScreen(bool sleepScreenChanged, bool quickResumeTimeoutChanged) {
   if (quickResumeTimeoutChanged) {
     preserveQuickResumeTimeoutOn =
-        SETTINGS.quickResumeSleepScreen == InkMODSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_AFTER_TIMEOUT;
+        SETTINGS.quickResumeSleepScreen == InkOptimumSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_AFTER_TIMEOUT;
     quickResumeTimeoutAutoEnabled = false;
   }
 
-  if (SETTINGS.sleepScreen == InkMODSettings::SLEEP_SCREEN_MODE::QUICK_RESUME) {
-    if (SETTINGS.quickResumeSleepScreen != InkMODSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_AFTER_TIMEOUT) {
-      SETTINGS.quickResumeSleepScreen = InkMODSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_AFTER_TIMEOUT;
+  if (SETTINGS.sleepScreen == InkOptimumSettings::SLEEP_SCREEN_MODE::QUICK_RESUME) {
+    if (SETTINGS.quickResumeSleepScreen != InkOptimumSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_AFTER_TIMEOUT) {
+      SETTINGS.quickResumeSleepScreen = InkOptimumSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_AFTER_TIMEOUT;
       quickResumeTimeoutAutoEnabled = !preserveQuickResumeTimeoutOn;
     } else if (sleepScreenChanged && !preserveQuickResumeTimeoutOn) {
       quickResumeTimeoutAutoEnabled = true;
@@ -1228,7 +1228,7 @@ void SettingsActivity::syncQuickResumeTimeoutForSleepScreen(bool sleepScreenChan
   }
 
   if (sleepScreenChanged && quickResumeTimeoutAutoEnabled && !preserveQuickResumeTimeoutOn) {
-    SETTINGS.quickResumeSleepScreen = InkMODSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_NEVER;
+    SETTINGS.quickResumeSleepScreen = InkOptimumSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_NEVER;
     quickResumeTimeoutAutoEnabled = false;
   }
 }
@@ -1237,8 +1237,8 @@ void SettingsActivity::openSleepTimeoutPicker() {
   startActivityForResult(
       std::make_unique<IntervalSelectionActivity>(
           renderer, mappedInput, "SleepTimeoutInterval", StrId::STR_TIME_TO_SLEEP, StrId::STR_SLEEP_TIMER_STEP_HINT,
-          SETTINGS.sleepTimeoutMinutes, InkMODSettings::MIN_SLEEP_TIMEOUT_MINUTES,
-          InkMODSettings::MAX_SLEEP_TIMEOUT_MINUTES, 1, 5, StrId::STR_SLEEP_TIMER_VALUE_FORMAT,
+          SETTINGS.sleepTimeoutMinutes, InkOptimumSettings::MIN_SLEEP_TIMEOUT_MINUTES,
+          InkOptimumSettings::MAX_SLEEP_TIMEOUT_MINUTES, 1, 5, StrId::STR_SLEEP_TIMER_VALUE_FORMAT,
           /*readerActivity=*/false, /*allowPowerAsConfirm=*/false, /*ignoreInitialConfirmRelease=*/true,
           /*showPercentValue=*/false, StrId::STR_SLEEP_NEVER),
       [this](const ActivityResult& result) {
@@ -1254,12 +1254,12 @@ void SettingsActivity::openLineHeightPicker() {
   startActivityForResult(
       std::make_unique<IntervalSelectionActivity>(
           renderer, mappedInput, "LineHeightInterval", StrId::STR_LINE_SPACING, StrId::STR_PERCENT_STEP_HINT,
-          SETTINGS.lineHeightPercent, InkMODSettings::MIN_LINE_HEIGHT_PERCENT,
-          InkMODSettings::MAX_LINE_HEIGHT_PERCENT, 1, 10, StrId::STR_NONE_OPT, /*readerActivity=*/false,
+          SETTINGS.lineHeightPercent, InkOptimumSettings::MIN_LINE_HEIGHT_PERCENT,
+          InkOptimumSettings::MAX_LINE_HEIGHT_PERCENT, 1, 10, StrId::STR_NONE_OPT, /*readerActivity=*/false,
           /*allowPowerAsConfirm=*/false, /*ignoreInitialConfirmRelease=*/false, /*showPercentValue=*/true),
       [this](const ActivityResult& result) {
         if (!result.isCancelled) {
-          SETTINGS.lineHeightPercent = InkMODSettings::clampedLineHeightPercent(
+          SETTINGS.lineHeightPercent = InkOptimumSettings::clampedLineHeightPercent(
               static_cast<uint8_t>(std::get<IntervalResult>(result.data).value));
           SETTINGS.saveToFile();
         }
@@ -1272,14 +1272,14 @@ void SettingsActivity::openIdleTimeThresholdPicker() {
       std::make_unique<IntervalSelectionActivity>(
           renderer, mappedInput, "IdleTimeThresholdInterval", StrId::STR_IDLE_TIME_THRESHOLD,
           StrId::STR_IDLE_TIME_THRESHOLD_STEP_HINT, SETTINGS.getReadingIdleTimeThresholdSeconds(),
-          InkMODSettings::MIN_READING_IDLE_TIME_THRESHOLD_SECONDS,
-          InkMODSettings::MAX_READING_IDLE_TIME_THRESHOLD_SECONDS,
-          InkMODSettings::READING_IDLE_TIME_THRESHOLD_UNIT_SECONDS, 60, StrId::STR_SECONDS_VALUE_FORMAT,
+          InkOptimumSettings::MIN_READING_IDLE_TIME_THRESHOLD_SECONDS,
+          InkOptimumSettings::MAX_READING_IDLE_TIME_THRESHOLD_SECONDS,
+          InkOptimumSettings::READING_IDLE_TIME_THRESHOLD_UNIT_SECONDS, 60, StrId::STR_SECONDS_VALUE_FORMAT,
           /*readerActivity=*/false, /*allowPowerAsConfirm=*/false, /*ignoreInitialConfirmRelease=*/false,
           /*showPercentValue=*/false),
       [this](const ActivityResult& result) {
         if (!result.isCancelled) {
-          SETTINGS.readingIdleTimeThresholdUnits = InkMODSettings::readingIdleTimeThresholdUnitsForSeconds(
+          SETTINGS.readingIdleTimeThresholdUnits = InkOptimumSettings::readingIdleTimeThresholdUnitsForSeconds(
               static_cast<uint16_t>(std::get<IntervalResult>(result.data).value));
           SETTINGS.saveToFile();
         }
@@ -1302,12 +1302,12 @@ void SettingsActivity::render(RenderLock&&) {
   // X3 has a compact header across every theme. Keep the date in the same
   // status row as the clock for all X3 themes so switching themes inside
   // Settings cannot move the date into a second line and overlap the header.
-  if (gpio.deviceIsX3() || SETTINGS.uiTheme == InkMODSettings::CLASSIC ||
-      SETTINGS.uiTheme == InkMODSettings::DASHBOARD) {
+  if (gpio.deviceIsX3() || SETTINGS.uiTheme == InkOptimumSettings::CLASSIC ||
+      SETTINGS.uiTheme == InkOptimumSettings::DASHBOARD) {
     drawHeaderDateBeforeClock(renderer, headerRect, metrics);
   } else {
     int headerDateLineBottom = headerDateLineBottomY(renderer, metrics);
-    if (SETTINGS.uiTheme == InkMODSettings::ROUNDEDRAFF) {
+    if (SETTINGS.uiTheme == InkOptimumSettings::ROUNDEDRAFF) {
       headerDateLineBottom += roundedRaffHeaderDateYOffset;
     }
     drawHeaderDateAtLineBottom(renderer, pageWidth, headerDateLineBottom);
@@ -1384,7 +1384,7 @@ void SettingsActivity::render(RenderLock&&) {
       },
       true, nullptr, [&settings](int i) { return settings[i].type == SettingType::SECTION_HEADER; });
 
-  // Draw inkMOD version label at the bottom of the System tab
+  // Draw InkOptimum version label at the bottom of the System tab
   if (selectedCategoryIndex == 3) {
     drawSystemVersionFooter(renderer, pageWidth, pageHeight, metrics);
   }
@@ -1400,10 +1400,10 @@ void SettingsActivity::render(RenderLock&&) {
                       (*currentSettings)[selectedSettingIndex - 1].nameId == StrId::STR_FONT_FAMILY ||
                       (*currentSettings)[selectedSettingIndex - 1].nameId == StrId::STR_TIME_TO_SLEEP ||
                       (*currentSettings)[selectedSettingIndex - 1].type == SettingType::STRING ||
-                      (*currentSettings)[selectedSettingIndex - 1].valuePtr == &InkMODSettings::lineHeightPercent ||
+                      (*currentSettings)[selectedSettingIndex - 1].valuePtr == &InkOptimumSettings::lineHeightPercent ||
                       (*currentSettings)[selectedSettingIndex - 1].valuePtr ==
-                          &InkMODSettings::readingIdleTimeThresholdUnits ||
-                      (*currentSettings)[selectedSettingIndex - 1].valuePtr == &InkMODSettings::screenMargin)
+                          &InkOptimumSettings::readingIdleTimeThresholdUnits ||
+                      (*currentSettings)[selectedSettingIndex - 1].valuePtr == &InkOptimumSettings::screenMargin)
                  ? tr(STR_SELECT)
                  : tr(STR_TOGGLE));
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), confirmLabel, tr(STR_DIR_UP), tr(STR_DIR_DOWN));
@@ -1414,13 +1414,13 @@ void SettingsActivity::render(RenderLock&&) {
   if (cleanupOnNextRender && gpio.deviceIsX3()) {
     cleanupOnNextRender = false;
     switch (SETTINGS.refreshAction) {
-      case InkMODSettings::REFRESH_ACTION_FULL:
+      case InkOptimumSettings::REFRESH_ACTION_FULL:
         renderer.displayBuffer(HalDisplay::FULL_REFRESH);
         break;
-      case InkMODSettings::REFRESH_ACTION_BW_REINFORCEMENT:
+      case InkOptimumSettings::REFRESH_ACTION_BW_REINFORCEMENT:
         ReaderUtils::displayX3DoubleNoFlash(renderer);
         break;
-      case InkMODSettings::REFRESH_ACTION_MAXIMUM:
+      case InkOptimumSettings::REFRESH_ACTION_MAXIMUM:
         // UI transitions are latency-sensitive: cap Maximum at two passes.
         ReaderUtils::displayX3DoubleNoFlash(renderer);
         break;

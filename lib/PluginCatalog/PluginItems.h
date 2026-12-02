@@ -10,11 +10,11 @@
 namespace plugincat {
 
 // What this firmware advertises to catalogs (and exposes as {firmware_family} etc. in templates).
-// inkMOD keeps CrossPoint's plugin contract, so it identifies as the "crosspoint" family (the docs allow forks
-// that keep the contract to do so); "inkmod" stays accepted for catalogs that name this fork explicitly.
+// InkOptimum keeps CrossPoint's plugin contract, so it identifies as the "crosspoint" family (the docs allow forks
+// that keep the contract to do so); "inkopt" stays accepted for catalogs that name this fork explicitly.
 namespace identity {
 inline constexpr const char* FAMILY = "crosspoint";
-inline constexpr const char* COMPATIBLE_FAMILIES = "inkmod,crosspoint";
+inline constexpr const char* COMPATIBLE_FAMILIES = "inkopt,crosspoint";
 inline constexpr int PLUGIN_API = 1;
 inline constexpr const char* CAPABILITIES =
     "catalog.lists,catalog.notices,catalog.bundle_install,catalog.version_tracking,catalog.compatibility,"

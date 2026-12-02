@@ -18,7 +18,7 @@ struct ProgressiveJpegInfo {
 //
 // Baseline JPEG never enters this code path. Progressive coefficients are kept
 // in a temporary SD-backed file instead of SRAM. Only the luminance component
-// is reconstructed because inkMOD ultimately renders to a grayscale e-paper
+// is reconstructed because InkOptimum ultimately renders to a grayscale e-paper
 // framebuffer. This keeps heap usage essentially independent of source image
 // dimensions while still processing every progressive Y scan (including AC
 // refinement scans), unlike JPEGDEC's DC-only thumbnail mode.

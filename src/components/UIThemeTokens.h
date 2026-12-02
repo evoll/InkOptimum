@@ -5,8 +5,8 @@
 #include "UITheme.h"
 
 // Compatibility bridge for the CrossPoint X4 Pro FreeInkUI controls.
-// inkMOD's ThemeMetrics predates CrossPoint's extra FreeInkUI-only theme
-// fields, so keep inkMOD's existing theme structure untouched and apply the
+// InkOptimum's ThemeMetrics predates CrossPoint's extra FreeInkUI-only theme
+// fields, so keep InkOptimum's existing theme structure untouched and apply the
 // exact CrossPoint Classic defaults for those newer tokens here.
 inline freeink::ui::ThemeTokens uiThemeTokens(const freeink::ui::GfxRendererTarget& target) {
   namespace fui = freeink::ui;
@@ -15,7 +15,7 @@ inline freeink::ui::ThemeTokens uiThemeTokens(const freeink::ui::GfxRendererTarg
   fui::ThemeTokens tokens = fui::themeTokensForLineHeight(target.lineHeight(fui::GfxRendererTarget::FONT_BODY));
 
   // Values copied from CrossPoint 1.6.0 BaseMetrics for fields that do not
-  // exist in inkMOD's older ThemeMetrics layout.
+  // exist in InkOptimum's older ThemeMetrics layout.
   tokens.listRowGap = 0;
   tokens.listRowRadius = 0;
   tokens.listInset = 0;
@@ -25,7 +25,7 @@ inline freeink::ui::ThemeTokens uiThemeTokens(const freeink::ui::GfxRendererTarg
   tokens.listScrollSide = 0;
   tokens.listScrollInset = 0;
 
-  // Keep the band height in sync with inkMOD's active theme while using the
+  // Keep the band height in sync with InkOptimum's active theme while using the
   // CrossPoint Classic defaults for the new header-only tokens.
   tokens.headerHeight = static_cast<int16_t>(metrics.headerHeight);
   tokens.headerSidePadding = 18;

@@ -5,7 +5,7 @@
 #include <atomic>
 #include <vector>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "activities/Activity.h"
 
 class TxtReaderActivity final : public Activity {
@@ -30,7 +30,7 @@ class TxtReaderActivity final : public Activity {
   // Cached settings for cache validation (different fonts/margins require re-indexing)
   int cachedFontId = 0;
   uint8_t cachedScreenMargin = 0;
-  uint8_t cachedParagraphAlignment = InkMODSettings::LEFT_ALIGN;
+  uint8_t cachedParagraphAlignment = InkOptimumSettings::LEFT_ALIGN;
   int cachedOrientedMarginTop = 0;
   int cachedOrientedMarginRight = 0;
   int cachedOrientedMarginBottom = 0;

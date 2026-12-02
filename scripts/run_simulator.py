@@ -1,7 +1,7 @@
 Import("env")  # noqa: F821 - SCons injects this at build time
 import builtins
 
-RUN_SIMULATOR_TARGET_KEY = "_inkmod_run_simulator_target_registered"
+RUN_SIMULATOR_TARGET_KEY = "_inkopt_run_simulator_target_registered"
 
 
 def run_simulator(source, target, env):

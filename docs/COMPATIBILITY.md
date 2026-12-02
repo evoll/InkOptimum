@@ -3,7 +3,7 @@
 Goal: a card (or a device) that has been used with CrossPoint, CrossInk, Paperio-Reader, witchhunt-reader or Papyrix
 should work with InkOptimum without redoing everything, and InkOptimum must not damage the other firmwares' data.
 
-Rule of the data directory: InkOptimum keeps its own state in `/.inkmod/` (never in `/.crosspoint/`), so two
+Rule of the data directory: InkOptimum keeps its own state in `/.inkopt/` (never in `/.crosspoint/`), so two
 firmwares never overwrite each other. Files that are shared on purpose live in `/.crosspoint/` (see "Shared").
 
 ## What is read or imported from other firmwares
@@ -14,10 +14,10 @@ firmwares never overwrite each other. Files that are shared on purpose live in `
 | Per-book reading position and statistics | `/.crosspoint/{epub,txt,xtc}_<hash>/{progress,stats}.bin` | Same action; the directory name is the same on every board (hash of the book path), the files are copied when missing |
 | Bookmarks, clippings | `/.crosspoint/bookmarks/`, `/.crosspoint/clippings/` | Same action, file by file, never overwriting |
 | SD fonts (`.cpfont`) | `/.fonts/`, `/fonts/` (CrossPoint, CrossInk) and `/.crosspoint/fonts/` (Paperio, witchhunt) | All three are scanned; a family in `/.fonts` wins by name |
-| Hyphenation packs | our `/.inkmod/hyphenation/hyph-<tag>.trie`, and CPHY v1 `hyph-<tag>.cphyph` in `/.inkmod/`, `/.crosspoint/` or `/.crossink/hyphenation/` (CrossPoint #3706, CrossInk, witchhunt) | CRC-checked, accepted only for the language asked for (`HyphenationPackFormat.h`) |
+| Hyphenation packs | our `/.inkopt/hyphenation/hyph-<tag>.trie`, and CPHY v1 `hyph-<tag>.cphyph` in `/.inkopt/`, `/.crosspoint/` or `/.crossink/hyphenation/` (CrossPoint #3706, CrossInk, witchhunt) | CRC-checked, accepted only for the language asked for (`HyphenationPackFormat.h`) |
 | Dictionaries (StarDict) | `/.dictionaries/` | Shared as is |
 | Sleep images | `/sleep/`, `/.sleep/` | Shared as is |
-| Plugins | `/.inkmod/plugins`, `/.crosspoint/plugins`, `/plugins`, `/.plugins` | All four are read (`src/util/PluginLocations.h`) |
+| Plugins | `/.inkopt/plugins`, `/.crosspoint/plugins`, `/plugins`, `/.plugins` | All four are read (`src/util/PluginLocations.h`) |
 
 ## Shared on purpose (same path, same format)
 

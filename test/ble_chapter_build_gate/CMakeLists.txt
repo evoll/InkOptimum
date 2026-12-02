@@ -4,7 +4,7 @@ target_include_directories(ChapterBuildGateTest PRIVATE ../../src ../../lib/BleP
   ../../freeink-sdk/libs/network/BleKeyboardHost/include)
 
 target_link_libraries(ChapterBuildGateTest PRIVATE
-  inkmod_test_common
+  inkopt_test_common
   GTest::gtest_main
 )
 

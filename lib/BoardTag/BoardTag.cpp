@@ -8,9 +8,9 @@ namespace board_tag {
 // Must stay a single contiguous literal in .rodata; external linkage prevents it from being
 // optimised away, and embeddedTag() gives the linker a reference to keep it.
 extern const char kEmbeddedTag[];
-const char kEmbeddedTag[] = "INKMOD_BOARD=" INKMOD_FIRMWARE_VARIANT ";";
+const char kEmbeddedTag[] = "INKOPTIMUM_BOARD=" INKOPTIMUM_FIRMWARE_VARIANT ";";
 
-const char* currentVariant() { return INKMOD_FIRMWARE_VARIANT; }
+const char* currentVariant() { return INKOPTIMUM_FIRMWARE_VARIANT; }
 
 const char* embeddedTag() { return kEmbeddedTag; }
 

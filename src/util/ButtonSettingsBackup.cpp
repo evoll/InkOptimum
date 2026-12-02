@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "KeyValueBackup.h"
 #include "SettingsList.h"
 
@@ -17,34 +17,34 @@ namespace {
 
 struct Field {
   const char* key;
-  uint8_t InkMODSettings::* ptr;
+  uint8_t InkOptimumSettings::* ptr;
   uint8_t fallbackLimit;  // exclusive upper bound when the settings list has no enum entry for it
 };
 
 const Field kFields[] = {
-    {"shortPwrBtn", &InkMODSettings::shortPwrBtn, 0},
-    {"longPwrBtn", &InkMODSettings::longPwrBtn, 0},
-    {"doublePwrBtn", &InkMODSettings::doublePwrBtn, 0},
-    {"homeDoublePressAction", &InkMODSettings::homeDoublePressAction, 0},
-    {"homeLongPressAction", &InkMODSettings::homeLongPressAction, 0},
-    {"longPressButtonBehavior", &InkMODSettings::longPressButtonBehavior, 0},
-    {"longPressMenuAction", &InkMODSettings::longPressMenuAction, 0},
-    {"longPressBackAction", &InkMODSettings::longPressBackAction, 0},
-    {"sideButtonLayout", &InkMODSettings::sideButtonLayout, InkMODSettings::SIDE_BUTTON_LAYOUT_COUNT},
-    {"sideButtonLongPress", &InkMODSettings::sideButtonLongPress, InkMODSettings::SIDE_LONG_PRESS_COUNT},
-    {"frontButtonOrientationAware", &InkMODSettings::frontButtonOrientationAware,
-     InkMODSettings::FRONT_ORIENTATION_AWARE_COUNT},
-    {"sideButtonOrientationAware", &InkMODSettings::sideButtonOrientationAware, 2},
-    {"frontButtonBack", &InkMODSettings::frontButtonBack, InkMODSettings::FRONT_BUTTON_HARDWARE_COUNT},
-    {"frontButtonConfirm", &InkMODSettings::frontButtonConfirm, InkMODSettings::FRONT_BUTTON_HARDWARE_COUNT},
-    {"frontButtonLeft", &InkMODSettings::frontButtonLeft, InkMODSettings::FRONT_BUTTON_HARDWARE_COUNT},
-    {"frontButtonRight", &InkMODSettings::frontButtonRight, InkMODSettings::FRONT_BUTTON_HARDWARE_COUNT},
-    {"readerFrontButtonsEnabled", &InkMODSettings::readerFrontButtonsEnabled, 2},
-    {"readerFrontButtonBack", &InkMODSettings::readerFrontButtonBack, InkMODSettings::FRONT_BUTTON_HARDWARE_COUNT},
-    {"readerFrontButtonConfirm", &InkMODSettings::readerFrontButtonConfirm,
-     InkMODSettings::FRONT_BUTTON_HARDWARE_COUNT},
-    {"readerFrontButtonLeft", &InkMODSettings::readerFrontButtonLeft, InkMODSettings::FRONT_BUTTON_HARDWARE_COUNT},
-    {"readerFrontButtonRight", &InkMODSettings::readerFrontButtonRight, InkMODSettings::FRONT_BUTTON_HARDWARE_COUNT},
+    {"shortPwrBtn", &InkOptimumSettings::shortPwrBtn, 0},
+    {"longPwrBtn", &InkOptimumSettings::longPwrBtn, 0},
+    {"doublePwrBtn", &InkOptimumSettings::doublePwrBtn, 0},
+    {"homeDoublePressAction", &InkOptimumSettings::homeDoublePressAction, 0},
+    {"homeLongPressAction", &InkOptimumSettings::homeLongPressAction, 0},
+    {"longPressButtonBehavior", &InkOptimumSettings::longPressButtonBehavior, 0},
+    {"longPressMenuAction", &InkOptimumSettings::longPressMenuAction, 0},
+    {"longPressBackAction", &InkOptimumSettings::longPressBackAction, 0},
+    {"sideButtonLayout", &InkOptimumSettings::sideButtonLayout, InkOptimumSettings::SIDE_BUTTON_LAYOUT_COUNT},
+    {"sideButtonLongPress", &InkOptimumSettings::sideButtonLongPress, InkOptimumSettings::SIDE_LONG_PRESS_COUNT},
+    {"frontButtonOrientationAware", &InkOptimumSettings::frontButtonOrientationAware,
+     InkOptimumSettings::FRONT_ORIENTATION_AWARE_COUNT},
+    {"sideButtonOrientationAware", &InkOptimumSettings::sideButtonOrientationAware, 2},
+    {"frontButtonBack", &InkOptimumSettings::frontButtonBack, InkOptimumSettings::FRONT_BUTTON_HARDWARE_COUNT},
+    {"frontButtonConfirm", &InkOptimumSettings::frontButtonConfirm, InkOptimumSettings::FRONT_BUTTON_HARDWARE_COUNT},
+    {"frontButtonLeft", &InkOptimumSettings::frontButtonLeft, InkOptimumSettings::FRONT_BUTTON_HARDWARE_COUNT},
+    {"frontButtonRight", &InkOptimumSettings::frontButtonRight, InkOptimumSettings::FRONT_BUTTON_HARDWARE_COUNT},
+    {"readerFrontButtonsEnabled", &InkOptimumSettings::readerFrontButtonsEnabled, 2},
+    {"readerFrontButtonBack", &InkOptimumSettings::readerFrontButtonBack, InkOptimumSettings::FRONT_BUTTON_HARDWARE_COUNT},
+    {"readerFrontButtonConfirm", &InkOptimumSettings::readerFrontButtonConfirm,
+     InkOptimumSettings::FRONT_BUTTON_HARDWARE_COUNT},
+    {"readerFrontButtonLeft", &InkOptimumSettings::readerFrontButtonLeft, InkOptimumSettings::FRONT_BUTTON_HARDWARE_COUNT},
+    {"readerFrontButtonRight", &InkOptimumSettings::readerFrontButtonRight, InkOptimumSettings::FRONT_BUTTON_HARDWARE_COUNT},
 };
 
 // A restored value must be one the UI could have produced; otherwise it is ignored.
@@ -67,7 +67,7 @@ bool save() {
   for (const auto& f : kFields) entries.emplace_back(f.key, SETTINGS.*(f.ptr));
   const std::string text = kv_backup::serialize(entries);
 
-  Storage.mkdir("/.inkmod");
+  Storage.mkdir("/.inkopt");
   FsFile file;
   if (!Storage.openFileForWrite("BTNB", kPath, file)) return false;
   const size_t written = file.write(reinterpret_cast<const uint8_t*>(text.data()), text.size());

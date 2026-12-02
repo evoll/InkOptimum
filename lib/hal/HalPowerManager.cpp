@@ -167,7 +167,7 @@ void HalPowerManager::startDeepSleep(HalGPIO& gpio) const {
 #endif
 
 #if FREEINK_MCU_C3
-  // Preserve inkMOD's proven X3/X4 C3 shutdown path unchanged.
+  // Preserve InkOptimum's proven X3/X4 C3 shutdown path unchanged.
   while (gpio.isPressed(HalGPIO::BTN_POWER)) {
     delay(50);
     gpio.update();
@@ -226,7 +226,7 @@ bool HalPowerManager::markChargingNow() const {
   const time_t now = time(nullptr);
   // Do not poison the persisted value with the Unix-epoch-ish clock seen before
   // BM8563/NTP has initialised libc time. 2020-01-01 UTC is a deliberately
-  // conservative lower bound for every real inkMOD installation.
+  // conservative lower bound for every real InkOptimum installation.
   constexpr time_t kMinSaneEpoch = 1577836800;
   if (now < kMinSaneEpoch) return false;
   lastChargeEpochSeconds = static_cast<uint64_t>(now);

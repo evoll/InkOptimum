@@ -29,6 +29,6 @@ target_compile_definitions(ParsedTextTest PRIVATE
   HYPHENATION_RESOURCES_DIR="${REPO_ROOT}/test/hyphenation_eval/resources"
 )
 
-target_link_libraries(ParsedTextTest PRIVATE inkmod_test_common GTest::gtest_main)
+target_link_libraries(ParsedTextTest PRIVATE inkopt_test_common GTest::gtest_main)
 
 gtest_discover_tests(ParsedTextTest)

@@ -41,7 +41,7 @@ constexpr size_t kMaxStylesheetBytes = 8000;
 // Some FB2 generators emulate strike-through with the Unicode combining
 // long-stroke overlay U+0336 instead of the FB2 <strikethrough> element.
 // E-ink fonts render that combining mark inconsistently (often above the
-// glyph), so convert it to inkMOD's native strikethrough style and remove
+// glyph), so convert it to InkOptimum's native strikethrough style and remove
 // the combining mark before it reaches the font renderer.  A base codepoint
 // is treated as struck when U+0336 appears immediately before or after it;
 // this also handles malformed producer output that starts a run with U+0336.

@@ -21,7 +21,7 @@ namespace {
 std::string lyra3CoverThumbPath(const RecentBook& book, int width, int height) {
   if (book.coverBmpPath.empty() || width <= 0 || height <= 0) return {};
   if (FsHelpers::hasEpubExtension(book.path)) {
-    Epub epub(book.path, "/.inkmod");
+    Epub epub(book.path, "/.inkopt");
     const std::string adaptive = epub.getAdaptiveThumbBmpPath(width, height);
     if (!adaptive.empty() && Storage.exists(adaptive.c_str())) return adaptive;
 

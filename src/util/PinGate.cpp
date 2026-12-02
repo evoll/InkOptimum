@@ -10,8 +10,8 @@
 
 namespace PinGate {
 namespace {
-constexpr const char* PATH = "/.inkmod/settings_pin.json";
-constexpr const char* DIR = "/.inkmod";
+constexpr const char* PATH = "/.inkopt/settings_pin.json";
+constexpr const char* DIR = "/.inkopt";
 
 struct State {
   std::string record;

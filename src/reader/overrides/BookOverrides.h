@@ -10,7 +10,7 @@
 // over the live global settings when the book opens and puts the global values
 // back when it closes, so every other screen keeps seeing the user's global
 // choices. While overrides are applied, settings written to flash always carry
-// the *global* values (see InkMODSettings::saveToFile), so an override can never
+// the *global* values (see InkOptimumSettings::saveToFile), so an override can never
 // leak into the saved global configuration.
 //
 // This header is platform-free: the core logic is unit tested natively. File
@@ -77,7 +77,7 @@ class Session {
 bool load(const std::string& cacheDir, Record& out);
 bool save(const std::string& cacheDir, const Record& record);  // not present -> removes the file
 
-// Process-wide session shared by the reader and InkMODSettings::saveToFile.
+// Process-wide session shared by the reader and InkOptimumSettings::saveToFile.
 Session& session();
 
 }  // namespace book_overrides

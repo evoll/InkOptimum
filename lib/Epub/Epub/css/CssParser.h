@@ -50,7 +50,7 @@ struct CssFontFace {
 
 class CssParser {
  public:
-  // v15: inkMOD Classic Book fixes FB2 front-matter and poem/stanza geometry.
+  // v15: InkOptimum Classic Book fixes FB2 front-matter and poem/stanza geometry.
   // Bumping the CSS cache also invalidates existing section/page caches through
   // the normal CSS-rebuild path so stale pre-fix pages are not reused.
   static constexpr uint32_t CSS_CACHE_MAGIC = 0x435843FF;

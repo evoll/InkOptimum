@@ -1,5 +1,5 @@
 // Web portal extras: Weather, Notes (bookmarks + clippings) and Diagnostics pages.
-// Kept apart from InkMODWebServer.cpp, which is already very large.
+// Kept apart from InkOptimumWebServer.cpp, which is already very large.
 #include <ArduinoJson.h>
 #include <HalStorage.h>
 #include <Logging.h>
@@ -11,8 +11,8 @@
 
 #include "BookmarkStore.h"
 #include "ClippingStore.h"
-#include "InkMODSettings.h"
-#include "InkMODWebServer.h"
+#include "InkOptimumSettings.h"
+#include "InkOptimumWebServer.h"
 #include "KOReaderProfileStore.h"
 #include "dictionary/DictionaryStore.h"
 #include "html/DiagnosticsPageHtml.generated.h"
@@ -69,12 +69,12 @@ bool readBookRef(const JsonDocument& doc, BookRef& ref) {
 
 // ---- Pages ----------------------------------------------------------------
 
-void InkMODWebServer::handleWeatherPage() const { sendPage(server.get(), WeatherPageHtml, sizeof(WeatherPageHtml)); }
-void InkMODWebServer::handleNotesPage() const { sendPage(server.get(), NotesPageHtml, sizeof(NotesPageHtml)); }
-void InkMODWebServer::handleDictionaryPage() const {
+void InkOptimumWebServer::handleWeatherPage() const { sendPage(server.get(), WeatherPageHtml, sizeof(WeatherPageHtml)); }
+void InkOptimumWebServer::handleNotesPage() const { sendPage(server.get(), NotesPageHtml, sizeof(NotesPageHtml)); }
+void InkOptimumWebServer::handleDictionaryPage() const {
   sendPage(server.get(), DictionaryPageHtml, sizeof(DictionaryPageHtml));
 }
-void InkMODWebServer::handleDiagnosticsPage() const {
+void InkOptimumWebServer::handleDiagnosticsPage() const {
   sendPage(server.get(), DiagnosticsPageHtml, sizeof(DiagnosticsPageHtml));
 }
 
@@ -84,7 +84,7 @@ void InkMODWebServer::handleDiagnosticsPage() const {
 // the page fetches the forecast itself and hands the raw response back, so the reader shows fresh
 // data the next time it is opened offline.
 
-void InkMODWebServer::handleGetWeather() const {
+void InkOptimumWebServer::handleGetWeather() const {
   const auto& cfg = WEATHER.settings();
 
   server->setContentLength(CONTENT_LENGTH_UNKNOWN);
@@ -124,7 +124,7 @@ void InkMODWebServer::handleGetWeather() const {
   server->sendContent("");
 }
 
-void InkMODWebServer::handlePostWeatherSettings() {
+void InkOptimumWebServer::handlePostWeatherSettings() {
   if (!server->hasArg("plain")) {
     server->send(400, "text/plain", "Missing JSON body");
     return;
@@ -175,7 +175,7 @@ void InkMODWebServer::handlePostWeatherSettings() {
   server->send(200, "text/plain", "OK");
 }
 
-void InkMODWebServer::handlePostWeatherCache() {
+void InkOptimumWebServer::handlePostWeatherCache() {
   if (!server->hasArg("plain")) {
     server->send(400, "text/plain", "Missing body");
     return;
@@ -194,7 +194,7 @@ void InkMODWebServer::handlePostWeatherCache() {
 
 // ---- Notes ----------------------------------------------------------------
 
-void InkMODWebServer::handleGetNotes() const {
+void InkOptimumWebServer::handleGetNotes() const {
   std::vector<BookmarkedBookEntry> bookmarked;
   std::vector<ClippedBookEntry> clipped;
   BookmarkStore::getAllBookmarkedBooks(bookmarked);
@@ -232,7 +232,7 @@ void InkMODWebServer::handleGetNotes() const {
   sendJson(server.get(), 200, doc);
 }
 
-void InkMODWebServer::handleGetBookNotes() const {
+void InkOptimumWebServer::handleGetBookNotes() const {
   BookRef ref;
   ref.path = server->arg("path").c_str();
   ref.type = server->arg("type").c_str();
@@ -304,7 +304,7 @@ static bool parseNoteRequest(WebServer* server, JsonDocument& doc, BookRef& ref,
   return true;
 }
 
-void InkMODWebServer::handleRenameBookmark() {
+void InkOptimumWebServer::handleRenameBookmark() {
   JsonDocument doc;
   BookRef ref;
   size_t index = 0;
@@ -316,7 +316,7 @@ void InkMODWebServer::handleRenameBookmark() {
   server->send(ok ? 200 : 404, "text/plain", ok ? "OK" : "No such bookmark");
 }
 
-void InkMODWebServer::handleDeleteBookmark() {
+void InkOptimumWebServer::handleDeleteBookmark() {
   JsonDocument doc;
   BookRef ref;
   size_t index = 0;
@@ -328,7 +328,7 @@ void InkMODWebServer::handleDeleteBookmark() {
   server->send(ok ? 200 : 404, "text/plain", ok ? "OK" : "No such bookmark");
 }
 
-void InkMODWebServer::handleDeleteClipping() {
+void InkOptimumWebServer::handleDeleteClipping() {
   JsonDocument doc;
   BookRef ref;
   size_t index = 0;
@@ -345,7 +345,7 @@ void InkMODWebServer::handleDeleteClipping() {
 // reader does not need internet access (works in AP mode too). The device only tells it where the
 // catalogue lives and which point sizes this build accepts.
 
-void InkMODWebServer::handleFontCatalog() const {
+void InkOptimumWebServer::handleFontCatalog() const {
   JsonDocument doc;
   doc["manifestUrl"] = FONT_MANIFEST_URL;
   doc["manifestVersion"] = FONTS_MANIFEST_VERSION;
@@ -363,7 +363,7 @@ static size_t fileSizeOrZero(const std::string& path) {
   return size;
 }
 
-void InkMODWebServer::handleListDictionaries() const {
+void InkOptimumWebServer::handleListDictionaries() const {
   Dictionary::Store store;
   store.scan();
   JsonDocument doc;
@@ -382,7 +382,7 @@ void InkMODWebServer::handleListDictionaries() const {
   sendJson(server.get(), 200, doc);
 }
 
-void InkMODWebServer::handleLookupDictionary() const {
+void InkOptimumWebServer::handleLookupDictionary() const {
   Dictionary::Store store;
   store.scan();
   const int index = server->arg("index").toInt();
@@ -406,7 +406,7 @@ void InkMODWebServer::handleLookupDictionary() const {
   sendJson(server.get(), 200, doc);
 }
 
-void InkMODWebServer::handleDeleteDictionary() {
+void InkOptimumWebServer::handleDeleteDictionary() {
   JsonDocument doc;
   if (!server->hasArg("plain") || deserializeJson(doc, server->arg("plain")) || !doc["path"].is<const char*>()) {
     server->send(400, "text/plain", "Bad request");
@@ -429,7 +429,7 @@ void InkMODWebServer::handleDeleteDictionary() {
 
 // ---- KOReader sync profiles ----
 
-void InkMODWebServer::handleGetKoProfiles() const {
+void InkOptimumWebServer::handleGetKoProfiles() const {
   KOREADER_PROFILES.load();
   JsonDocument doc;
   JsonArray arr = doc["profiles"].to<JsonArray>();
@@ -445,7 +445,7 @@ void InkMODWebServer::handleGetKoProfiles() const {
   sendJson(server.get(), 200, doc);
 }
 
-void InkMODWebServer::handlePostKoProfile() {
+void InkOptimumWebServer::handlePostKoProfile() {
   if (!server->hasArg("plain")) {
     server->send(400, "text/plain", "Missing JSON body");
     return;
@@ -469,7 +469,7 @@ void InkMODWebServer::handlePostKoProfile() {
   server->send(200, "text/plain", "OK");
 }
 
-void InkMODWebServer::handleKoProfileAction(const bool remove) {
+void InkOptimumWebServer::handleKoProfileAction(const bool remove) {
   if (!server->hasArg("plain")) {
     server->send(400, "text/plain", "Missing JSON body");
     return;
@@ -486,9 +486,9 @@ void InkMODWebServer::handleKoProfileAction(const bool remove) {
 
 // ---- Reading statistics ----
 
-void InkMODWebServer::handleStatsPage() const { sendPage(server.get(), StatsPageHtml, sizeof(StatsPageHtml)); }
+void InkOptimumWebServer::handleStatsPage() const { sendPage(server.get(), StatsPageHtml, sizeof(StatsPageHtml)); }
 
-void InkMODWebServer::handleGetStats() const {
+void InkOptimumWebServer::handleGetStats() const {
   const GlobalReadingStats st = GlobalReadingStats::loadAggregated();
   JsonDocument doc;
   doc["totalSeconds"] = st.totalReadingSeconds;

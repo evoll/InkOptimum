@@ -26,7 +26,7 @@ inline bool startsWith(const std::string& s, std::string_view prefix) {
 }
 
 // Split on '/' or '\\' (FAT accepts both through some clients) and resolve "." / ".." so
-// "/x/../.inkmod/wifi.json" cannot slip past a literal comparison.
+// "/x/../.inkopt/wifi.json" cannot slip past a literal comparison.
 inline std::vector<std::string> segments(std::string_view path) {
   std::vector<std::string> out;
   std::string cur;
@@ -63,15 +63,15 @@ inline std::string stripTrailingDotsAndSpaces(std::string s) {
 inline bool isSecretPath(std::string_view path) {
   const auto segs = detail::segments(path);
   for (size_t i = 0; i < segs.size(); ++i) {
-    if (detail::stripTrailingDotsAndSpaces(segs[i]) != ".inkmod") continue;
+    if (detail::stripTrailingDotsAndSpaces(segs[i]) != ".inkopt") continue;
     if (i + 1 >= segs.size()) return false;  // the folder itself is not a secret (listing is filtered)
     const std::string name = detail::stripTrailingDotsAndSpaces(segs[i + 1]);
     static constexpr std::string_view kSecretPrefixes[] = {"wifi",    "koreader", "kosync", "opds",
-                                                           "settings", "inkmod-settings", "lcp"};
+                                                           "settings", "inkopt-settings", "lcp"};
     for (const auto prefix : kSecretPrefixes) {
       if (detail::startsWith(name, prefix)) return true;
     }
-    // 8.3 aliases of long names (e.g. "wifi~1.jso", "inkmod~1.jso") and anything unknown with ~N.
+    // 8.3 aliases of long names (e.g. "wifi~1.jso", "inkopt~1.jso") and anything unknown with ~N.
     if (name.find('~') != std::string::npos) return true;
   }
   return false;

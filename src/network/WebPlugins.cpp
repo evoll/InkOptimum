@@ -1,5 +1,5 @@
 // Web plugins: the device side of browser-hosted plugin.js files (CrossPoint-compatible contract).
-// Kept apart from InkMODWebServer.cpp, which is already very large.
+// Kept apart from InkOptimumWebServer.cpp, which is already very large.
 //   GET  /plugins, /plugins-run      page that hosts plugin.js (interactive / headless runner)
 //   GET  /api/plugins                installed plugins
 //   GET  /plugin?name&file           one file of a plugin folder
@@ -31,9 +31,9 @@
 #include <string_view>
 #include <vector>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "LcpLoans.h"
-#include "InkMODWebServer.h"
+#include "InkOptimumWebServer.h"
 #include "html/PluginsPageHtml.generated.h"
 #include "util/BookCacheUtils.h"
 #include "util/PluginHttp.h"
@@ -112,14 +112,14 @@ bool readRequestHeaders(JsonVariantConst node, plugincat::Headers& out) {
 
 }  // namespace
 
-void InkMODWebServer::handlePluginsPage() const {
+void InkOptimumWebServer::handlePluginsPage() const {
   if (!pluginsAllowed(server.get())) return;
   server->sendHeader("Content-Encoding", "gzip");
   server->sendHeader("Cache-Control", "no-cache");
   server->send_P(200, "text/html", PluginsPageHtml, sizeof(PluginsPageHtml));
 }
 
-void InkMODWebServer::handleGetPlugins() const {
+void InkOptimumWebServer::handleGetPlugins() const {
   if (!pluginsAllowed(server.get())) return;
   JsonDocument doc;
   JsonArray list = doc.to<JsonArray>();
@@ -145,7 +145,7 @@ void InkMODWebServer::handleGetPlugins() const {
   sendJson(server.get(), 200, doc);
 }
 
-void InkMODWebServer::handlePluginFile() const {
+void InkOptimumWebServer::handlePluginFile() const {
   if (!pluginsAllowed(server.get())) return;
   const std::string name = server->arg("name").c_str();
   const std::string file = server->hasArg("file") ? server->arg("file").c_str() : "plugin.js";
@@ -181,7 +181,7 @@ void InkMODWebServer::handlePluginFile() const {
   f.close();
 }
 
-void InkMODWebServer::handlePluginRelay() {
+void InkOptimumWebServer::handlePluginRelay() {
   if (!pluginsAllowed(server.get())) return;
   JsonDocument in;
   if (deserializeJson(in, server->arg("plain")) != DeserializationError::Ok || !in["url"].is<const char*>() ||
@@ -257,7 +257,7 @@ void InkMODWebServer::handlePluginRelay() {
   if (chunked) server->sendContent("");
 }
 
-void InkMODWebServer::handlePluginFetch() {
+void InkOptimumWebServer::handlePluginFetch() {
   if (!pluginsAllowed(server.get())) return;
   JsonDocument in;
   if (deserializeJson(in, server->arg("plain")) != DeserializationError::Ok || !in["url"].is<const char*>() ||
@@ -351,7 +351,7 @@ void InkMODWebServer::handlePluginFetch() {
   sendJson(server.get(), 200, out);
 }
 
-void InkMODWebServer::handlePluginFsData() {
+void InkOptimumWebServer::handlePluginFsData() {
   if (!SETTINGS.pluginsEnabled) return;
   HTTPUpload& up = server->upload();
   switch (up.status) {
@@ -395,7 +395,7 @@ void InkMODWebServer::handlePluginFsData() {
   }
 }
 
-void InkMODWebServer::handlePluginFsDone() {
+void InkOptimumWebServer::handlePluginFsDone() {
   if (!pluginsAllowed(server.get())) return;
   const std::string path = server->arg("path").c_str();
   if (!protectedpaths::isPluginPath(path)) {
@@ -427,7 +427,7 @@ void InkMODWebServer::handlePluginFsDone() {
   pluginFs = PluginFsState{};
 }
 
-void InkMODWebServer::handlePluginJobEnqueue() {
+void InkOptimumWebServer::handlePluginJobEnqueue() {
   if (!pluginsAllowed(server.get())) return;
   JsonDocument in;
   if (deserializeJson(in, server->arg("plain")) != DeserializationError::Ok || !in["plugin"].is<const char*>() ||
@@ -451,7 +451,7 @@ void InkMODWebServer::handlePluginJobEnqueue() {
   sendJson(server.get(), 200, out);
 }
 
-void InkMODWebServer::handlePluginJobClaim() {
+void InkOptimumWebServer::handlePluginJobClaim() {
   if (!pluginsAllowed(server.get())) return;
   const auto job = jobQueue.claim(server->arg("plugin").c_str(), millis());
   JsonDocument out;
@@ -466,7 +466,7 @@ void InkMODWebServer::handlePluginJobClaim() {
   sendJson(server.get(), 200, out);
 }
 
-void InkMODWebServer::handlePluginJobComplete() {
+void InkOptimumWebServer::handlePluginJobComplete() {
   if (!pluginsAllowed(server.get())) return;
   JsonDocument in;
   if (deserializeJson(in, server->arg("plain")) != DeserializationError::Ok) {
@@ -484,7 +484,7 @@ void InkMODWebServer::handlePluginJobComplete() {
   sendJson(server.get(), 200, out);
 }
 
-void InkMODWebServer::handlePluginJobStatus() const {
+void InkOptimumWebServer::handlePluginJobStatus() const {
   if (!pluginsAllowed(server.get())) return;
   const uint32_t id = static_cast<uint32_t>(server->arg("id").toInt());
   const auto st = jobQueue.status(id);
@@ -501,7 +501,7 @@ void InkMODWebServer::handlePluginJobStatus() const {
 
 // POST /api/crypto {op, ...base64 fields...} -> {data|public|private|key|cert, ...}
 // Generic wolfSSL primitives for a plugin page; stateless, keys travel as base64.
-void InkMODWebServer::handlePluginCrypto() {
+void InkOptimumWebServer::handlePluginCrypto() {
   if (!pluginsAllowed(server.get())) return;
   using namespace freeink::content;
   JsonDocument req;
@@ -677,7 +677,7 @@ void InkMODWebServer::handlePluginCrypto() {
 // POST /api/book-key {path, key (base64, 16 or 32 bytes), expires?} -> {ok}
 // Stores a protected book's content key, wrapped to this device, as "<path>.key". The header (with the
 // loan date) is authenticated, so the file opens only on this reader and the date cannot be edited.
-void InkMODWebServer::handlePluginBookKey() {
+void InkOptimumWebServer::handlePluginBookKey() {
   if (!pluginsAllowed(server.get())) return;
   JsonDocument req;
   if (deserializeJson(req, server->arg("plain")) != DeserializationError::Ok) {
@@ -707,7 +707,7 @@ void InkMODWebServer::handlePluginBookKey() {
 // Reads META-INF/license.lcpl from the book, checks the passphrase against the license, and stores the
 // resulting content key exactly as /api/book-key would. Basic-profile licenses unlock with the passphrase;
 // production-profile licenses need the finished user key from a plugin or service.
-void InkMODWebServer::handlePluginLcpUnlock() {
+void InkOptimumWebServer::handlePluginLcpUnlock() {
   if (!pluginsAllowed(server.get())) return;
   JsonDocument req;
   if (deserializeJson(req, server->arg("plain")) != DeserializationError::Ok) {

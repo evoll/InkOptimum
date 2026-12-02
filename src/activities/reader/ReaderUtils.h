@@ -1,6 +1,6 @@
 #pragma once
 
-#include <InkMODSettings.h>
+#include <InkOptimumSettings.h>
 #include <BoardConfig.h>
 #include <GfxRenderer.h>
 #include <FreeInkUICore.h>
@@ -22,13 +22,13 @@ constexpr uint8_t STATUS_BAR_TEXT_PADDING = 3;
 
 inline GfxRenderer::Orientation toRendererOrientation(const uint8_t orientation) {
   switch (orientation) {
-    case InkMODSettings::ORIENTATION::PORTRAIT:
+    case InkOptimumSettings::ORIENTATION::PORTRAIT:
       return GfxRenderer::Orientation::Portrait;
-    case InkMODSettings::ORIENTATION::LANDSCAPE_CW:
+    case InkOptimumSettings::ORIENTATION::LANDSCAPE_CW:
       return GfxRenderer::Orientation::LandscapeClockwise;
-    case InkMODSettings::ORIENTATION::INVERTED:
+    case InkOptimumSettings::ORIENTATION::INVERTED:
       return GfxRenderer::Orientation::PortraitInverted;
-    case InkMODSettings::ORIENTATION::LANDSCAPE_CCW:
+    case InkOptimumSettings::ORIENTATION::LANDSCAPE_CCW:
       return GfxRenderer::Orientation::LandscapeCounterClockwise;
     default:
       return GfxRenderer::Orientation::Portrait;
@@ -75,12 +75,12 @@ inline int getTopClockStatusBarReservedHeight() {
 }
 
 inline uint8_t rotatedOrientation(const uint8_t orientation, const bool clockwise) {
-  return clockwise ? (orientation + 1) % InkMODSettings::ORIENTATION_COUNT
-                   : (orientation + InkMODSettings::ORIENTATION_COUNT - 1) % InkMODSettings::ORIENTATION_COUNT;
+  return clockwise ? (orientation + 1) % InkOptimumSettings::ORIENTATION_COUNT
+                   : (orientation + InkOptimumSettings::ORIENTATION_COUNT - 1) % InkOptimumSettings::ORIENTATION_COUNT;
 }
 
 inline uint8_t flippedOrientation(const uint8_t orientation) {
-  return (orientation + 2) % InkMODSettings::ORIENTATION_COUNT;
+  return (orientation + 2) % InkOptimumSettings::ORIENTATION_COUNT;
 }
 
 struct PageTurnResult {
@@ -99,7 +99,7 @@ inline bool& reversedPaging() {
 
 inline PageTurnResult detectPageTurn(const MappedInputManager& input) {
   // Side buttons fire on press only when long-press action is OFF (nothing to detect).
-  const bool sideUsePress = SETTINGS.sideButtonLongPress == InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_OFF;
+  const bool sideUsePress = SETTINGS.sideButtonLongPress == InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_OFF;
 
   const bool tiltNext = SETTINGS.tiltPageTurn && halTiltSensor.wasTiltedForward();
   const bool tiltPrev = SETTINGS.tiltPageTurn && halTiltSensor.wasTiltedBack();
@@ -111,9 +111,9 @@ inline PageTurnResult detectPageTurn(const MappedInputManager& input) {
   const bool reversed = reversedPaging();
   const bool frontPrev = input.wasReleased(reversed ? MappedInputManager::Button::Right : MappedInputManager::Button::Left);
   const bool powerReleased = input.wasReleased(MappedInputManager::Button::Power);
-  const bool shortPowerTurn = SETTINGS.shortPwrBtn == InkMODSettings::SHORT_PWRBTN::PAGE_TURN && powerReleased &&
+  const bool shortPowerTurn = SETTINGS.shortPwrBtn == InkOptimumSettings::SHORT_PWRBTN::PAGE_TURN && powerReleased &&
                               input.getHeldTime() < SETTINGS.getPowerButtonLongPressDuration();
-  const bool longPowerTurn = SETTINGS.longPwrBtn == InkMODSettings::SHORT_PWRBTN::PAGE_TURN && powerReleased &&
+  const bool longPowerTurn = SETTINGS.longPwrBtn == InkOptimumSettings::SHORT_PWRBTN::PAGE_TURN && powerReleased &&
                              input.getHeldTime() >= SETTINGS.getPowerButtonLongPressDuration();
   const bool powerTurn = shortPowerTurn || longPowerTurn;
   const bool frontNext = input.wasReleased(reversed ? MappedInputManager::Button::Left : MappedInputManager::Button::Right) || powerTurn;
@@ -123,20 +123,20 @@ inline PageTurnResult detectPageTurn(const MappedInputManager& input) {
   // third free for the reader menu.
   bool touchPrev = false;
   bool touchNext = false;
-  if (SETTINGS.touchReaderControls != InkMODSettings::TOUCH_READER_OFF && input.hasTouch()) {
-    if (SETTINGS.touchReaderControls == InkMODSettings::TOUCH_READER_SWIPE) {
+  if (SETTINGS.touchReaderControls != InkOptimumSettings::TOUCH_READER_OFF && input.hasTouch()) {
+    if (SETTINGS.touchReaderControls == InkOptimumSettings::TOUCH_READER_SWIPE) {
       const auto dir = input.wasSwipe();
       touchNext = dir == MappedInputManager::SwipeDir::Left;
       touchPrev = dir == MappedInputManager::SwipeDir::Right;
     } else {
       int x = 0, y = 0;
       if (input.wasScreenTapped(x, y)) {
-        if (SETTINGS.touchReaderControls == InkMODSettings::TOUCH_READER_FULL_TAP) {
+        if (SETTINGS.touchReaderControls == InkOptimumSettings::TOUCH_READER_FULL_TAP) {
           touchNext = true;
         } else {
           const int width = input.getRendererWidth();
           const int zoneWidth = width / 3;
-          const bool inverted = SETTINGS.touchReaderControls == InkMODSettings::TOUCH_READER_INVERTED_TAP;
+          const bool inverted = SETTINGS.touchReaderControls == InkOptimumSettings::TOUCH_READER_INVERTED_TAP;
           if (x < zoneWidth) { touchPrev = !inverted; touchNext = inverted; }
           else if (x >= width - zoneWidth) { touchNext = !inverted; touchPrev = inverted; }
         }
@@ -144,7 +144,7 @@ inline PageTurnResult detectPageTurn(const MappedInputManager& input) {
     }
   }
 
-  if (reversed && SETTINGS.touchReaderControls != InkMODSettings::TOUCH_READER_FULL_TAP) {
+  if (reversed && SETTINGS.touchReaderControls != InkOptimumSettings::TOUCH_READER_FULL_TAP) {
     std::swap(touchPrev, touchNext);
   }
 
@@ -160,7 +160,7 @@ inline bool isTouchReaderMenuTap(const MappedInputManager& input) {
   // Do not open the book menu on a bottom-edge swipe, especially when
   // touch reader controls are disabled. Full-screen tap mode reserves taps
   // for page turning; opening the menu requires a hardware shortcut.
-  if (SETTINGS.touchReaderControls == InkMODSettings::TOUCH_READER_FULL_TAP) return false;
+  if (SETTINGS.touchReaderControls == InkOptimumSettings::TOUCH_READER_FULL_TAP) return false;
 
   int x = 0, y = 0;
   if (!input.wasScreenTapped(x, y)) return false;
@@ -183,27 +183,27 @@ inline bool isTouchReaderMenuTap(const MappedInputManager& input) {
 }
 
 inline bool isRefreshActionDue(const int pagesUntilRefreshAction) {
-  return pagesUntilRefreshAction != InkMODSettings::REFRESH_COUNTDOWN_DISABLED && pagesUntilRefreshAction <= 1;
+  return pagesUntilRefreshAction != InkOptimumSettings::REFRESH_COUNTDOWN_DISABLED && pagesUntilRefreshAction <= 1;
 }
 
 inline bool isFullRefreshForced(const int pagesUntilRefreshAction) {
-  return pagesUntilRefreshAction == InkMODSettings::REFRESH_COUNTDOWN_FORCE_FULL;
+  return pagesUntilRefreshAction == InkOptimumSettings::REFRESH_COUNTDOWN_FORCE_FULL;
 }
 
 inline bool isBwReinforcementForced(const int pagesUntilRefreshAction) {
-  return pagesUntilRefreshAction == InkMODSettings::REFRESH_COUNTDOWN_FORCE_BW_REINFORCEMENT;
+  return pagesUntilRefreshAction == InkOptimumSettings::REFRESH_COUNTDOWN_FORCE_BW_REINFORCEMENT;
 }
 
 inline void forceFullRefresh(int& pagesUntilRefreshAction) {
-  pagesUntilRefreshAction = InkMODSettings::REFRESH_COUNTDOWN_FORCE_FULL;
+  pagesUntilRefreshAction = InkOptimumSettings::REFRESH_COUNTDOWN_FORCE_FULL;
 }
 
 inline void forceBwReinforcement(int& pagesUntilRefreshAction) {
-  pagesUntilRefreshAction = InkMODSettings::REFRESH_COUNTDOWN_FORCE_BW_REINFORCEMENT;
+  pagesUntilRefreshAction = InkOptimumSettings::REFRESH_COUNTDOWN_FORCE_BW_REINFORCEMENT;
 }
 
 inline void countOrdinaryRefresh(int& pagesUntilRefreshAction) {
-  if (pagesUntilRefreshAction != InkMODSettings::REFRESH_COUNTDOWN_DISABLED) {
+  if (pagesUntilRefreshAction != InkOptimumSettings::REFRESH_COUNTDOWN_DISABLED) {
     pagesUntilRefreshAction--;
   }
 }
@@ -213,14 +213,14 @@ inline bool shouldUseNoFlashReinforcement(const int pagesUntilRefreshAction,
   if (!gpio.deviceIsX3() || !pageSupportsNoFlashReinforcement ||
       isFullRefreshForced(pagesUntilRefreshAction)) return false;
   return isBwReinforcementForced(pagesUntilRefreshAction) ||
-         SETTINGS.refreshAction == InkMODSettings::REFRESH_ACTION_BW_REINFORCEMENT ||
-         SETTINGS.refreshAction == InkMODSettings::REFRESH_ACTION_MAXIMUM;
+         SETTINGS.refreshAction == InkOptimumSettings::REFRESH_ACTION_BW_REINFORCEMENT ||
+         SETTINGS.refreshAction == InkOptimumSettings::REFRESH_ACTION_MAXIMUM;
 }
 
 inline bool x3DoubleNoFlashEnabled() {
   return gpio.deviceIsX3() &&
-         (SETTINGS.refreshAction == InkMODSettings::REFRESH_ACTION_BW_REINFORCEMENT ||
-          SETTINGS.refreshAction == InkMODSettings::REFRESH_ACTION_MAXIMUM);
+         (SETTINGS.refreshAction == InkOptimumSettings::REFRESH_ACTION_BW_REINFORCEMENT ||
+          SETTINGS.refreshAction == InkOptimumSettings::REFRESH_ACTION_MAXIMUM);
 }
 
 // A normal no-flash cleanup uses two panel passes. The stronger cleanup uses
@@ -248,7 +248,7 @@ inline void displayX3MaximumNoFlash(const GfxRenderer& renderer, const bool anot
 inline void displayX3ConfiguredNoFlash(const GfxRenderer& renderer, const int pagesUntilRefreshAction,
                                       const bool anotherPassFollows = false) {
   if (isBwReinforcementForced(pagesUntilRefreshAction) ||
-      SETTINGS.refreshAction == InkMODSettings::REFRESH_ACTION_MAXIMUM) {
+      SETTINGS.refreshAction == InkOptimumSettings::REFRESH_ACTION_MAXIMUM) {
     displayX3MaximumNoFlash(renderer, anotherPassFollows);
   } else {
     displayX3DoubleNoFlash(renderer, anotherPassFollows);
@@ -258,8 +258,8 @@ inline void displayX3ConfiguredNoFlash(const GfxRenderer& renderer, const int pa
 inline bool x3NoFlashEveryPage(const int pagesUntilRefreshAction) {
   return gpio.deviceIsX3() && !isFullRefreshForced(pagesUntilRefreshAction) &&
          (isBwReinforcementForced(pagesUntilRefreshAction) ||
-          SETTINGS.refreshAction == InkMODSettings::REFRESH_ACTION_BW_REINFORCEMENT ||
-          SETTINGS.refreshAction == InkMODSettings::REFRESH_ACTION_MAXIMUM);
+          SETTINGS.refreshAction == InkOptimumSettings::REFRESH_ACTION_BW_REINFORCEMENT ||
+          SETTINGS.refreshAction == InkOptimumSettings::REFRESH_ACTION_MAXIMUM);
 }
 
 inline bool shouldRefreshOnPage(const int pagesUntilRefreshAction) {
@@ -267,7 +267,7 @@ inline bool shouldRefreshOnPage(const int pagesUntilRefreshAction) {
       isBwReinforcementForced(pagesUntilRefreshAction)) return true;
   // Eco must not turn into a full flash merely because a countdown saved
   // under the previous mode reached zero.
-  if (gpio.deviceIsX3() && SETTINGS.refreshAction == InkMODSettings::REFRESH_ACTION_ECO) return false;
+  if (gpio.deviceIsX3() && SETTINGS.refreshAction == InkOptimumSettings::REFRESH_ACTION_ECO) return false;
   return isRefreshActionDue(pagesUntilRefreshAction) || x3NoFlashEveryPage(pagesUntilRefreshAction);
 }
 

@@ -1,7 +1,7 @@
 {
   "title": "Hello plugin",
   "version": "1.0.0",
-  "author": "inkMOD",
+  "author": "InkOptimum",
   "description": "Minimal browser plugin: a button that shows device information.",
   "mount": "plugins"
 }

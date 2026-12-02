@@ -18,7 +18,7 @@
 #include "activities/apps/ReadingCalendarActivity.h"
 #include "activities/shelves/ShelvesActivity.h"
 #include "activities/apps/XtAppActivity.h"
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "MappedInputManager.h"
 #include "OpdsServerStore.h"
 #include "activities/plugins/PluginCatalogActivity.h"

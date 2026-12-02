@@ -12,7 +12,7 @@
 #include <algorithm>
 #include <cstdio>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "WifiCredentialStore.h"
 
 namespace SleepSync {
@@ -74,9 +74,9 @@ bool online() { return WiFi.status() == WL_CONNECTED && WiFi.localIP() != IPAddr
 
 std::string ownDeviceId() {
   uint8_t mac[6] = {};
-  if (esp_efuse_mac_get_default(mac) != ESP_OK) return "inkmod-device";
+  if (esp_efuse_mac_get_default(mac) != ESP_OK) return "inkopt-device";
   char buf[32];
-  snprintf(buf, sizeof(buf), "inkmod-%02x%02x%02x%02x%02x%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+  snprintf(buf, sizeof(buf), "inkopt-%02x%02x%02x%02x%02x%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
   return buf;
 }
 }  // namespace

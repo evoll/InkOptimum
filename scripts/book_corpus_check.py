@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Low-cost host-side sanity report for InkMOD regression books.
+"""Low-cost host-side sanity report for InkOptimum regression books.
 
 Usage:
   python scripts/book_corpus_check.py book1.epub book2.fb2 book3.fb2.zip

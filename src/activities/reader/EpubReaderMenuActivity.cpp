@@ -5,7 +5,7 @@
 
 #include <cstring>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "activities/reader/ReaderUtils.h"
 #include "BookMenuConfig.h"
 #include "reader/overrides/BookOverridesSettings.h"
@@ -215,9 +215,9 @@ void EpubReaderMenuActivity::loop() {
         uint8_t fontSize;
         uint8_t lineHeightPercent;
       };
-      static constexpr Profile kProfiles[] = {{InkMODSettings::MEDIUM, 100},
-                                              {InkMODSettings::EXTRA_LARGE, 130},
-                                              {InkMODSettings::SMALL, 90}};
+      static constexpr Profile kProfiles[] = {{InkOptimumSettings::MEDIUM, 100},
+                                              {InkOptimumSettings::EXTRA_LARGE, 130},
+                                              {InkOptimumSettings::SMALL, 90}};
       constexpr uint8_t kProfileCount = 3;
       // Entry 4 keeps the live reader options (margins, alignment, spacing, hyphenation too) for this book only.
       constexpr uint8_t kCurrentEntry = kProfileCount + 1;
@@ -334,14 +334,14 @@ void EpubReaderMenuActivity::render(RenderLock&&) {
   if (firstMenuRender && gpio.deviceIsX3()) {
     firstMenuRender = false;
     switch (SETTINGS.refreshAction) {
-      case InkMODSettings::REFRESH_ACTION_FULL:
+      case InkOptimumSettings::REFRESH_ACTION_FULL:
         // Entering the reader menu must not trigger a flash.
         renderer.displayBuffer(HalDisplay::FAST_REFRESH);
         break;
-      case InkMODSettings::REFRESH_ACTION_BW_REINFORCEMENT:
+      case InkOptimumSettings::REFRESH_ACTION_BW_REINFORCEMENT:
         ReaderUtils::displayX3DoubleNoFlash(renderer);
         break;
-      case InkMODSettings::REFRESH_ACTION_MAXIMUM:
+      case InkOptimumSettings::REFRESH_ACTION_MAXIMUM:
         // UI transitions are latency-sensitive: cap Maximum at two passes.
         ReaderUtils::displayX3DoubleNoFlash(renderer);
         break;

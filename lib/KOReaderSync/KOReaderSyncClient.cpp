@@ -37,12 +37,12 @@ int KOReaderSyncClient::lastTransportError = 0;
 namespace {
 std::string syncDeviceId() {
 #ifdef SIMULATOR
-  return "inkmod-simulator";
+  return "inkopt-simulator";
 #else
   uint8_t mac[6] = {};
-  if (esp_efuse_mac_get_default(mac) != ESP_OK) return "inkmod-device";
+  if (esp_efuse_mac_get_default(mac) != ESP_OK) return "inkopt-device";
   char buf[32];
-  snprintf(buf, sizeof(buf), "inkmod-%02x%02x%02x%02x%02x%02x",
+  snprintf(buf, sizeof(buf), "inkopt-%02x%02x%02x%02x%02x%02x",
            mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
   return std::string(buf);
 #endif
@@ -247,7 +247,7 @@ KOReaderSyncClient::Error KOReaderSyncClient::authenticate() {
   http.setReuse(false);
   http.setFollowRedirects(3);
   http.setTimeout(12000);
-  http.setUserAgent("inkMOD-KOSync/1.1");
+  http.setUserAgent("InkOptimum-KOSync/1.1");
   if (!http.begin(url)) {
     LOG_ERR("KOSync", "Bad URL: %s", url.c_str());
     return NETWORK_ERROR;

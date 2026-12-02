@@ -111,7 +111,7 @@ Folio: личная прошивка для X4 Pro на базе CrossPoint 1.6.
 
 Подключение подписи (не сделано, нужны ваши решения и проверка на устройстве): выпустить ключ (`openssl genpkey -algorithm ed25519`), вписать публичный ключ (`tools/sign_firmware.sh --public-key`) в константу прошивки, подписывать релиз и загружать `firmware.bin.sig`; в `OtaUpdater` после `verifyStagedSha256` скачать `.sig` и вызвать `fwsig::verifyDigest`; на экране SD-обновления показывать «подписано / не подписано». Пока ключ нулевой, `keyConfigured()` возвращает false и поведение не меняется. Подробности: `docs/FIRMWARE_SIGNING.md`.
 
-## Слияние с evoll/InkOptimum `0aa5c8a` (inkMOD 1.1.10), 2026-10-24
+## Слияние с evoll/InkOptimum `0aa5c8a` (InkOptimum 1.1.10), 2026-10-24
 
 Наша рабочая копия была на `517c8e7`. Новые 15 коммитов (33 файла) влиты трёхсторонним слиянием от базы `517c8e7`: 30 файлов без конфликтов, три разобраны вручную.
 - `src/main.cpp`: сначала отложенный сон по кнопке Home (`consumeDeferredHomeSleep`), затем наш `boot_health::tick`.

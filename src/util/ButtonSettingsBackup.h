@@ -4,7 +4,7 @@
 // to a small text file on the SD card, so it survives a settings reset or a firmware switch.
 namespace button_backup {
 
-constexpr char kPath[] = "/.inkmod/button-settings.txt";
+constexpr char kPath[] = "/.inkopt/button-settings.txt";
 
 bool save();
 bool exists();

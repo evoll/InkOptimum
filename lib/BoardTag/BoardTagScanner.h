@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <cstring>
 
-// Platform-free scanner that finds the "INKMOD_BOARD=<variant>;" marker inside a firmware image.
+// Platform-free scanner that finds the "INKOPTIMUM_BOARD=<variant>;" marker inside a firmware image.
 //
 // X4 Pro and X4 Classic both use the ESP32-S3, so the ESP image header (chip_id) cannot tell
 // their firmwares apart. Every build therefore embeds a marker string (see BoardTag.h); the
@@ -28,7 +28,7 @@ class Scanner {
   const char* variant() const { return variant_; }
 
  private:
-  static constexpr char HEAD[] = "INKMOD_";
+  static constexpr char HEAD[] = "INKOPTIMUM_";
   static constexpr char TAIL[] = "BOARD=";
   static constexpr size_t HEAD_LEN = sizeof(HEAD) - 1;
   static constexpr size_t PREFIX_LEN = HEAD_LEN + sizeof(TAIL) - 1;

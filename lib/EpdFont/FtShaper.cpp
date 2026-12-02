@@ -1,6 +1,6 @@
 #include "FtShaper.h"
 
-#if INKMOD_VECTOR_FONTS
+#if INKOPTIMUM_VECTOR_FONTS
 
 #include <GlyphKey.h>
 #include <Utf8.h>
@@ -167,4 +167,4 @@ void FtShaper::release() {
   for (auto& a : advances_) a = AdvanceSlot();
 }
 
-#endif  // INKMOD_VECTOR_FONTS
+#endif  // INKOPTIMUM_VECTOR_FONTS

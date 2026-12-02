@@ -1,7 +1,7 @@
 /**
  * XtcReaderActivity.h
  *
- * XTC ebook reader activity for InkMOD Reader
+ * XTC ebook reader activity for InkOptimum Reader
  * Displays pre-rendered XTC pages on e-ink display
  */
 

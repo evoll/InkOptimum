@@ -7,8 +7,8 @@
 
 #include <cstring>
 
-#include "InkMODState.h"
-#include "InkMODHumor.h"
+#include "InkOptimumState.h"
+#include "InkOptimumHumor.h"
 #include "MappedInputManager.h"
 #include "RecentBooksStore.h"
 #include "components/UITheme.h"
@@ -75,7 +75,7 @@ void ClearCacheActivity::render(RenderLock&&) {
       resultText += ", " + std::to_string(failedCount) + " " + std::string(tr(STR_FAILED_LOWER));
     }
     renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 + 10, resultText.c_str());
-    InkMODHumor::drawBounded(renderer, InkMODHumor::Moment::CacheCleared, 0, pageHeight / 2 + 48, pageWidth,
+    InkOptimumHumor::drawBounded(renderer, InkOptimumHumor::Moment::CacheCleared, 0, pageHeight / 2 + 48, pageWidth,
                              std::max(0, pageHeight / 2 - metrics.buttonHintsHeight - 62), SMALL_FONT_ID, true,
                              static_cast<uint32_t>(clearedCount));
 
@@ -89,7 +89,7 @@ void ClearCacheActivity::render(RenderLock&&) {
     renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - 20, tr(STR_CLEAR_CACHE_FAILED), true,
                               EpdFontFamily::BOLD);
     renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 + 10, tr(STR_CHECK_SERIAL_OUTPUT));
-    InkMODHumor::drawBounded(renderer, InkMODHumor::Moment::CacheFailed, 0, pageHeight / 2 + 48, pageWidth,
+    InkOptimumHumor::drawBounded(renderer, InkOptimumHumor::Moment::CacheFailed, 0, pageHeight / 2 + 48, pageWidth,
                              std::max(0, pageHeight / 2 - metrics.buttonHintsHeight - 62), SMALL_FONT_ID, true,
                              static_cast<uint32_t>(failedCount));
 
@@ -103,8 +103,8 @@ void ClearCacheActivity::render(RenderLock&&) {
 void ClearCacheActivity::clearCache() {
   LOG_DBG("CLEAR_CACHE", "Clearing cache...");
 
-  // Open .inkmod directory
-  auto root = Storage.open("/.inkmod");
+  // Open .inkopt directory
+  auto root = Storage.open("/.inkopt");
   if (!root || !root.isDirectory()) {
     LOG_DBG("CLEAR_CACHE", "Failed to open cache directory");
     if (root) root.close();
@@ -121,7 +121,7 @@ void ClearCacheActivity::clearCache() {
   for (auto file = root.openNextFile(); file; file = root.openNextFile()) {
     file.getName(name, sizeof(name));
     const bool preserve = std::strcmp(name, "wifi.json") == 0 ||
-                          std::strcmp(name, "inkmod-settings.json") == 0 ||
+                          std::strcmp(name, "inkopt-settings.json") == 0 ||
                           std::strcmp(name, "koreader.json") == 0 ||
                           std::strcmp(name, "koreader.bin") == 0 ||
                           std::strcmp(name, "koreader.bin.bak") == 0 ||
@@ -138,7 +138,7 @@ void ClearCacheActivity::clearCache() {
     // Keep the path on the stack: the directory entry name is bounded to 128
     // bytes, so this avoids heap churn while removing many cache entries.
     char fullPath[140];
-    snprintf(fullPath, sizeof(fullPath), "/.inkmod/%s", name);
+    snprintf(fullPath, sizeof(fullPath), "/.inkopt/%s", name);
     file.close();  // SdFat permits only one active handle during deletion.
 
     const bool removed = isDirectory ? Storage.removeDir(fullPath) : Storage.remove(fullPath);

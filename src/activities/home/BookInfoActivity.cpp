@@ -71,10 +71,10 @@ static bool coverEditable(const std::string& p) { return FsHelpers::hasEpubExten
 
 void BookInfoActivity::afterCoverChange() {
   if (FsHelpers::hasEpubExtension(path_)) {
-    Epub(path_, "/.inkmod").invalidateCoverCache();
+    Epub(path_, "/.inkopt").invalidateCoverCache();
   } else {
     // Converted book: covers are cached inside its package.
-    Epub(Fb2(path_, "/.inkmod").getPackagePath(), "/.inkmod").invalidateCoverCache();
+    Epub(Fb2(path_, "/.inkopt").getPackagePath(), "/.inkopt").invalidateCoverCache();
   }
   requestUpdate(true);
 }
@@ -142,7 +142,7 @@ void BookInfoActivity::render(RenderLock&&) {
     rows.push_back({tr(STR_BOOK_COVER), BookCover::hasCustom(path_) ? tr(STR_YES) : "-"});
   }
   if (FsHelpers::hasEpubExtension(path_)) {
-    rows.push_back({tr(STR_BOOK_INFO_CACHE), Epub::hasCache(path_, "/.inkmod") ? tr(STR_YES) : tr(STR_NO)});
+    rows.push_back({tr(STR_BOOK_INFO_CACHE), Epub::hasCache(path_, "/.inkopt") ? tr(STR_YES) : tr(STR_NO)});
   }
   if (Storage.exists((path_ + ".key").c_str())) {
     // A protected book with a device key: show its due date (the same line as Apps > LCP loans).

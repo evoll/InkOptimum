@@ -12,7 +12,7 @@
 
 #include "util/ButtonNavigator.h"
 #include "EpubReaderActivity.h"
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "MappedInputManager.h"
 #include "ReaderToolbarUi.h"
 #include "activities/RenderLock.h"
@@ -45,7 +45,7 @@ std::string EpubReaderActivity::textRowValue(const int row) const {
   switch (row) {
     case 0:
       if (SETTINGS.sdFontFamilyName[0] != '\0') return SETTINGS.sdFontFamilyName;
-      return std::to_string(InkMODSettings::getReaderFontPointSize(static_cast<InkMODSettings::FONT_SIZE>(SETTINGS.fontSize))) + " pt";
+      return std::to_string(InkOptimumSettings::getReaderFontPointSize(static_cast<InkOptimumSettings::FONT_SIZE>(SETTINGS.fontSize))) + " pt";
     case 1: return std::to_string(SETTINGS.lineHeightPercent) + "%";
     case 2: return I18N.get(kAlign[SETTINGS.paragraphAlignment % (sizeof(kAlign) / sizeof(kAlign[0]))]);
     default: return "";
@@ -66,7 +66,7 @@ void EpubReaderActivity::applyTextRow(const int row) {
       break;
     case 1: {
       int v = SETTINGS.lineHeightPercent + 10;
-      if (v > InkMODSettings::MAX_LINE_HEIGHT_PERCENT) v = InkMODSettings::MIN_LINE_HEIGHT_PERCENT;
+      if (v > InkOptimumSettings::MAX_LINE_HEIGHT_PERCENT) v = InkOptimumSettings::MIN_LINE_HEIGHT_PERCENT;
       SETTINGS.lineHeightPercent = static_cast<uint8_t>(v);
       changed = true;
       break;
@@ -92,7 +92,7 @@ void EpubReaderActivity::discardToolbarUiOnExit() {
 }
 
 bool EpubReaderActivity::usesToolbarMenu() const {
-  return SETTINGS.readerMenuStyle == InkMODSettings::READER_MENU_TOOLBAR;
+  return SETTINGS.readerMenuStyle == InkOptimumSettings::READER_MENU_TOOLBAR;
 }
 
 void EpubReaderActivity::discardOverlayPage() {

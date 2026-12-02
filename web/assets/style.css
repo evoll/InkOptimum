@@ -1,4 +1,4 @@
-/* Shared chrome for all inkMOD web portal pages.
+/* Shared chrome for all InkOptimum web portal pages.
    Page-specific rules live in each page's own inline <style>. */
 :root {
   --font-color: #1f2933;
@@ -50,7 +50,7 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
-.inkmod-header {
+.inkopt-header {
   font-family: serif;
 }
 h1 {
@@ -163,7 +163,7 @@ h1 {
   }
 }
 
-/* InkMOD full wordmark logo: the image already contains the project name. */
+/* InkOptimum full wordmark logo: the image already contains the project name. */
 .logo-mark.logo-full {
   width: auto;
   height: 78px;
@@ -171,7 +171,7 @@ h1 {
   object-fit: contain;
 }
 
-/* Unified InkMOD header: logo and navigation are one visual component. */
+/* Unified InkOptimum header: logo and navigation are one visual component. */
 .portal-header {
   display: flex;
   align-items: stretch;

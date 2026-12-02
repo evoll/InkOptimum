@@ -4,7 +4,7 @@
 
 | Функция | Где в коде | Что сделано |
 |---|---|---|
-| Защита от циклической перезагрузки (BootHealth) | `src/network/BootHealth*.{h,cpp}`, `OtaBootSwitch.*` | Счётчик аварийных перезапусков в NVS, откат на предыдущий слот прошивки после 3 падений, подтверждение загрузки после 60 с здорового UI. Если проверенного предыдущего слота нет, включается SD-восстановление (`/inkmod-recovery.bin`). Ручное переключение слота использует `switchToInstalled`. Нужны флаги `--wrap=esp_restart,--wrap=esp_deep_sleep_start` (добавлены в `platformio.ini`). |
+| Защита от циклической перезагрузки (BootHealth) | `src/network/BootHealth*.{h,cpp}`, `OtaBootSwitch.*` | Счётчик аварийных перезапусков в NVS, откат на предыдущий слот прошивки после 3 падений, подтверждение загрузки после 60 с здорового UI. Если проверенного предыдущего слота нет, включается SD-восстановление (файл `/inkopt-recovery-<плата>.bin`). Ручное переключение слота использует `switchToInstalled`. Нужны флаги `--wrap=esp_restart,--wrap=esp_deep_sleep_start` (добавлены в `platformio.ini`). |
 | Все закладки | `src/activities/home/GlobalBookmarksListActivity.*` | Плоский список закладок всех книг, новые сверху, переход сразу к месту. Первая строка в экране «Закладки». Долгое нажатие Confirm удаляет закладку. |
 | Предпросмотр сносок | `lib/Epub/Epub/FootnotePreviews.*`, `FootnotePreviewActivity.*` | Текст сноски (до 240 байт) собирается один раз на книгу в `footnotes.bin`. При открытии сноски сначала показывается текст; Confirm открывает её в книге (с возвратом), Back возвращает на страницу. |
 | Печатные страницы | `lib/Epub/Epub/PrintedPages.*` | Пункт меню «Перейти на печатную страницу»: page-list из nav (EPUB 3) или `pageList` из NCX, один раз сохраняется в `pagelist.bin`, дальше читается потоком. Выбирается ближайшая печатная страница не позже введённой. |
@@ -39,14 +39,14 @@
 
 ## Копия настроек кнопок
 
-«Управление» → «Сохранить / Восстановить настройки кнопок». В `/.inkmod/button-settings.txt` (формат `ключ=число`)
+«Управление» → «Сохранить / Восстановить настройки кнопок». В `/.inkopt/button-settings.txt` (формат `ключ=число`)
 сохраняются действия кнопки питания, Home, боковых и передних кнопок, переназначение, долгие нажатия.
 При восстановлении принимаются только значения, которые можно выбрать в интерфейсе; остальные игнорируются.
 
 ## Защита от прошивки не той платы (X4 Pro / X4 Classic)
 
 X4 Pro и X4 Classic построены на одном ESP32-S3, поэтому проверка `chip_id` их не различает.
-Каждая сборка теперь содержит метку `INKMOD_BOARD=<variant>;` (`lib/BoardTag`), а
+Каждая сборка теперь содержит метку `INKOPTIMUM_BOARD=<variant>;` (`lib/BoardTag`), а
 `firmware_flash::validateImageFile` перед любым стиранием/записью прогоняет образ через потоковый
 сканер метки:
 
@@ -56,14 +56,14 @@ X4 Pro и X4 Classic построены на одном ESP32-S3, поэтому
 - слот отката проверяется мягко: только явное несовпадение блокирует переключение.
 
 Действует для всех путей: обновление с SD (экран с сообщением), OTA через staging и аварийный
-`/inkmod-recovery.bin` / `/update.bin` (файл переименовывается в `.incompatible.bin`).
+`/inkopt-recovery-<плата>.bin` / `/update.bin` (файл переименовывается в `.incompatible.bin`).
 Тест: `test/board_tag/BoardTagTest.cpp`.
 
 **Прошивка без метки (сток / сторонние сборки) на X4 Pro и X4 Classic.** В меню «Обновление с SD»
 образ без метки не отклоняется наглухо: показывается предупреждение «Непроверенная прошивка …
 продолжить на свою ответственность?», и только после подтверждения образ шьётся (остальные проверки —
 magic, chip_id, SHA, checksum — выполняются как обычно). Метка *другой* платы по-прежнему блокирует
-прошивку без возможности обойти. Аварийные `/inkmod-recovery.bin` и `/update.bin` без UI образы без метки
+прошивку без возможности обойти. Аварийные `/inkopt-recovery-<плата>.bin` и `/update.bin` без UI образы без метки
 на S3 отклоняют (переименование в `.incompatible.bin`) — для них используйте меню.
 
 **Аварийные файлы для конкретной платы (без метки, без подтверждения).** В корне SD при загрузке/рестарте
@@ -71,17 +71,18 @@ magic, chip_id, SHA, checksum — выполняются как обычно). �
 
 | Плата | Имена файлов |
 |---|---|
-| X4 Pro | `inkoptimum-x4pro-recovery.bin`, `x4pro-update.bin` |
-| X4 Classic | `inkoptimum-x4c-recovery.bin`, `x4c-update.bin` |
+| X3 и X4 (ESP32-C3) | `inkopt-recovery-x3x4.bin` |
+| X4 Classic | `inkopt-recovery-x4c.bin`, `x4c-update.bin` |
+| X4 Pro | `inkopt-recovery-x4pro.bin`, `x4pro-update.bin` |
 
-Файл другой платы игнорируется. Они проверяются раньше `/inkmod-recovery.bin` и `/update.bin`. После
-прошивки файл переименовывается в `.applied.bin` (при ошибке — `.failed.bin`, при метке чужой платы —
-`.incompatible.bin`), цикла не будет. Целостность (magic, chip_id, checksum, SHA256) проверяется всегда.
+Файл другой платы игнорируется. Файлы своей платы проверяются раньше общего `/update.bin`. После
+прошивки файл переименовывается в `<имя>.applied.bin` (при ошибке — `.failed.bin`, при метке чужой платы —
+`.incompatible.bin`; например `inkopt-recovery-x4c.applied.bin`), цикла не будет. Целостность (magic, chip_id, checksum, SHA256) проверяется всегда.
 
 ## Мелкие улучшения из crosspoint-reader / witchhunt-reader
 
-- **Файлы с паролями недоступны через веб всегда** (`lib/WebAccessGuard`): `/.inkmod/wifi*`, `koreader*`,
-  `kosync*`, `opds*`, `settings*`, `inkmod-settings*` закрыты для списка/скачивания/загрузки/переименования/
+- **Файлы с паролями недоступны через веб всегда** (`lib/WebAccessGuard`): `/.inkopt/wifi*`, `koreader*`,
+  `kosync*`, `opds*`, `settings*`, `inkopt-settings*` закрыты для списка/скачивания/загрузки/переименования/
   удаления в веб-интерфейсе и WebDAV даже при включённом «Показывать скрытые файлы». Учитываются регистр,
   `..`, `\`, хвостовые точки/пробелы и короткие имена FAT (`WIFI~1.JSO`).
 - **Подключение к самой сильной точке сети** (`src/util/WifiRoaming.h`): полное сканирование каналов и выбор
@@ -116,8 +117,8 @@ magic, chip_id, SHA, checksum — выполняются как обычно). �
 
 - **Погода (Open-Meteo, без ключа).** Настройки → Система → «Погода»; опционально пункт на главном экране
   («Погода на главном экране»). Прогноз 48 ч + 1–5 дней, город ищется через геокодер Open-Meteo, единицы
-  (°C/°F, км/ч · м/с · mph · уз, мм/дюймы). Кэш `/.inkmod/weather_cache.txt` (30 мин, показывается и устаревший),
-  настройки `/.inkmod/weather.cfg`. Разбор — `lib/Weather` (тесты `test/weather`). Иконка на главном — временно
+  (°C/°F, км/ч · м/с · mph · уз, мм/дюймы). Кэш `/.inkopt/weather_cache.txt` (30 мин, показывается и устаревший),
+  настройки `/.inkopt/weather.cfg`. Разбор — `lib/Weather` (тесты `test/weather`). Иконка на главном — временно
   «Chart» (отдельная иконка требует битмапов под каждую тему).
 - **Веб-страница «Погода».** Браузер сам скачивает прогноз (TLS на устройстве не нужен) и кладёт сырой ответ в кэш
   читалки (`POST /api/weather/cache`) — читалка потом показывает его офлайн. График 48 ч, по дням, поиск города,
@@ -151,9 +152,9 @@ magic, chip_id, SHA, checksum — выполняются как обычно). �
 
 ## Library, server profiles, "About book" editor, statistics (addendum)
 
-**Library screen** (`src/activities/library`, `lib/Library`, `src/LibraryIndex.*`). One screen with tabs *Books / Recent / New / Authors* and three views (file names, details, covers). Hold Confirm cycles the view (the choice is remembered, Settings → System → "View"); Up from the first row focuses the tab bar, Left/Right (or a horizontal swipe) switch tabs; tapping the sub-header also cycles the view. "New" = indexed books that are not in the recent list; "Authors" groups by author (case-insensitive) and opens that author's books. The home entry is opt-in: Settings → System → "Library on home screen". Books are indexed by scanning folders (depth ≤ 5, ≤ 2000 books, hidden/system folders skipped) **without opening them**; titles/authors come from the file name (`Author - Title` or `Title (Author)`) and are upgraded from the recent-books store. The index is cached in `/.inkmod/library.idx` (streamed, never one big String) and reused while the root listing is unchanged, so entering the screen and the per-folder counts are instant; a stale entry is dropped when opened. Covers view shows cached thumbnails for books opened before and a format placeholder for the rest (no EPUB parsing during browsing).
+**Library screen** (`src/activities/library`, `lib/Library`, `src/LibraryIndex.*`). One screen with tabs *Books / Recent / New / Authors* and three views (file names, details, covers). Hold Confirm cycles the view (the choice is remembered, Settings → System → "View"); Up from the first row focuses the tab bar, Left/Right (or a horizontal swipe) switch tabs; tapping the sub-header also cycles the view. "New" = indexed books that are not in the recent list; "Authors" groups by author (case-insensitive) and opens that author's books. The home entry is opt-in: Settings → System → "Library on home screen". Books are indexed by scanning folders (depth ≤ 5, ≤ 2000 books, hidden/system folders skipped) **without opening them**; titles/authors come from the file name (`Author - Title` or `Title (Author)`) and are upgraded from the recent-books store. The index is cached in `/.inkopt/library.idx` (streamed, never one big String) and reused while the root listing is unchanged, so entering the screen and the per-folder counts are instant; a stale entry is dropped when opened. Covers view shows cached thumbnails for books opened before and a format placeholder for the rest (no EPUB parsing during browsing).
 
-**KOReader sync profiles** (`lib/SyncProfile`, `src/KOReaderProfileStore.*`). Up to 8 named profiles (server URL, account, optional extra header) in `/.inkmod/koreader_profiles.json` (passwords obfuscated like the main store). Web: Settings → "KOReader sync profiles" (create / save / activate / delete). Device: KOReader Sync → "Server profile" cycles through them. Activating copies the profile into the live KOReader settings. The extra header (`Name: value`, validated like the OPDS one) is now also sent with every sync request.
+**KOReader sync profiles** (`lib/SyncProfile`, `src/KOReaderProfileStore.*`). Up to 8 named profiles (server URL, account, optional extra header) in `/.inkopt/koreader_profiles.json` (passwords obfuscated like the main store). Web: Settings → "KOReader sync profiles" (create / save / activate / delete). Device: KOReader Sync → "Server profile" cycles through them. Activating copies the profile into the live KOReader settings. The extra header (`Name: value`, validated like the OPDS one) is now also sent with every sync request.
 
 **OPDS extended metadata** (`lib/OpdsMeta`). The OPDS parser reads `dc:identifier` (ISBN-10/13 with checksum check, ASIN) and `calibre:series` + `series_index`; the book details page shows "Series #N · ISBN … · ASIN …". The feed cache format version was bumped (old caches are rebuilt automatically).
 

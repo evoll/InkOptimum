@@ -2,7 +2,7 @@
 
 class GfxRenderer;
 
-// Applies the current InkMODSettings::uiTextSize setting by swapping which
+// Applies the current InkOptimumSettings::uiTextSize setting by swapping which
 // compiled Inter size backs UI_10_FONT_ID (menu/list body text). The font ID
 // itself never changes, so every existing call site
 // (renderer.drawText(UI_10_FONT_ID, ...), etc.) picks up the new size

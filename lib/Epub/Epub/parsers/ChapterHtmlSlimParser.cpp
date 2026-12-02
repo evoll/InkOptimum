@@ -1262,8 +1262,8 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
   // their metadata cover. Finalize the cover page and start a clean page for
   // title/annotation/body text. It deliberately bypasses CSS so publisher
   // styles cannot accidentally disable the boundary.
-  if (attributeContainsToken(classAttr.c_str(), "inkmod-fb2-cover-page-break") ||
-      attributeContainsToken(classAttr.c_str(), "inkmod-fb2-frontmatter-page-break")) {
+  if (attributeContainsToken(classAttr.c_str(), "inkopt-fb2-cover-page-break") ||
+      attributeContainsToken(classAttr.c_str(), "inkopt-fb2-frontmatter-page-break")) {
     self->suppressChapterTitleForFrontMatter = false;
     if (self->partWordBufferIndex > 0 && self->currentTextBlock) {
       self->flushPartWordBuffer();
@@ -1285,7 +1285,7 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
     return;
   }
 
-  if (attributeContainsToken(classAttr.c_str(), "inkmod-fb2-frontmatter") && self->currentPage) {
+  if (attributeContainsToken(classAttr.c_str(), "inkopt-fb2-frontmatter") && self->currentPage) {
     self->suppressChapterTitleForFrontMatter = true;
     self->currentPage->suppressChapterTitle = true;
     self->currentPage->isFrontMatter = true;
@@ -1303,7 +1303,7 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
 
     // Real EPUB must keep the publisher's stylesheet as the source of truth.
     // The convenience const-char* overload intentionally locks <p> vertical
-    // spacing for inkMOD's normalized book profile, which is useful for the
+    // spacing for InkOptimum's normalized book profile, which is useful for the
     // generated FB2 package but destroys real EPUB typography. Use the raw
     // string_view resolver for EPUB so margins, alignment, indents, headings,
     // drop-caps, etc. survive exactly as authored.
@@ -1318,10 +1318,10 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
       cssStyle.applyOver(inlineStyle);
     }
 
-    // ClassicBookProfile is an inkMOD normalization layer for FB2-generated
+    // ClassicBookProfile is an InkOptimum normalization layer for FB2-generated
     // XHTML. Never apply it over a real EPUB publisher stylesheet.
     if (!realEpubWithPublisherCss) {
-      applyInkmodClassicBookProfile(name, classAttr, self->ancestorStack_, cssStyle);
+      applyInkOptimumClassicBookProfile(name, classAttr, self->ancestorStack_, cssStyle);
     }
     if (self->shouldAbortForLowMemory("CSS style resolution")) {
       return;

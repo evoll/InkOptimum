@@ -13,13 +13,13 @@
 namespace protectedpaths {
 
 inline constexpr const char* SENSITIVE_FILES[] = {
-    "/.inkmod/wifi.json", "/.inkmod/opds.json", "/.inkmod/koreader.json", "/.inkmod/koreader.bin",
-    "/.inkmod/koreader_profiles.json", "/.inkmod/lcp_device.json", "/.inkmod/lcp_passphrases.json",
-    "/.inkmod/lcp_loans.json", "/.inkmod/settings_pin.json",
+    "/.inkopt/wifi.json", "/.inkopt/opds.json", "/.inkopt/koreader.json", "/.inkopt/koreader.bin",
+    "/.inkopt/koreader_profiles.json", "/.inkopt/lcp_device.json", "/.inkopt/lcp_passphrases.json",
+    "/.inkopt/lcp_loans.json", "/.inkopt/settings_pin.json",
     "/inkoptimum-reset-pin.txt"};
 
-// SdFat also opens a name by its generated 8.3 alias (".inkmod" is
-// INKMOD~1), which no spelling check can map back to the long name.
+// SdFat also opens a name by its generated 8.3 alias (".inkopt" is
+// INKOPT~1), which no spelling check can map back to the long name.
 inline bool isShortAlias(const char* first, const char* last) {
   const char* tilde = static_cast<const char*>(memchr(first, '~', static_cast<size_t>(last - first)));
   if (!tilde || tilde + 1 >= last || tilde[1] < '0' || tilde[1] > '9') return false;

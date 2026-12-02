@@ -109,7 +109,7 @@ DiagnosticRows buildDiagnosticRows() {
   const bool crashReport = Storage.exists("/crash_report.txt");
   DiagnosticRows rows;
   rows.reserve(13);
-  rows.push_back({tr(STR_DIAG_FIRMWARE), std::string(INKMOD_VERSION) + " (" + INKMOD_FIRMWARE_VARIANT + ")"});
+  rows.push_back({tr(STR_DIAG_FIRMWARE), std::string(INKOPTIMUM_VERSION) + " (" + INKOPTIMUM_FIRMWARE_VARIANT + ")"});
   const char* deviceName = BoardConfig::isX4Pro() ? "X4 Pro"
                            : BoardConfig::isX4Classic() ? "X4 Classic"
                            : gpio.deviceIsX3() ? "X3"

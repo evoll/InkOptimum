@@ -16,17 +16,17 @@
 #include <utility>
 #include <vector>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "KOReaderCredentialStore.h"
 #include "activities/settings/SettingsActivity.h"
 
 inline std::string fontSizePointLabel(const uint8_t pointSize) { return std::to_string(pointSize) + " pt"; }
 
-inline void appendBuiltinFontSizeOption(SettingInfo& setting, const InkMODSettings::FONT_SIZE size) {
-  const uint8_t stored = InkMODSettings::getStoredReaderFontSize(size);
+inline void appendBuiltinFontSizeOption(SettingInfo& setting, const InkOptimumSettings::FONT_SIZE size) {
+  const uint8_t stored = InkOptimumSettings::getStoredReaderFontSize(size);
   if (stored == UINT8_MAX) return;
 
-  setting.enumStringValues.push_back(fontSizePointLabel(InkMODSettings::getReaderFontPointSize(size)));
+  setting.enumStringValues.push_back(fontSizePointLabel(InkOptimumSettings::getReaderFontPointSize(size)));
   setting.enumRawValues.push_back(stored);
 }
 
@@ -34,20 +34,20 @@ inline SettingInfo buildBuiltinFontSizeSetting() {
   SettingInfo s;
   s.nameId = StrId::STR_FONT_SIZE;
   s.type = SettingType::ENUM;
-  s.valuePtr = &InkMODSettings::fontSize;
+  s.valuePtr = &InkOptimumSettings::fontSize;
   s.key = "fontSize";
   s.category = StrId::STR_CAT_READER;
-  s.enumStringValues.reserve(InkMODSettings::FONT_SIZE_COUNT);
-  s.enumRawValues.reserve(InkMODSettings::FONT_SIZE_COUNT);
+  s.enumStringValues.reserve(InkOptimumSettings::FONT_SIZE_COUNT);
+  s.enumRawValues.reserve(InkOptimumSettings::FONT_SIZE_COUNT);
 
-  appendBuiltinFontSizeOption(s, InkMODSettings::TEENSY);
-  appendBuiltinFontSizeOption(s, InkMODSettings::ITTY_BITTY);
-  appendBuiltinFontSizeOption(s, InkMODSettings::TINY);
-  appendBuiltinFontSizeOption(s, InkMODSettings::SMALL);
-  appendBuiltinFontSizeOption(s, InkMODSettings::MEDIUM);
-  appendBuiltinFontSizeOption(s, InkMODSettings::LARGE);
-  appendBuiltinFontSizeOption(s, InkMODSettings::EXTRA_LARGE);
-  appendBuiltinFontSizeOption(s, InkMODSettings::HUGE_SIZE);
+  appendBuiltinFontSizeOption(s, InkOptimumSettings::TEENSY);
+  appendBuiltinFontSizeOption(s, InkOptimumSettings::ITTY_BITTY);
+  appendBuiltinFontSizeOption(s, InkOptimumSettings::TINY);
+  appendBuiltinFontSizeOption(s, InkOptimumSettings::SMALL);
+  appendBuiltinFontSizeOption(s, InkOptimumSettings::MEDIUM);
+  appendBuiltinFontSizeOption(s, InkOptimumSettings::LARGE);
+  appendBuiltinFontSizeOption(s, InkOptimumSettings::EXTRA_LARGE);
+  appendBuiltinFontSizeOption(s, InkOptimumSettings::HUGE_SIZE);
 
   return s;
 }
@@ -56,7 +56,7 @@ inline SettingInfo buildSdFontSizeSetting(const SdCardFontFamilyInfo& family) {
   SettingInfo s;
   s.nameId = StrId::STR_FONT_SIZE;
   s.type = SettingType::ENUM;
-  s.valuePtr = &InkMODSettings::fontSize;
+  s.valuePtr = &InkOptimumSettings::fontSize;
   s.key = "fontSize";
   s.category = StrId::STR_CAT_READER;
 
@@ -99,15 +99,15 @@ inline void removeEnumRawValue(SettingInfo& setting, const uint8_t rawValue) {
 }
 
 inline SettingInfo buildFontSizeSetting(const SdCardFontRegistry* registry) {
-  if (SETTINGS.sdFontFamilyName[0] == '\0' && SETTINGS.fontFamily == InkMODSettings::TEST_FONTS) {
+  if (SETTINGS.sdFontFamilyName[0] == '\0' && SETTINGS.fontFamily == InkOptimumSettings::TEST_FONTS) {
     SettingInfo s;
     s.nameId = StrId::STR_FONT_SIZE;
     s.type = SettingType::ENUM;
-    s.valuePtr = &InkMODSettings::fontSize;
+    s.valuePtr = &InkOptimumSettings::fontSize;
     s.key = "fontSize";
     s.category = StrId::STR_CAT_READER;
     s.enumStringValues.push_back("12 pt");
-    const uint8_t stored = InkMODSettings::getStoredReaderFontSize(InkMODSettings::SMALL);
+    const uint8_t stored = InkOptimumSettings::getStoredReaderFontSize(InkOptimumSettings::SMALL);
     s.enumRawValues.push_back(stored == UINT8_MAX ? 0 : stored);
     return s;
   }
@@ -152,12 +152,12 @@ inline uint8_t closestBuiltinFontSizeIndex(const uint8_t targetPointSize) {
   uint8_t bestPointSize = 0;
   uint8_t bestDiff = UINT8_MAX;
 
-  for (uint8_t i = 0; i < InkMODSettings::FONT_SIZE_COUNT; i++) {
-    const auto size = static_cast<InkMODSettings::FONT_SIZE>(i);
-    const uint8_t stored = InkMODSettings::getStoredReaderFontSize(size);
+  for (uint8_t i = 0; i < InkOptimumSettings::FONT_SIZE_COUNT; i++) {
+    const auto size = static_cast<InkOptimumSettings::FONT_SIZE>(i);
+    const uint8_t stored = InkOptimumSettings::getStoredReaderFontSize(size);
     if (stored == UINT8_MAX) continue;
 
-    const uint8_t pointSize = InkMODSettings::getReaderFontPointSize(size);
+    const uint8_t pointSize = InkOptimumSettings::getReaderFontPointSize(size);
     const uint8_t diff = pointSize > targetPointSize ? pointSize - targetPointSize : targetPointSize - pointSize;
     if (diff < bestDiff || (diff == bestDiff && pointSize < bestPointSize)) {
       bestStored = stored;
@@ -176,7 +176,7 @@ inline SettingInfo buildFontFamilySetting(const SdCardFontRegistry* registry) {
   // Runtime string labels for SD card fonts
   std::vector<std::string> enumStringValues;
 
-  // Reserve: first InkMODSettings::BUILTIN_FONT_COUNT entries use StrId, rest use strings
+  // Reserve: first InkOptimumSettings::BUILTIN_FONT_COUNT entries use StrId, rest use strings
   enumStringValues.push_back("DejaVu Sans");
   if (registry) {
     const auto& families = registry->getFamilies();
@@ -212,7 +212,7 @@ inline SettingInfo buildFontFamilySetting(const SdCardFontRegistry* registry) {
   }
 
   s.valueGetter = [sdFamilyNames]() -> uint8_t {
-    if (SETTINGS.sdFontFamilyName[0] == '\0' && SETTINGS.fontFamily == InkMODSettings::TEST_FONTS) return 0;
+    if (SETTINGS.sdFontFamilyName[0] == '\0' && SETTINGS.fontFamily == InkOptimumSettings::TEST_FONTS) return 0;
     if (SETTINGS.sdFontFamilyName[0] != '\0') {
       for (int i = 0; i < static_cast<int>(sdFamilyNames.size()); i++) {
         if (sdFamilyNames[i] == SETTINGS.sdFontFamilyName) return static_cast<uint8_t>(i + 1);
@@ -223,9 +223,9 @@ inline SettingInfo buildFontFamilySetting(const SdCardFontRegistry* registry) {
 
   s.valueSetter = [sdFamilyNames, sdFamilySizes](uint8_t v) {
     uint8_t targetPointSize =
-        (SETTINGS.sdFontFamilyName[0] == '\0' && SETTINGS.fontFamily == InkMODSettings::TEST_FONTS)
+        (SETTINGS.sdFontFamilyName[0] == '\0' && SETTINGS.fontFamily == InkOptimumSettings::TEST_FONTS)
             ? 12
-            : InkMODSettings::getReaderFontPointSize(SETTINGS.getEffectiveReaderFontSize());
+            : InkOptimumSettings::getReaderFontPointSize(SETTINGS.getEffectiveReaderFontSize());
     if (SETTINGS.sdFontFamilyName[0] != '\0') {
       for (size_t i = 0; i < sdFamilyNames.size(); i++) {
         if (sdFamilyNames[i] == SETTINGS.sdFontFamilyName && SETTINGS.fontSize < sdFamilySizes[i].size()) {
@@ -236,8 +236,8 @@ inline SettingInfo buildFontFamilySetting(const SdCardFontRegistry* registry) {
     }
 
     if (v == 0) {
-      SETTINGS.fontFamily = InkMODSettings::TEST_FONTS;
-      const uint8_t stored = InkMODSettings::getStoredReaderFontSize(InkMODSettings::SMALL);
+      SETTINGS.fontFamily = InkOptimumSettings::TEST_FONTS;
+      const uint8_t stored = InkOptimumSettings::getStoredReaderFontSize(InkOptimumSettings::SMALL);
       SETTINGS.fontSize = stored == UINT8_MAX ? 0 : stored;
       SETTINGS.sdFontFamilyName[0] = '\0';
       return;
@@ -256,7 +256,7 @@ inline SettingInfo buildFontFamilySetting(const SdCardFontRegistry* registry) {
 
 inline SettingInfo buildSleepScreenSetting() {
   SettingInfo s =
-      SettingInfo::Enum(StrId::STR_SLEEP_SCREEN, &InkMODSettings::sleepScreen,
+      SettingInfo::Enum(StrId::STR_SLEEP_SCREEN, &InkOptimumSettings::sleepScreen,
                         {StrId::STR_NONE_OPT, StrId::STR_DARK, StrId::STR_LIGHT, StrId::STR_CUSTOM, StrId::STR_COVER,
                          StrId::STR_COVER_CUSTOM, StrId::STR_PAGE_OVERLAY, StrId::STR_READING_STATS,
                          StrId::STR_THEME_MINIMAL, StrId::STR_THEME_MINIMAL_STATS, StrId::STR_QUICK_RESUME,
@@ -265,24 +265,24 @@ inline SettingInfo buildSleepScreenSetting() {
                          StrId::STR_COVER_OVERLAY, StrId::STR_SLEEP_QUOTE},
                         "sleepScreen", StrId::STR_CAT_DISPLAY);
   s.withEnumRawValues({
-      static_cast<uint8_t>(InkMODSettings::BLANK),
-      static_cast<uint8_t>(InkMODSettings::DARK),
-      static_cast<uint8_t>(InkMODSettings::LIGHT),
-      static_cast<uint8_t>(InkMODSettings::CUSTOM),
-      static_cast<uint8_t>(InkMODSettings::COVER),
-      static_cast<uint8_t>(InkMODSettings::COVER_CUSTOM),
-      static_cast<uint8_t>(InkMODSettings::OVERLAY),
-      static_cast<uint8_t>(InkMODSettings::READING_STATS_SLEEP),
-      static_cast<uint8_t>(InkMODSettings::MINIMAL_SLEEP),
-      static_cast<uint8_t>(InkMODSettings::MINIMAL_STATS_SLEEP),
-      static_cast<uint8_t>(InkMODSettings::QUICK_RESUME),
-      static_cast<uint8_t>(InkMODSettings::DASHBOARD_SLEEP),
-      static_cast<uint8_t>(InkMODSettings::CALENDAR_SLEEP),
-      static_cast<uint8_t>(InkMODSettings::CALENDAR_SLEEP_INVERTED),
-      static_cast<uint8_t>(InkMODSettings::CALENDAR_SLEEP_LANDSCAPE),
-      static_cast<uint8_t>(InkMODSettings::CALENDAR_SLEEP_LANDSCAPE_INVERTED),
-      static_cast<uint8_t>(InkMODSettings::COVER_OVERLAY),
-      static_cast<uint8_t>(InkMODSettings::QUOTE_SLEEP),
+      static_cast<uint8_t>(InkOptimumSettings::BLANK),
+      static_cast<uint8_t>(InkOptimumSettings::DARK),
+      static_cast<uint8_t>(InkOptimumSettings::LIGHT),
+      static_cast<uint8_t>(InkOptimumSettings::CUSTOM),
+      static_cast<uint8_t>(InkOptimumSettings::COVER),
+      static_cast<uint8_t>(InkOptimumSettings::COVER_CUSTOM),
+      static_cast<uint8_t>(InkOptimumSettings::OVERLAY),
+      static_cast<uint8_t>(InkOptimumSettings::READING_STATS_SLEEP),
+      static_cast<uint8_t>(InkOptimumSettings::MINIMAL_SLEEP),
+      static_cast<uint8_t>(InkOptimumSettings::MINIMAL_STATS_SLEEP),
+      static_cast<uint8_t>(InkOptimumSettings::QUICK_RESUME),
+      static_cast<uint8_t>(InkOptimumSettings::DASHBOARD_SLEEP),
+      static_cast<uint8_t>(InkOptimumSettings::CALENDAR_SLEEP),
+      static_cast<uint8_t>(InkOptimumSettings::CALENDAR_SLEEP_INVERTED),
+      static_cast<uint8_t>(InkOptimumSettings::CALENDAR_SLEEP_LANDSCAPE),
+      static_cast<uint8_t>(InkOptimumSettings::CALENDAR_SLEEP_LANDSCAPE_INVERTED),
+      static_cast<uint8_t>(InkOptimumSettings::COVER_OVERLAY),
+      static_cast<uint8_t>(InkOptimumSettings::QUOTE_SLEEP),
   });
   return s;
 }
@@ -304,233 +304,233 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
 
     // --- Display ---
     add(buildSleepScreenSetting());
-    add(SettingInfo::Enum(StrId::STR_SLEEP_COVER_MODE, &InkMODSettings::sleepScreenCoverMode,
+    add(SettingInfo::Enum(StrId::STR_SLEEP_COVER_MODE, &InkOptimumSettings::sleepScreenCoverMode,
                           {StrId::STR_FIT, StrId::STR_CROP, StrId::STR_BLACK_BACKGROUND}, "sleepScreenCoverMode",
                           StrId::STR_CAT_DISPLAY));
-    add(SettingInfo::Toggle(StrId::STR_CALENDAR_SLEEP_WEATHER, &InkMODSettings::calendarSleepWeather,
+    add(SettingInfo::Toggle(StrId::STR_CALENDAR_SLEEP_WEATHER, &InkOptimumSettings::calendarSleepWeather,
                             "calendarSleepWeather", StrId::STR_CAT_DISPLAY));
-    add(SettingInfo::Enum(StrId::STR_SLEEP_COVER_FILTER, &InkMODSettings::sleepScreenCoverFilter,
+    add(SettingInfo::Enum(StrId::STR_SLEEP_COVER_FILTER, &InkOptimumSettings::sleepScreenCoverFilter,
                           {StrId::STR_NONE_OPT, StrId::STR_FILTER_CONTRAST, StrId::STR_INVERTED, StrId::STR_FILTER_ADAPTIVE},
                           "sleepScreenCoverFilter", StrId::STR_CAT_DISPLAY));
-    add(SettingInfo::Enum(StrId::STR_TIMEOUT_SLEEP_SCREEN, &InkMODSettings::quickResumeSleepScreen,
+    add(SettingInfo::Enum(StrId::STR_TIMEOUT_SLEEP_SCREEN, &InkOptimumSettings::quickResumeSleepScreen,
                           {StrId::STR_TIMEOUT_SAME_AS_MAIN, StrId::STR_TIMEOUT_QUICK_RESUME,
                            StrId::STR_TIMEOUT_OVERLAY, StrId::STR_TIMEOUT_CUSTOM, StrId::STR_COVER},
                           "quickResumeSleepScreen", StrId::STR_CAT_DISPLAY));
-    add(SettingInfo::Enum(StrId::STR_HIDE_BATTERY, &InkMODSettings::hideBatteryPercentage,
+    add(SettingInfo::Enum(StrId::STR_HIDE_BATTERY, &InkOptimumSettings::hideBatteryPercentage,
                           {StrId::STR_NEVER, StrId::STR_IN_READER, StrId::STR_ALWAYS}, "hideBatteryPercentage",
                           StrId::STR_CAT_DISPLAY));
-    add(SettingInfo::Enum(StrId::STR_HIDE_CLOCK, &InkMODSettings::hideClock,
+    add(SettingInfo::Enum(StrId::STR_HIDE_CLOCK, &InkOptimumSettings::hideClock,
                           {StrId::STR_NEVER, StrId::STR_IN_READER, StrId::STR_ALWAYS}, "hideClock",
                           StrId::STR_CAT_DISPLAY)
-            .withEnumRawValues({InkMODSettings::HIDE_CLOCK_NEVER, InkMODSettings::HIDE_CLOCK_IN_READER,
-                                InkMODSettings::HIDE_CLOCK_ALWAYS}));
+            .withEnumRawValues({InkOptimumSettings::HIDE_CLOCK_NEVER, InkOptimumSettings::HIDE_CLOCK_IN_READER,
+                                InkOptimumSettings::HIDE_CLOCK_ALWAYS}));
     if (!gpio.deviceIsX3()) {
       // X4 has no battery-backed RTC, so it re-syncs time from WiFi/NTP on
       // every boot (see checkSilentBootTimeSyncCandidate() in main.cpp) and on
       // every WiFi connection. This lets X4 users opt out of the clock
       // entirely - no display, no boot-time WiFi join, no Calendar sleep
       // screen. X3 has a real RTC and doesn't need this, so it's not shown there.
-      add(SettingInfo::Toggle(StrId::STR_CLOCK_DISABLED, &InkMODSettings::clockDisabled, "clockDisabled",
+      add(SettingInfo::Toggle(StrId::STR_CLOCK_DISABLED, &InkOptimumSettings::clockDisabled, "clockDisabled",
                               StrId::STR_CAT_DISPLAY, /*invertedToggleDisplay=*/true));
     }
     // Keep this entry in the shared list for JSON save/load regardless of the
     // active X3 cleanup mode. Only the visible display submenu filters it.
     add(SettingInfo::Enum(
-        StrId::STR_REFRESH_FREQ, &InkMODSettings::refreshFrequency,
+        StrId::STR_REFRESH_FREQ, &InkOptimumSettings::refreshFrequency,
         {StrId::STR_PAGES_1, StrId::STR_PAGES_5, StrId::STR_PAGES_10, StrId::STR_PAGES_15,
          StrId::STR_PAGES_30, StrId::STR_NEVER},
         "refreshFrequency", StrId::STR_CAT_DISPLAY));
     if (gpio.deviceIsX3()) {
       add(SettingInfo::Enum(
-              StrId::STR_REFRESH_ACTION, &InkMODSettings::refreshAction,
+              StrId::STR_REFRESH_ACTION, &InkOptimumSettings::refreshAction,
               {StrId::STR_REFRESH_ACTION_ECO, StrId::STR_REFRESH_ACTION_BW_REINFORCEMENT,
                StrId::STR_REFRESH_ACTION_MAXIMUM, StrId::STR_REFRESH_ACTION_FULL},
               "refreshAction", StrId::STR_CAT_DISPLAY)
-              .withEnumRawValues({InkMODSettings::REFRESH_ACTION_ECO,
-                                  InkMODSettings::REFRESH_ACTION_BW_REINFORCEMENT,
-                                  InkMODSettings::REFRESH_ACTION_MAXIMUM,
-                                  InkMODSettings::REFRESH_ACTION_FULL}));
+              .withEnumRawValues({InkOptimumSettings::REFRESH_ACTION_ECO,
+                                  InkOptimumSettings::REFRESH_ACTION_BW_REINFORCEMENT,
+                                  InkOptimumSettings::REFRESH_ACTION_MAXIMUM,
+                                  InkOptimumSettings::REFRESH_ACTION_FULL}));
     }
     add(SettingInfo::Enum(
-            StrId::STR_UI_THEME, &InkMODSettings::uiTheme,
+            StrId::STR_UI_THEME, &InkOptimumSettings::uiTheme,
             {StrId::STR_THEME_CLASSIC, StrId::STR_THEME_MINIMAL, StrId::STR_THEME_LYRA, StrId::STR_THEME_LYRA_EXTENDED,
              StrId::STR_THEME_LYRA_CAROUSEL, StrId::STR_THEME_ROUNDEDRAFF, StrId::STR_THEME_DASHBOARD,
              StrId::STR_THEME_GRID},
             "uiTheme", StrId::STR_CAT_DISPLAY)
-            .withEnumRawValues({InkMODSettings::UI_THEME::CLASSIC, InkMODSettings::UI_THEME::MINIMAL,
-                                InkMODSettings::UI_THEME::LYRA, InkMODSettings::UI_THEME::LYRA_3_COVERS,
-                                InkMODSettings::UI_THEME::LYRA_CAROUSEL,
-                                InkMODSettings::UI_THEME::ROUNDEDRAFF, InkMODSettings::UI_THEME::DASHBOARD,
-                                InkMODSettings::UI_THEME::GRID}));
+            .withEnumRawValues({InkOptimumSettings::UI_THEME::CLASSIC, InkOptimumSettings::UI_THEME::MINIMAL,
+                                InkOptimumSettings::UI_THEME::LYRA, InkOptimumSettings::UI_THEME::LYRA_3_COVERS,
+                                InkOptimumSettings::UI_THEME::LYRA_CAROUSEL,
+                                InkOptimumSettings::UI_THEME::ROUNDEDRAFF, InkOptimumSettings::UI_THEME::DASHBOARD,
+                                InkOptimumSettings::UI_THEME::GRID}));
     // Accessibility: bumps SMALL/UI_10's font IDs up to the next built-in Inter
     // size (UI_12 is already the largest built-in size, so it doesn't change).
     // Applied live - see UiTextSize.h / SettingsActivity::toggleCurrentSetting().
-    add(SettingInfo::Enum(StrId::STR_UI_TEXT_SIZE, &InkMODSettings::uiTextSize,
+    add(SettingInfo::Enum(StrId::STR_UI_TEXT_SIZE, &InkOptimumSettings::uiTextSize,
                           {StrId::STR_NORMAL, StrId::STR_MEDIUM, StrId::STR_LARGE}, "uiTextSize", StrId::STR_CAT_DISPLAY)
-            .withEnumRawValues({InkMODSettings::UI_TEXT_SIZE_OFF, InkMODSettings::UI_TEXT_SIZE_MEDIUM,
-                                InkMODSettings::UI_TEXT_SIZE_LARGE}));
-    add(SettingInfo::Enum(StrId::STR_UI_FONT_STYLE, &InkMODSettings::uiFontStyle,
+            .withEnumRawValues({InkOptimumSettings::UI_TEXT_SIZE_OFF, InkOptimumSettings::UI_TEXT_SIZE_MEDIUM,
+                                InkOptimumSettings::UI_TEXT_SIZE_LARGE}));
+    add(SettingInfo::Enum(StrId::STR_UI_FONT_STYLE, &InkOptimumSettings::uiFontStyle,
                           {StrId::STR_NORMAL, StrId::STR_UI_FONT_BOLD}, "uiFontStyle", StrId::STR_CAT_DISPLAY)
-            .withEnumRawValues({InkMODSettings::UI_FONT_REGULAR, InkMODSettings::UI_FONT_BOLD}));
-    add(SettingInfo::Enum(StrId::STR_RECENT_BOOKS_VIEW, &InkMODSettings::recentBooksView,
+            .withEnumRawValues({InkOptimumSettings::UI_FONT_REGULAR, InkOptimumSettings::UI_FONT_BOLD}));
+    add(SettingInfo::Enum(StrId::STR_RECENT_BOOKS_VIEW, &InkOptimumSettings::recentBooksView,
                           {StrId::STR_LIST_VIEW, StrId::STR_GRID_VIEW}, "recentBooksView", StrId::STR_CAT_DISPLAY));
-    add(SettingInfo::Toggle(StrId::STR_SHOW_HOME_SEARCH, &InkMODSettings::showHomeSearch, "showHomeSearch",
+    add(SettingInfo::Toggle(StrId::STR_SHOW_HOME_SEARCH, &InkOptimumSettings::showHomeSearch, "showHomeSearch",
                             StrId::STR_CAT_DISPLAY));
-    add(SettingInfo::Toggle(StrId::STR_SUNLIGHT_FADING_FIX, &InkMODSettings::fadingFix, "fadingFix",
+    add(SettingInfo::Toggle(StrId::STR_SUNLIGHT_FADING_FIX, &InkOptimumSettings::fadingFix, "fadingFix",
                             StrId::STR_CAT_DISPLAY));
 
-    add(SettingInfo::Toggle(StrId::STR_NIGHT_MODE, &InkMODSettings::screenInverted, "screenInverted"));
-    add(SettingInfo::Toggle(StrId::STR_NIGHT_MODE_SCHEDULE, &InkMODSettings::nightSchedule, "nightSchedule",
+    add(SettingInfo::Toggle(StrId::STR_NIGHT_MODE, &InkOptimumSettings::screenInverted, "screenInverted"));
+    add(SettingInfo::Toggle(StrId::STR_NIGHT_MODE_SCHEDULE, &InkOptimumSettings::nightSchedule, "nightSchedule",
                             StrId::STR_CAT_DISPLAY));
-    add(SettingInfo::Value(StrId::STR_NIGHT_FROM_HOUR, &InkMODSettings::nightFromHour, {0, 23, 1}, "nightFromHour",
+    add(SettingInfo::Value(StrId::STR_NIGHT_FROM_HOUR, &InkOptimumSettings::nightFromHour, {0, 23, 1}, "nightFromHour",
                            StrId::STR_CAT_DISPLAY));
-    add(SettingInfo::Value(StrId::STR_NIGHT_UNTIL_HOUR, &InkMODSettings::nightUntilHour, {0, 23, 1}, "nightUntilHour",
+    add(SettingInfo::Value(StrId::STR_NIGHT_UNTIL_HOUR, &InkOptimumSettings::nightUntilHour, {0, 23, 1}, "nightUntilHour",
                            StrId::STR_CAT_DISPLAY));
     // X4 Pro control-center state. Category-less entries are persisted but
     // not added to the normal settings menu, matching CrossPoint's panel-owned values.
-    add(SettingInfo::Value(StrId::STR_BRIGHTNESS, &InkMODSettings::frontlightBrightness, {1, 100, 1},
+    add(SettingInfo::Value(StrId::STR_BRIGHTNESS, &InkOptimumSettings::frontlightBrightness, {1, 100, 1},
                            "frontlightBrightness"));
-    add(SettingInfo::Value(StrId::STR_WARMTH, &InkMODSettings::frontlightWarmth, {0, 100, 1},
+    add(SettingInfo::Value(StrId::STR_WARMTH, &InkOptimumSettings::frontlightWarmth, {0, 100, 1},
                            "frontlightWarmth"));
-    add(SettingInfo::Toggle(StrId::STR_FRONTLIGHT, &InkMODSettings::frontlightOn, "frontlightOn"));
-    add(SettingInfo::Toggle(StrId::STR_RESTORE_LIGHT_ON_WAKE, &InkMODSettings::frontlightRestoreOnWake,
+    add(SettingInfo::Toggle(StrId::STR_FRONTLIGHT, &InkOptimumSettings::frontlightOn, "frontlightOn"));
+    add(SettingInfo::Toggle(StrId::STR_RESTORE_LIGHT_ON_WAKE, &InkOptimumSettings::frontlightRestoreOnWake,
                             "frontlightRestoreOnWake"));
-    add(SettingInfo::Enum(StrId::STR_TOUCH_READER_CONTROLS, &InkMODSettings::touchReaderControls,
+    add(SettingInfo::Enum(StrId::STR_TOUCH_READER_CONTROLS, &InkOptimumSettings::touchReaderControls,
                           {StrId::STR_STATE_OFF, StrId::STR_TOUCH_MODE_TAP, StrId::STR_TOUCH_MODE_SWIPE,
                            StrId::STR_TOUCH_MODE_INVERTED_TAP, StrId::STR_TOUCH_MODE_FULL_TAP},
                           "touchReaderControls", StrId::STR_CAT_CONTROLS));
     // Panel-owned persistence helper: stored in JSON/web settings but hidden
     // from the normal on-device settings menu.
-    add(SettingInfo::Value(StrId::STR_TOUCH_READER_CONTROLS, &InkMODSettings::touchReaderControlsRestore,
-                           {InkMODSettings::TOUCH_READER_ON, InkMODSettings::TOUCH_READER_FULL_TAP, 1},
+    add(SettingInfo::Value(StrId::STR_TOUCH_READER_CONTROLS, &InkOptimumSettings::touchReaderControlsRestore,
+                           {InkOptimumSettings::TOUCH_READER_ON, InkOptimumSettings::TOUCH_READER_FULL_TAP, 1},
                            "touchReaderControlsRestore"));
 
     // --- Reader ---
     // Built-in font-family entry. Replaced per-call with a registry-aware
     // version when SD fonts are installed.
-    add(SettingInfo::Enum(StrId::STR_FONT_FAMILY, &InkMODSettings::fontFamily, {}, "fontFamily",
+    add(SettingInfo::Enum(StrId::STR_FONT_FAMILY, &InkOptimumSettings::fontFamily, {}, "fontFamily",
                           StrId::STR_CAT_READER));
     add(buildBuiltinFontSizeSetting());
-    add(SettingInfo::Value(StrId::STR_LINE_SPACING, &InkMODSettings::lineHeightPercent,
-                           {InkMODSettings::MIN_LINE_HEIGHT_PERCENT, InkMODSettings::MAX_LINE_HEIGHT_PERCENT,
-                            InkMODSettings::LINE_HEIGHT_PERCENT_STEP},
+    add(SettingInfo::Value(StrId::STR_LINE_SPACING, &InkOptimumSettings::lineHeightPercent,
+                           {InkOptimumSettings::MIN_LINE_HEIGHT_PERCENT, InkOptimumSettings::MAX_LINE_HEIGHT_PERCENT,
+                            InkOptimumSettings::LINE_HEIGHT_PERCENT_STEP},
                            "lineHeightPercent", StrId::STR_CAT_READER));
-    add(SettingInfo::Enum(StrId::STR_ORIENTATION, &InkMODSettings::orientation,
+    add(SettingInfo::Enum(StrId::STR_ORIENTATION, &InkOptimumSettings::orientation,
                           {StrId::STR_PORTRAIT, StrId::STR_LANDSCAPE_CW, StrId::STR_LANDSCAPE_CCW, StrId::STR_INVERTED},
                           "orientation", StrId::STR_CAT_READER)
-            .withEnumRawValues({InkMODSettings::PORTRAIT, InkMODSettings::LANDSCAPE_CW,
-                                InkMODSettings::LANDSCAPE_CCW, InkMODSettings::INVERTED}));
-    add(SettingInfo::Value(StrId::STR_SCREEN_MARGIN, &InkMODSettings::screenMargin, {5, 40, 5}, "screenMargin",
+            .withEnumRawValues({InkOptimumSettings::PORTRAIT, InkOptimumSettings::LANDSCAPE_CW,
+                                InkOptimumSettings::LANDSCAPE_CCW, InkOptimumSettings::INVERTED}));
+    add(SettingInfo::Value(StrId::STR_SCREEN_MARGIN, &InkOptimumSettings::screenMargin, {5, 40, 5}, "screenMargin",
                            StrId::STR_CAT_READER));
-    add(SettingInfo::Value(StrId::STR_SCREEN_MARGIN_TOP, &InkMODSettings::screenMarginTop, {0, 40, 5},
+    add(SettingInfo::Value(StrId::STR_SCREEN_MARGIN_TOP, &InkOptimumSettings::screenMarginTop, {0, 40, 5},
                            "screenMarginTop", StrId::STR_CAT_READER));
-    add(SettingInfo::Value(StrId::STR_SCREEN_MARGIN_BOTTOM, &InkMODSettings::screenMarginBottom, {0, 40, 5},
+    add(SettingInfo::Value(StrId::STR_SCREEN_MARGIN_BOTTOM, &InkOptimumSettings::screenMarginBottom, {0, 40, 5},
                            "screenMarginBottom", StrId::STR_CAT_READER));
-    add(SettingInfo::Toggle(StrId::STR_PUBLISHER_PAGE_NUMBERS, &InkMODSettings::publisherPageNumbers,
+    add(SettingInfo::Toggle(StrId::STR_PUBLISHER_PAGE_NUMBERS, &InkOptimumSettings::publisherPageNumbers,
                             "publisherPageNumbers", StrId::STR_CAT_READER));
     add(SettingInfo::Enum(
-        StrId::STR_PARA_ALIGNMENT, &InkMODSettings::paragraphAlignment,
+        StrId::STR_PARA_ALIGNMENT, &InkOptimumSettings::paragraphAlignment,
         {StrId::STR_JUSTIFY, StrId::STR_ALIGN_LEFT, StrId::STR_CENTER, StrId::STR_ALIGN_RIGHT, StrId::STR_BOOK_S_STYLE},
         "paragraphAlignment", StrId::STR_CAT_READER));
-    add(SettingInfo::Toggle(StrId::STR_EMBEDDED_STYLE, &InkMODSettings::embeddedStyle, "embeddedStyle",
+    add(SettingInfo::Toggle(StrId::STR_EMBEDDED_STYLE, &InkOptimumSettings::embeddedStyle, "embeddedStyle",
                             StrId::STR_CAT_READER));
     if (BoardConfig::isX4Pro() || BoardConfig::isX4Classic()) {
-      add(SettingInfo::Toggle(StrId::STR_PUBLISHER_FONTS, &InkMODSettings::publisherFonts, "publisherFonts",
+      add(SettingInfo::Toggle(StrId::STR_PUBLISHER_FONTS, &InkOptimumSettings::publisherFonts, "publisherFonts",
                               StrId::STR_CAT_READER));
     }
-    add(SettingInfo::Toggle(StrId::STR_BOOK_SPARE_FONT, &InkMODSettings::bookSpareFont, "bookSpareFont",
+    add(SettingInfo::Toggle(StrId::STR_BOOK_SPARE_FONT, &InkOptimumSettings::bookSpareFont, "bookSpareFont",
                             StrId::STR_CAT_READER));
-    add(SettingInfo::Toggle(StrId::STR_HYPHENATION, &InkMODSettings::hyphenationEnabled, "hyphenationEnabled",
+    add(SettingInfo::Toggle(StrId::STR_HYPHENATION, &InkOptimumSettings::hyphenationEnabled, "hyphenationEnabled",
                             StrId::STR_CAT_READER));
     if (BoardConfig::isX4Pro() || BoardConfig::isX4Classic()) {
-      add(SettingInfo::Toggle(StrId::STR_FAST_TEXT_AA, &InkMODSettings::fastTextAa, "fastTextAa",
+      add(SettingInfo::Toggle(StrId::STR_FAST_TEXT_AA, &InkOptimumSettings::fastTextAa, "fastTextAa",
                               StrId::STR_CAT_READER));
     }
-    add(SettingInfo::Toggle(StrId::STR_VOCABULARY_LOG, &InkMODSettings::vocabularyLog, "vocabularyLog",
+    add(SettingInfo::Toggle(StrId::STR_VOCABULARY_LOG, &InkOptimumSettings::vocabularyLog, "vocabularyLog",
                             StrId::STR_CAT_READER));
-    add(SettingInfo::Toggle(StrId::STR_LARGE_HEADINGS, &InkMODSettings::largeHeadings, "largeHeadings",
+    add(SettingInfo::Toggle(StrId::STR_LARGE_HEADINGS, &InkOptimumSettings::largeHeadings, "largeHeadings",
                             StrId::STR_CAT_READER));
-    add(SettingInfo::Toggle(StrId::STR_TEXT_AA, &InkMODSettings::textAntiAliasing, "textAntiAliasing",
+    add(SettingInfo::Toggle(StrId::STR_TEXT_AA, &InkOptimumSettings::textAntiAliasing, "textAntiAliasing",
                             StrId::STR_CAT_READER));
-    add(SettingInfo::Enum(StrId::STR_HIGHLIGHT_STYLE, &InkMODSettings::savedHighlightStyle,
+    add(SettingInfo::Enum(StrId::STR_HIGHLIGHT_STYLE, &InkOptimumSettings::savedHighlightStyle,
                           {StrId::STR_HIGHLIGHT_INVERSE, StrId::STR_HIGHLIGHT_MARKER, StrId::STR_HIGHLIGHT_UNDERLINE},
                           "savedHighlightStyle", StrId::STR_CAT_READER));
-    add(SettingInfo::Toggle(StrId::STR_INLINE_FOOTNOTE_PREVIEWS, &InkMODSettings::inlineFootnotePreviews,
+    add(SettingInfo::Toggle(StrId::STR_INLINE_FOOTNOTE_PREVIEWS, &InkOptimumSettings::inlineFootnotePreviews,
                             "inlineFootnotePreviews", StrId::STR_CAT_READER));
-    add(SettingInfo::Toggle(StrId::STR_READER_DARK_MODE, &InkMODSettings::readerDarkMode, "readerDarkMode",
+    add(SettingInfo::Toggle(StrId::STR_READER_DARK_MODE, &InkOptimumSettings::readerDarkMode, "readerDarkMode",
                             StrId::STR_CAT_READER));
-    add(SettingInfo::Enum(StrId::STR_IMAGES, &InkMODSettings::imageRendering,
+    add(SettingInfo::Enum(StrId::STR_IMAGES, &InkOptimumSettings::imageRendering,
                           {StrId::STR_IMAGES_DISPLAY, StrId::STR_IMAGES_PLACEHOLDER, StrId::STR_IMAGES_SUPPRESS},
                           "imageRendering", StrId::STR_CAT_READER));
-    add(SettingInfo::Enum(StrId::STR_ORNAMENT_MODE, &InkMODSettings::ornamentMode,
+    add(SettingInfo::Enum(StrId::STR_ORNAMENT_MODE, &InkOptimumSettings::ornamentMode,
                           {StrId::STR_ORNAMENT_STANDARD, StrId::STR_ORNAMENT_COMPACT, StrId::STR_ORNAMENT_ALIGNED},
                           "ornamentMode", StrId::STR_CAT_READER));
-    add(SettingInfo::Enum(StrId::STR_EXTRA_SPACING, &InkMODSettings::extraParagraphSpacing,
+    add(SettingInfo::Enum(StrId::STR_EXTRA_SPACING, &InkOptimumSettings::extraParagraphSpacing,
                           {StrId::STR_NONE_OPT, StrId::STR_SMALL, StrId::STR_MEDIUM, StrId::STR_LARGE},
                           "extraParagraphSpacing", StrId::STR_CAT_READER)
             .withEnumRawValues({0, 1, 2, 3}));
-    add(SettingInfo::Enum(StrId::STR_READER_CLOCK_POSITION, &InkMODSettings::readerClockAtBottom,
+    add(SettingInfo::Enum(StrId::STR_READER_CLOCK_POSITION, &InkOptimumSettings::readerClockAtBottom,
                           {StrId::STR_TOP, StrId::STR_BOTTOM}, "readerClockAtBottom", StrId::STR_CAT_READER));
-    add(SettingInfo::Toggle(StrId::STR_FORCE_PARAGRAPH_INDENTS, &InkMODSettings::forceParagraphIndents,
+    add(SettingInfo::Toggle(StrId::STR_FORCE_PARAGRAPH_INDENTS, &InkOptimumSettings::forceParagraphIndents,
                             "forceParagraphIndents", StrId::STR_CAT_READER));
-    add(SettingInfo::Enum(StrId::STR_WORD_SPACING, &InkMODSettings::wordSpacing,
+    add(SettingInfo::Enum(StrId::STR_WORD_SPACING, &InkOptimumSettings::wordSpacing,
                           {StrId::STR_WSP_M4, StrId::STR_WSP_M3, StrId::STR_WSP_M2, StrId::STR_WSP_M1,
                            StrId::STR_WSP_0, StrId::STR_WSP_P1, StrId::STR_WSP_P2, StrId::STR_WSP_P3,
                            StrId::STR_WSP_P4},
                           "wordSpacing", StrId::STR_CAT_READER)
             .withEnumRawValues({8, 7, 6, 5, 0, 1, 2, 3, 4}));
-    add(SettingInfo::Enum(StrId::STR_LETTER_SPACING, &InkMODSettings::letterSpacing,
+    add(SettingInfo::Enum(StrId::STR_LETTER_SPACING, &InkOptimumSettings::letterSpacing,
                           {StrId::STR_LSP_0, StrId::STR_LSP_1, StrId::STR_LSP_2, StrId::STR_LSP_3}, "letterSpacing",
                           StrId::STR_CAT_READER));
-    add(SettingInfo::Enum(StrId::STR_VERTICAL_TEXT, &InkMODSettings::verticalText,
+    add(SettingInfo::Enum(StrId::STR_VERTICAL_TEXT, &InkOptimumSettings::verticalText,
                           {StrId::STR_VERTICAL_AUTO, StrId::STR_VERTICAL_ON, StrId::STR_VERTICAL_OFF}, "verticalText",
                           StrId::STR_CAT_READER)
-            .withEnumRawValues({InkMODSettings::VERTICAL_AUTO, InkMODSettings::VERTICAL_ON, InkMODSettings::VERTICAL_OFF}));
-    add(SettingInfo::Toggle(StrId::STR_BIONIC_READING, &InkMODSettings::bionicReadingEnabled,
+            .withEnumRawValues({InkOptimumSettings::VERTICAL_AUTO, InkOptimumSettings::VERTICAL_ON, InkOptimumSettings::VERTICAL_OFF}));
+    add(SettingInfo::Toggle(StrId::STR_BIONIC_READING, &InkOptimumSettings::bionicReadingEnabled,
                             "bionicReadingEnabled", StrId::STR_CAT_READER));
-    add(SettingInfo::Toggle(StrId::STR_GUIDE_READING, &InkMODSettings::guideReadingEnabled, "guideReadingEnabled",
+    add(SettingInfo::Toggle(StrId::STR_GUIDE_READING, &InkOptimumSettings::guideReadingEnabled, "guideReadingEnabled",
                             StrId::STR_CAT_READER));
 
     // --- Controls ---
-    add(SettingInfo::Enum(StrId::STR_SIDE_BTN_LAYOUT, &InkMODSettings::sideButtonLayout,
+    add(SettingInfo::Enum(StrId::STR_SIDE_BTN_LAYOUT, &InkOptimumSettings::sideButtonLayout,
                           {StrId::STR_DISABLED, StrId::STR_PREV_NEXT, StrId::STR_NEXT_PREV, StrId::STR_NEXT_NEXT},
                           "sideButtonLayout", StrId::STR_CAT_CONTROLS)
-            .withEnumRawValues({InkMODSettings::SIDE_BUTTONS_DISABLED, InkMODSettings::PREV_NEXT,
-                                InkMODSettings::NEXT_PREV, InkMODSettings::NEXT_NEXT}));
-    add(SettingInfo::Enum(StrId::STR_ORIENTATION_AWARE, &InkMODSettings::sideButtonOrientationAware,
+            .withEnumRawValues({InkOptimumSettings::SIDE_BUTTONS_DISABLED, InkOptimumSettings::PREV_NEXT,
+                                InkOptimumSettings::NEXT_PREV, InkOptimumSettings::NEXT_NEXT}));
+    add(SettingInfo::Enum(StrId::STR_ORIENTATION_AWARE, &InkOptimumSettings::sideButtonOrientationAware,
                           {StrId::STR_NO, StrId::STR_YES}, "sideButtonOrientationAware", StrId::STR_CAT_CONTROLS));
     auto sideLongPressSetting =
-        SettingInfo::Enum(StrId::STR_SIDE_BTN_LONG_PRESS, &InkMODSettings::sideButtonLongPress,
+        SettingInfo::Enum(StrId::STR_SIDE_BTN_LONG_PRESS, &InkOptimumSettings::sideButtonLongPress,
                           {StrId::STR_IGNORE, StrId::STR_CHAPTER_SKIP_OPT, StrId::STR_PAGES_10,
                            StrId::STR_CHANGE_FONT_SIZE, StrId::STR_LONG_PRESS_BEHAVIOR_ORIENTATION,
                            StrId::STR_CREATE_CLIPPING},
                           "sideButtonLongPress", StrId::STR_CAT_CONTROLS)
-            .withEnumRawValues({InkMODSettings::SIDE_LONG_OFF, InkMODSettings::SIDE_LONG_CHAPTER_SKIP,
-                                InkMODSettings::SIDE_LONG_PAGE_SKIP_10, InkMODSettings::SIDE_LONG_FONT_SIZE,
-                                InkMODSettings::SIDE_LONG_ORIENTATION_CHANGE, InkMODSettings::SIDE_LONG_CREATE_CLIPPING});
+            .withEnumRawValues({InkOptimumSettings::SIDE_LONG_OFF, InkOptimumSettings::SIDE_LONG_CHAPTER_SKIP,
+                                InkOptimumSettings::SIDE_LONG_PAGE_SKIP_10, InkOptimumSettings::SIDE_LONG_FONT_SIZE,
+                                InkOptimumSettings::SIDE_LONG_ORIENTATION_CHANGE, InkOptimumSettings::SIDE_LONG_CREATE_CLIPPING});
     // X3 and X4 Pro have one physical page button on each side. "Previous Page"
     // is intended for the NEXT_NEXT layout from the sketch: a short press on
     // either side advances, while holding either side goes back one page.
     if (gpio.deviceIsX3() || BoardConfig::isX4Pro()) {
       sideLongPressSetting.enumValues.push_back(StrId::STR_PREVIOUS_PAGE);
-      sideLongPressSetting.enumRawValues.push_back(InkMODSettings::SIDE_LONG_PREVIOUS_PAGE);
+      sideLongPressSetting.enumRawValues.push_back(InkOptimumSettings::SIDE_LONG_PREVIOUS_PAGE);
     }
     add(std::move(sideLongPressSetting));
-    add(SettingInfo::Enum(StrId::STR_ORIENTATION_AWARE, &InkMODSettings::frontButtonOrientationAware,
+    add(SettingInfo::Enum(StrId::STR_ORIENTATION_AWARE, &InkOptimumSettings::frontButtonOrientationAware,
                           {StrId::STR_NO, StrId::STR_NAV_BUTTONS, StrId::STR_ALL_BUTTONS},
                           "frontButtonOrientationAware", StrId::STR_CAT_CONTROLS));
-    add(SettingInfo::Enum(StrId::STR_LONG_PRESS_BEHAVIOR, &InkMODSettings::longPressButtonBehavior,
+    add(SettingInfo::Enum(StrId::STR_LONG_PRESS_BEHAVIOR, &InkOptimumSettings::longPressButtonBehavior,
                           {StrId::STR_LONG_PRESS_BEHAVIOR_OFF, StrId::STR_LONG_PRESS_BEHAVIOR_SKIP,
                            StrId::STR_PAGES_10, StrId::STR_CHANGE_FONT_SIZE,
                            StrId::STR_LONG_PRESS_BEHAVIOR_ORIENTATION, StrId::STR_CREATE_CLIPPING},
                           "longPressButtonBehavior", StrId::STR_CAT_CONTROLS)
-            .withEnumRawValues({InkMODSettings::OFF, InkMODSettings::CHAPTER_SKIP, InkMODSettings::PAGE_SKIP_10,
-                                InkMODSettings::FONT_SIZE_CHANGE, InkMODSettings::ORIENTATION_CHANGE,
-                                InkMODSettings::LONG_PRESS_CREATE_CLIPPING}));
-    add(SettingInfo::Enum(StrId::STR_POWER_WAKE, &InkMODSettings::powerWakeMode,
+            .withEnumRawValues({InkOptimumSettings::OFF, InkOptimumSettings::CHAPTER_SKIP, InkOptimumSettings::PAGE_SKIP_10,
+                                InkOptimumSettings::FONT_SIZE_CHANGE, InkOptimumSettings::ORIENTATION_CHANGE,
+                                InkOptimumSettings::LONG_PRESS_CREATE_CLIPPING}));
+    add(SettingInfo::Enum(StrId::STR_POWER_WAKE, &InkOptimumSettings::powerWakeMode,
                           {StrId::STR_POWER_WAKE_AUTO, StrId::STR_POWER_WAKE_SHORT, StrId::STR_POWER_WAKE_LONG},
                           "powerWakeMode", StrId::STR_CAT_CONTROLS));
-    add(SettingInfo::Enum(StrId::STR_SHORT_PWR_BTN, &InkMODSettings::shortPwrBtn,
+    add(SettingInfo::Enum(StrId::STR_SHORT_PWR_BTN, &InkOptimumSettings::shortPwrBtn,
                           {StrId::STR_IGNORE,
                            StrId::STR_SLEEP,
                            StrId::STR_QUICK_RESUME_TIMEOUT,
@@ -557,32 +557,32 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
                            StrId::STR_MENU,
                            StrId::STR_FRONTLIGHT},
                           "shortPwrBtn", StrId::STR_CAT_CONTROLS)
-            .withEnumRawValues({InkMODSettings::IGNORE,
-                                InkMODSettings::SLEEP,
-                                InkMODSettings::QUICK_RESUME_SLEEP,
-                                InkMODSettings::PAGE_TURN,
-                                InkMODSettings::TOGGLE_BOOKMARK,
-                                InkMODSettings::READING_STATS,
-                                InkMODSettings::MARK_FINISHED,
-                                InkMODSettings::FORCE_REFRESH,
-                                InkMODSettings::REINFORCE_SCREEN,
-                                InkMODSettings::TOGGLE_FONT,
-                                InkMODSettings::TOGGLE_GUIDE_DOTS,
-                                InkMODSettings::TOGGLE_BIONIC_READING,
-                                InkMODSettings::CYCLE_PAGE_TURN,
-                                InkMODSettings::FILE_TRANSFER,
-                                InkMODSettings::CALIBRE_WIRELESS,
-                                InkMODSettings::JOIN_NETWORK,
-                                InkMODSettings::CREATE_HOTSPOT,
-                                InkMODSettings::SCREENSHOT,
-                                InkMODSettings::TOGGLE_DARK_MODE,
-                                InkMODSettings::FOOTNOTES,
-                                InkMODSettings::FILE_BROWSER,
-                                InkMODSettings::DICTIONARY_LOOKUP,
-                                InkMODSettings::CREATE_CLIPPING,
-                                InkMODSettings::OPEN_READER_MENU,
-                                InkMODSettings::TOGGLE_FRONTLIGHT}));
-    add(SettingInfo::Enum(StrId::STR_LONG_PRESS_ACTION, &InkMODSettings::longPwrBtn,
+            .withEnumRawValues({InkOptimumSettings::IGNORE,
+                                InkOptimumSettings::SLEEP,
+                                InkOptimumSettings::QUICK_RESUME_SLEEP,
+                                InkOptimumSettings::PAGE_TURN,
+                                InkOptimumSettings::TOGGLE_BOOKMARK,
+                                InkOptimumSettings::READING_STATS,
+                                InkOptimumSettings::MARK_FINISHED,
+                                InkOptimumSettings::FORCE_REFRESH,
+                                InkOptimumSettings::REINFORCE_SCREEN,
+                                InkOptimumSettings::TOGGLE_FONT,
+                                InkOptimumSettings::TOGGLE_GUIDE_DOTS,
+                                InkOptimumSettings::TOGGLE_BIONIC_READING,
+                                InkOptimumSettings::CYCLE_PAGE_TURN,
+                                InkOptimumSettings::FILE_TRANSFER,
+                                InkOptimumSettings::CALIBRE_WIRELESS,
+                                InkOptimumSettings::JOIN_NETWORK,
+                                InkOptimumSettings::CREATE_HOTSPOT,
+                                InkOptimumSettings::SCREENSHOT,
+                                InkOptimumSettings::TOGGLE_DARK_MODE,
+                                InkOptimumSettings::FOOTNOTES,
+                                InkOptimumSettings::FILE_BROWSER,
+                                InkOptimumSettings::DICTIONARY_LOOKUP,
+                                InkOptimumSettings::CREATE_CLIPPING,
+                                InkOptimumSettings::OPEN_READER_MENU,
+                                InkOptimumSettings::TOGGLE_FRONTLIGHT}));
+    add(SettingInfo::Enum(StrId::STR_LONG_PRESS_ACTION, &InkOptimumSettings::longPwrBtn,
                           {StrId::STR_IGNORE,
                            StrId::STR_SLEEP,
                            StrId::STR_QUICK_RESUME_TIMEOUT,
@@ -607,38 +607,38 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
                            StrId::STR_DICTIONARY,
                            StrId::STR_CREATE_CLIPPING},
                           "longPwrBtn", StrId::STR_CAT_CONTROLS)
-            .withEnumRawValues({InkMODSettings::IGNORE,
-                                InkMODSettings::SLEEP,
-                                InkMODSettings::QUICK_RESUME_SLEEP,
-                                InkMODSettings::PAGE_TURN,
-                                InkMODSettings::TOGGLE_BOOKMARK,
-                                InkMODSettings::READING_STATS,
-                                InkMODSettings::MARK_FINISHED,
-                                InkMODSettings::FORCE_REFRESH,
-                                InkMODSettings::REINFORCE_SCREEN,
-                                InkMODSettings::TOGGLE_FONT,
-                                InkMODSettings::TOGGLE_GUIDE_DOTS,
-                                InkMODSettings::TOGGLE_BIONIC_READING,
-                                InkMODSettings::CYCLE_PAGE_TURN,
-                                InkMODSettings::FILE_TRANSFER,
-                                InkMODSettings::CALIBRE_WIRELESS,
-                                InkMODSettings::JOIN_NETWORK,
-                                InkMODSettings::CREATE_HOTSPOT,
-                                InkMODSettings::SCREENSHOT,
-                                InkMODSettings::TOGGLE_DARK_MODE,
-                                InkMODSettings::FOOTNOTES,
-                                InkMODSettings::FILE_BROWSER,
-                                InkMODSettings::DICTIONARY_LOOKUP,
-                                InkMODSettings::CREATE_CLIPPING}));
-    add(SettingInfo::Toggle(StrId::STR_EARLY_FIRST_PAGE, &InkMODSettings::earlyFirstPage, "earlyFirstPage",
+            .withEnumRawValues({InkOptimumSettings::IGNORE,
+                                InkOptimumSettings::SLEEP,
+                                InkOptimumSettings::QUICK_RESUME_SLEEP,
+                                InkOptimumSettings::PAGE_TURN,
+                                InkOptimumSettings::TOGGLE_BOOKMARK,
+                                InkOptimumSettings::READING_STATS,
+                                InkOptimumSettings::MARK_FINISHED,
+                                InkOptimumSettings::FORCE_REFRESH,
+                                InkOptimumSettings::REINFORCE_SCREEN,
+                                InkOptimumSettings::TOGGLE_FONT,
+                                InkOptimumSettings::TOGGLE_GUIDE_DOTS,
+                                InkOptimumSettings::TOGGLE_BIONIC_READING,
+                                InkOptimumSettings::CYCLE_PAGE_TURN,
+                                InkOptimumSettings::FILE_TRANSFER,
+                                InkOptimumSettings::CALIBRE_WIRELESS,
+                                InkOptimumSettings::JOIN_NETWORK,
+                                InkOptimumSettings::CREATE_HOTSPOT,
+                                InkOptimumSettings::SCREENSHOT,
+                                InkOptimumSettings::TOGGLE_DARK_MODE,
+                                InkOptimumSettings::FOOTNOTES,
+                                InkOptimumSettings::FILE_BROWSER,
+                                InkOptimumSettings::DICTIONARY_LOOKUP,
+                                InkOptimumSettings::CREATE_CLIPPING}));
+    add(SettingInfo::Toggle(StrId::STR_EARLY_FIRST_PAGE, &InkOptimumSettings::earlyFirstPage, "earlyFirstPage",
                             StrId::STR_CAT_READER));
-    add(SettingInfo::Enum(StrId::STR_RULED_LINES, &InkMODSettings::ruledLines,
+    add(SettingInfo::Enum(StrId::STR_RULED_LINES, &InkOptimumSettings::ruledLines,
                           {StrId::STR_NONE_OPT, StrId::STR_LIGHT, StrId::STR_MEDIUM, StrId::STR_DARK}, "ruledLines",
                           StrId::STR_CAT_READER));
-    add(SettingInfo::Enum(StrId::STR_READER_MENU_STYLE, &InkMODSettings::readerMenuStyle,
+    add(SettingInfo::Enum(StrId::STR_READER_MENU_STYLE, &InkOptimumSettings::readerMenuStyle,
                           {StrId::STR_MENU_STYLE_LIST, StrId::STR_MENU_STYLE_TOOLBAR}, "readerMenuStyle",
                           StrId::STR_CAT_READER));
-    add(SettingInfo::Enum(StrId::STR_DOUBLE_PWR_BTN, &InkMODSettings::doublePwrBtn,
+    add(SettingInfo::Enum(StrId::STR_DOUBLE_PWR_BTN, &InkOptimumSettings::doublePwrBtn,
                           {StrId::STR_IGNORE,
                            StrId::STR_SLEEP,
                            StrId::STR_QUICK_RESUME_TIMEOUT,
@@ -665,33 +665,33 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
                            StrId::STR_MENU,
                            StrId::STR_FRONTLIGHT},
                           "doublePwrBtn", StrId::STR_CAT_CONTROLS)
-            .withEnumRawValues({InkMODSettings::IGNORE,
-                                InkMODSettings::SLEEP,
-                                InkMODSettings::QUICK_RESUME_SLEEP,
-                                InkMODSettings::PAGE_TURN,
-                                InkMODSettings::TOGGLE_BOOKMARK,
-                                InkMODSettings::READING_STATS,
-                                InkMODSettings::MARK_FINISHED,
-                                InkMODSettings::FORCE_REFRESH,
-                                InkMODSettings::REINFORCE_SCREEN,
-                                InkMODSettings::TOGGLE_FONT,
-                                InkMODSettings::TOGGLE_GUIDE_DOTS,
-                                InkMODSettings::TOGGLE_BIONIC_READING,
-                                InkMODSettings::CYCLE_PAGE_TURN,
-                                InkMODSettings::FILE_TRANSFER,
-                                InkMODSettings::CALIBRE_WIRELESS,
-                                InkMODSettings::JOIN_NETWORK,
-                                InkMODSettings::CREATE_HOTSPOT,
-                                InkMODSettings::SCREENSHOT,
-                                InkMODSettings::TOGGLE_DARK_MODE,
-                                InkMODSettings::FOOTNOTES,
-                                InkMODSettings::FILE_BROWSER,
-                                InkMODSettings::DICTIONARY_LOOKUP,
-                                InkMODSettings::CREATE_CLIPPING,
-                                InkMODSettings::OPEN_READER_MENU,
-                                InkMODSettings::TOGGLE_FRONTLIGHT}));
+            .withEnumRawValues({InkOptimumSettings::IGNORE,
+                                InkOptimumSettings::SLEEP,
+                                InkOptimumSettings::QUICK_RESUME_SLEEP,
+                                InkOptimumSettings::PAGE_TURN,
+                                InkOptimumSettings::TOGGLE_BOOKMARK,
+                                InkOptimumSettings::READING_STATS,
+                                InkOptimumSettings::MARK_FINISHED,
+                                InkOptimumSettings::FORCE_REFRESH,
+                                InkOptimumSettings::REINFORCE_SCREEN,
+                                InkOptimumSettings::TOGGLE_FONT,
+                                InkOptimumSettings::TOGGLE_GUIDE_DOTS,
+                                InkOptimumSettings::TOGGLE_BIONIC_READING,
+                                InkOptimumSettings::CYCLE_PAGE_TURN,
+                                InkOptimumSettings::FILE_TRANSFER,
+                                InkOptimumSettings::CALIBRE_WIRELESS,
+                                InkOptimumSettings::JOIN_NETWORK,
+                                InkOptimumSettings::CREATE_HOTSPOT,
+                                InkOptimumSettings::SCREENSHOT,
+                                InkOptimumSettings::TOGGLE_DARK_MODE,
+                                InkOptimumSettings::FOOTNOTES,
+                                InkOptimumSettings::FILE_BROWSER,
+                                InkOptimumSettings::DICTIONARY_LOOKUP,
+                                InkOptimumSettings::CREATE_CLIPPING,
+                                InkOptimumSettings::OPEN_READER_MENU,
+                                InkOptimumSettings::TOGGLE_FRONTLIGHT}));
     add(SettingInfo::Enum(
-            StrId::STR_LONG_PRESS_MENU_ACTION, &InkMODSettings::longPressMenuAction,
+            StrId::STR_LONG_PRESS_MENU_ACTION, &InkOptimumSettings::longPressMenuAction,
             {StrId::STR_IGNORE, StrId::STR_SLEEP, StrId::STR_TOGGLE_BOOKMARK, StrId::STR_READING_STATS,
              StrId::STR_MARK_FINISHED, StrId::STR_FORCE_REFRESH, StrId::STR_CHANGE_FONT, StrId::STR_TOGGLE_GUIDE_DOTS,
              StrId::STR_TOGGLE_BIONIC_READING, StrId::STR_CYCLE_PAGE_TURN,
@@ -701,21 +701,21 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
              StrId::STR_DICTIONARY, StrId::STR_CREATE_CLIPPING, StrId::STR_ROTATE_FLIP},
             "longPressMenuAction", StrId::STR_CAT_CONTROLS)
             .withEnumRawValues(
-                {InkMODSettings::LONG_MENU_OFF, InkMODSettings::LONG_MENU_SLEEP,
-                 InkMODSettings::LONG_MENU_TOGGLE_BOOKMARK, InkMODSettings::LONG_MENU_READING_STATS,
-                 InkMODSettings::LONG_MENU_MARK_FINISHED, InkMODSettings::LONG_MENU_REFRESH_SCREEN,
-                 InkMODSettings::LONG_MENU_CHANGE_FONT, InkMODSettings::LONG_MENU_TOGGLE_GUIDE_DOTS,
-                 InkMODSettings::LONG_MENU_TOGGLE_BIONIC, InkMODSettings::LONG_MENU_CYCLE_PAGE_TURN,
-                 InkMODSettings::LONG_MENU_FILE_TRANSFER,
-                 InkMODSettings::LONG_MENU_CALIBRE_WIRELESS, InkMODSettings::LONG_MENU_JOIN_NETWORK,
-                 InkMODSettings::LONG_MENU_CREATE_HOTSPOT, InkMODSettings::LONG_MENU_SCREENSHOT,
-                 InkMODSettings::LONG_MENU_TOGGLE_DARK_MODE, InkMODSettings::LONG_MENU_FOOTNOTES,
-                 InkMODSettings::LONG_MENU_FILE_BROWSER, InkMODSettings::LONG_MENU_SYNC_PROGRESS,
-                 InkMODSettings::LONG_MENU_QUICK_SYNC,
-                 InkMODSettings::LONG_MENU_DICTIONARY_LOOKUP, InkMODSettings::LONG_MENU_CREATE_CLIPPING,
-                 InkMODSettings::LONG_MENU_ROTATE_FLIP}));
+                {InkOptimumSettings::LONG_MENU_OFF, InkOptimumSettings::LONG_MENU_SLEEP,
+                 InkOptimumSettings::LONG_MENU_TOGGLE_BOOKMARK, InkOptimumSettings::LONG_MENU_READING_STATS,
+                 InkOptimumSettings::LONG_MENU_MARK_FINISHED, InkOptimumSettings::LONG_MENU_REFRESH_SCREEN,
+                 InkOptimumSettings::LONG_MENU_CHANGE_FONT, InkOptimumSettings::LONG_MENU_TOGGLE_GUIDE_DOTS,
+                 InkOptimumSettings::LONG_MENU_TOGGLE_BIONIC, InkOptimumSettings::LONG_MENU_CYCLE_PAGE_TURN,
+                 InkOptimumSettings::LONG_MENU_FILE_TRANSFER,
+                 InkOptimumSettings::LONG_MENU_CALIBRE_WIRELESS, InkOptimumSettings::LONG_MENU_JOIN_NETWORK,
+                 InkOptimumSettings::LONG_MENU_CREATE_HOTSPOT, InkOptimumSettings::LONG_MENU_SCREENSHOT,
+                 InkOptimumSettings::LONG_MENU_TOGGLE_DARK_MODE, InkOptimumSettings::LONG_MENU_FOOTNOTES,
+                 InkOptimumSettings::LONG_MENU_FILE_BROWSER, InkOptimumSettings::LONG_MENU_SYNC_PROGRESS,
+                 InkOptimumSettings::LONG_MENU_QUICK_SYNC,
+                 InkOptimumSettings::LONG_MENU_DICTIONARY_LOOKUP, InkOptimumSettings::LONG_MENU_CREATE_CLIPPING,
+                 InkOptimumSettings::LONG_MENU_ROTATE_FLIP}));
     add(SettingInfo::Enum(
-            StrId::STR_LONG_PRESS_BACK_ACTION, &InkMODSettings::longPressBackAction,
+            StrId::STR_LONG_PRESS_BACK_ACTION, &InkOptimumSettings::longPressBackAction,
             {StrId::STR_IGNORE, StrId::STR_SLEEP, StrId::STR_TOGGLE_BOOKMARK, StrId::STR_READING_STATS,
              StrId::STR_MARK_FINISHED, StrId::STR_FORCE_REFRESH, StrId::STR_CHANGE_FONT, StrId::STR_TOGGLE_GUIDE_DOTS,
              StrId::STR_TOGGLE_BIONIC_READING, StrId::STR_CYCLE_PAGE_TURN,
@@ -725,20 +725,20 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
              StrId::STR_DICTIONARY, StrId::STR_CREATE_CLIPPING, StrId::STR_ROTATE_FLIP},
             "longPressBackAction", StrId::STR_CAT_CONTROLS)
             .withEnumRawValues(
-                {InkMODSettings::LONG_MENU_OFF, InkMODSettings::LONG_MENU_SLEEP,
-                 InkMODSettings::LONG_MENU_TOGGLE_BOOKMARK, InkMODSettings::LONG_MENU_READING_STATS,
-                 InkMODSettings::LONG_MENU_MARK_FINISHED, InkMODSettings::LONG_MENU_REFRESH_SCREEN,
-                 InkMODSettings::LONG_MENU_CHANGE_FONT, InkMODSettings::LONG_MENU_TOGGLE_GUIDE_DOTS,
-                 InkMODSettings::LONG_MENU_TOGGLE_BIONIC, InkMODSettings::LONG_MENU_CYCLE_PAGE_TURN,
-                 InkMODSettings::LONG_MENU_FILE_TRANSFER,
-                 InkMODSettings::LONG_MENU_CALIBRE_WIRELESS, InkMODSettings::LONG_MENU_JOIN_NETWORK,
-                 InkMODSettings::LONG_MENU_CREATE_HOTSPOT, InkMODSettings::LONG_MENU_SCREENSHOT,
-                 InkMODSettings::LONG_MENU_TOGGLE_DARK_MODE, InkMODSettings::LONG_MENU_FOOTNOTES,
-                 InkMODSettings::LONG_MENU_FILE_BROWSER, InkMODSettings::LONG_MENU_SYNC_PROGRESS,
-                 InkMODSettings::LONG_MENU_QUICK_SYNC,
-                 InkMODSettings::LONG_MENU_DICTIONARY_LOOKUP, InkMODSettings::LONG_MENU_CREATE_CLIPPING,
-                 InkMODSettings::LONG_MENU_ROTATE_FLIP}));
-    add(SettingInfo::Enum(StrId::STR_HOME_DOUBLE_PRESS_ACTION, &InkMODSettings::homeDoublePressAction,
+                {InkOptimumSettings::LONG_MENU_OFF, InkOptimumSettings::LONG_MENU_SLEEP,
+                 InkOptimumSettings::LONG_MENU_TOGGLE_BOOKMARK, InkOptimumSettings::LONG_MENU_READING_STATS,
+                 InkOptimumSettings::LONG_MENU_MARK_FINISHED, InkOptimumSettings::LONG_MENU_REFRESH_SCREEN,
+                 InkOptimumSettings::LONG_MENU_CHANGE_FONT, InkOptimumSettings::LONG_MENU_TOGGLE_GUIDE_DOTS,
+                 InkOptimumSettings::LONG_MENU_TOGGLE_BIONIC, InkOptimumSettings::LONG_MENU_CYCLE_PAGE_TURN,
+                 InkOptimumSettings::LONG_MENU_FILE_TRANSFER,
+                 InkOptimumSettings::LONG_MENU_CALIBRE_WIRELESS, InkOptimumSettings::LONG_MENU_JOIN_NETWORK,
+                 InkOptimumSettings::LONG_MENU_CREATE_HOTSPOT, InkOptimumSettings::LONG_MENU_SCREENSHOT,
+                 InkOptimumSettings::LONG_MENU_TOGGLE_DARK_MODE, InkOptimumSettings::LONG_MENU_FOOTNOTES,
+                 InkOptimumSettings::LONG_MENU_FILE_BROWSER, InkOptimumSettings::LONG_MENU_SYNC_PROGRESS,
+                 InkOptimumSettings::LONG_MENU_QUICK_SYNC,
+                 InkOptimumSettings::LONG_MENU_DICTIONARY_LOOKUP, InkOptimumSettings::LONG_MENU_CREATE_CLIPPING,
+                 InkOptimumSettings::LONG_MENU_ROTATE_FLIP}));
+    add(SettingInfo::Enum(StrId::STR_HOME_DOUBLE_PRESS_ACTION, &InkOptimumSettings::homeDoublePressAction,
                           {StrId::STR_IGNORE,
                            StrId::STR_SLEEP,
                            StrId::STR_QUICK_RESUME_TIMEOUT,
@@ -765,32 +765,32 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
                            StrId::STR_MENU,
                            StrId::STR_FRONTLIGHT},
                           "homeDoublePressAction", StrId::STR_CAT_CONTROLS)
-            .withEnumRawValues({InkMODSettings::IGNORE,
-                                InkMODSettings::SLEEP,
-                                InkMODSettings::QUICK_RESUME_SLEEP,
-                                InkMODSettings::PAGE_TURN,
-                                InkMODSettings::TOGGLE_BOOKMARK,
-                                InkMODSettings::READING_STATS,
-                                InkMODSettings::MARK_FINISHED,
-                                InkMODSettings::FORCE_REFRESH,
-                                InkMODSettings::REINFORCE_SCREEN,
-                                InkMODSettings::TOGGLE_FONT,
-                                InkMODSettings::TOGGLE_GUIDE_DOTS,
-                                InkMODSettings::TOGGLE_BIONIC_READING,
-                                InkMODSettings::CYCLE_PAGE_TURN,
-                                InkMODSettings::FILE_TRANSFER,
-                                InkMODSettings::CALIBRE_WIRELESS,
-                                InkMODSettings::JOIN_NETWORK,
-                                InkMODSettings::CREATE_HOTSPOT,
-                                InkMODSettings::SCREENSHOT,
-                                InkMODSettings::TOGGLE_DARK_MODE,
-                                InkMODSettings::FOOTNOTES,
-                                InkMODSettings::FILE_BROWSER,
-                                InkMODSettings::DICTIONARY_LOOKUP,
-                                InkMODSettings::CREATE_CLIPPING,
-                                InkMODSettings::OPEN_READER_MENU,
-                                InkMODSettings::TOGGLE_FRONTLIGHT}));
-    add(SettingInfo::Enum(StrId::STR_HOME_LONG_PRESS_ACTION, &InkMODSettings::homeLongPressAction,
+            .withEnumRawValues({InkOptimumSettings::IGNORE,
+                                InkOptimumSettings::SLEEP,
+                                InkOptimumSettings::QUICK_RESUME_SLEEP,
+                                InkOptimumSettings::PAGE_TURN,
+                                InkOptimumSettings::TOGGLE_BOOKMARK,
+                                InkOptimumSettings::READING_STATS,
+                                InkOptimumSettings::MARK_FINISHED,
+                                InkOptimumSettings::FORCE_REFRESH,
+                                InkOptimumSettings::REINFORCE_SCREEN,
+                                InkOptimumSettings::TOGGLE_FONT,
+                                InkOptimumSettings::TOGGLE_GUIDE_DOTS,
+                                InkOptimumSettings::TOGGLE_BIONIC_READING,
+                                InkOptimumSettings::CYCLE_PAGE_TURN,
+                                InkOptimumSettings::FILE_TRANSFER,
+                                InkOptimumSettings::CALIBRE_WIRELESS,
+                                InkOptimumSettings::JOIN_NETWORK,
+                                InkOptimumSettings::CREATE_HOTSPOT,
+                                InkOptimumSettings::SCREENSHOT,
+                                InkOptimumSettings::TOGGLE_DARK_MODE,
+                                InkOptimumSettings::FOOTNOTES,
+                                InkOptimumSettings::FILE_BROWSER,
+                                InkOptimumSettings::DICTIONARY_LOOKUP,
+                                InkOptimumSettings::CREATE_CLIPPING,
+                                InkOptimumSettings::OPEN_READER_MENU,
+                                InkOptimumSettings::TOGGLE_FRONTLIGHT}));
+    add(SettingInfo::Enum(StrId::STR_HOME_LONG_PRESS_ACTION, &InkOptimumSettings::homeLongPressAction,
                           {StrId::STR_IGNORE,
                            StrId::STR_SLEEP,
                            StrId::STR_QUICK_RESUME_TIMEOUT,
@@ -817,32 +817,32 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
                            StrId::STR_MENU,
                            StrId::STR_FRONTLIGHT},
                           "homeLongPressAction", StrId::STR_CAT_CONTROLS)
-            .withEnumRawValues({InkMODSettings::IGNORE,
-                                InkMODSettings::SLEEP,
-                                InkMODSettings::QUICK_RESUME_SLEEP,
-                                InkMODSettings::PAGE_TURN,
-                                InkMODSettings::TOGGLE_BOOKMARK,
-                                InkMODSettings::READING_STATS,
-                                InkMODSettings::MARK_FINISHED,
-                                InkMODSettings::FORCE_REFRESH,
-                                InkMODSettings::REINFORCE_SCREEN,
-                                InkMODSettings::TOGGLE_FONT,
-                                InkMODSettings::TOGGLE_GUIDE_DOTS,
-                                InkMODSettings::TOGGLE_BIONIC_READING,
-                                InkMODSettings::CYCLE_PAGE_TURN,
-                                InkMODSettings::FILE_TRANSFER,
-                                InkMODSettings::CALIBRE_WIRELESS,
-                                InkMODSettings::JOIN_NETWORK,
-                                InkMODSettings::CREATE_HOTSPOT,
-                                InkMODSettings::SCREENSHOT,
-                                InkMODSettings::TOGGLE_DARK_MODE,
-                                InkMODSettings::FOOTNOTES,
-                                InkMODSettings::FILE_BROWSER,
-                                InkMODSettings::DICTIONARY_LOOKUP,
-                                InkMODSettings::CREATE_CLIPPING,
-                                InkMODSettings::OPEN_READER_MENU,
-                                InkMODSettings::TOGGLE_FRONTLIGHT}));
-    add(SettingInfo::Toggle(StrId::STR_PWR_BTN_FOOTNOTE_BACK, &InkMODSettings::pwrBtnFootnoteBack,
+            .withEnumRawValues({InkOptimumSettings::IGNORE,
+                                InkOptimumSettings::SLEEP,
+                                InkOptimumSettings::QUICK_RESUME_SLEEP,
+                                InkOptimumSettings::PAGE_TURN,
+                                InkOptimumSettings::TOGGLE_BOOKMARK,
+                                InkOptimumSettings::READING_STATS,
+                                InkOptimumSettings::MARK_FINISHED,
+                                InkOptimumSettings::FORCE_REFRESH,
+                                InkOptimumSettings::REINFORCE_SCREEN,
+                                InkOptimumSettings::TOGGLE_FONT,
+                                InkOptimumSettings::TOGGLE_GUIDE_DOTS,
+                                InkOptimumSettings::TOGGLE_BIONIC_READING,
+                                InkOptimumSettings::CYCLE_PAGE_TURN,
+                                InkOptimumSettings::FILE_TRANSFER,
+                                InkOptimumSettings::CALIBRE_WIRELESS,
+                                InkOptimumSettings::JOIN_NETWORK,
+                                InkOptimumSettings::CREATE_HOTSPOT,
+                                InkOptimumSettings::SCREENSHOT,
+                                InkOptimumSettings::TOGGLE_DARK_MODE,
+                                InkOptimumSettings::FOOTNOTES,
+                                InkOptimumSettings::FILE_BROWSER,
+                                InkOptimumSettings::DICTIONARY_LOOKUP,
+                                InkOptimumSettings::CREATE_CLIPPING,
+                                InkOptimumSettings::OPEN_READER_MENU,
+                                InkOptimumSettings::TOGGLE_FRONTLIGHT}));
+    add(SettingInfo::Toggle(StrId::STR_PWR_BTN_FOOTNOTE_BACK, &InkOptimumSettings::pwrBtnFootnoteBack,
                             "pwrBtnFootnoteBack", StrId::STR_CAT_CONTROLS));
 
     // --- System ---
@@ -852,28 +852,28 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
                             StrId::STR_CAT_SYSTEM)
             .withObfuscated());
     add(SettingInfo::Value(
-        StrId::STR_TIME_TO_SLEEP, &InkMODSettings::sleepTimeoutMinutes,
-        {InkMODSettings::MIN_SLEEP_TIMEOUT_MINUTES, InkMODSettings::MAX_SLEEP_TIMEOUT_MINUTES, 1},
+        StrId::STR_TIME_TO_SLEEP, &InkOptimumSettings::sleepTimeoutMinutes,
+        {InkOptimumSettings::MIN_SLEEP_TIMEOUT_MINUTES, InkOptimumSettings::MAX_SLEEP_TIMEOUT_MINUTES, 1},
         "sleepTimeoutMinutes", StrId::STR_CAT_SYSTEM));
-    add(SettingInfo::Toggle(StrId::STR_SHOW_HIDDEN_FILES, &InkMODSettings::showHiddenFiles, "showHiddenFiles",
+    add(SettingInfo::Toggle(StrId::STR_SHOW_HIDDEN_FILES, &InkOptimumSettings::showHiddenFiles, "showHiddenFiles",
                             StrId::STR_CAT_SYSTEM));
-    add(SettingInfo::Toggle(StrId::STR_HIDE_FILE_EXTENSION, &InkMODSettings::hideFileExtension, "hideFileExtension",
+    add(SettingInfo::Toggle(StrId::STR_HIDE_FILE_EXTENSION, &InkOptimumSettings::hideFileExtension, "hideFileExtension",
                             StrId::STR_CAT_SYSTEM, /*invertedToggleDisplay=*/true));
-    add(SettingInfo::Enum(StrId::STR_FILE_BROWSER_DISPLAY, &InkMODSettings::fileBrowserDisplay,
+    add(SettingInfo::Enum(StrId::STR_FILE_BROWSER_DISPLAY, &InkOptimumSettings::fileBrowserDisplay,
                           {StrId::STR_FILE_BROWSER_DISPLAY_1_LINE, StrId::STR_FILE_BROWSER_DISPLAY_2_LINES},
                           "fileBrowserDisplay", StrId::STR_CAT_SYSTEM));
-    add(SettingInfo::Toggle(StrId::STR_REMOVE_READ_FROM_RECENTS, &InkMODSettings::removeReadBooksFromRecents,
+    add(SettingInfo::Toggle(StrId::STR_REMOVE_READ_FROM_RECENTS, &InkOptimumSettings::removeReadBooksFromRecents,
                             "removeReadBooksFromRecents", StrId::STR_CAT_SYSTEM));
-    add(SettingInfo::Toggle(StrId::STR_MOVE_FINISHED_TO_READ, &InkMODSettings::moveFinishedToReadFolder,
+    add(SettingInfo::Toggle(StrId::STR_MOVE_FINISHED_TO_READ, &InkOptimumSettings::moveFinishedToReadFolder,
                             "moveFinishedToReadFolder", StrId::STR_CAT_SYSTEM));
-    add(SettingInfo::Toggle(StrId::STR_AUTO_BACKUP_STATS, &InkMODSettings::autoBackupStats, "autoBackupStats",
+    add(SettingInfo::Toggle(StrId::STR_AUTO_BACKUP_STATS, &InkOptimumSettings::autoBackupStats, "autoBackupStats",
                             StrId::STR_CAT_SYSTEM));
-    add(SettingInfo::Value(StrId::STR_IDLE_TIME_THRESHOLD, &InkMODSettings::readingIdleTimeThresholdUnits,
-                           {InkMODSettings::MIN_READING_IDLE_TIME_THRESHOLD_UNITS,
-                            InkMODSettings::MAX_READING_IDLE_TIME_THRESHOLD_UNITS, 1},
+    add(SettingInfo::Value(StrId::STR_IDLE_TIME_THRESHOLD, &InkOptimumSettings::readingIdleTimeThresholdUnits,
+                           {InkOptimumSettings::MIN_READING_IDLE_TIME_THRESHOLD_UNITS,
+                            InkOptimumSettings::MAX_READING_IDLE_TIME_THRESHOLD_UNITS, 1},
                            "readingIdleTimeThresholdUnits", StrId::STR_CAT_SYSTEM));
-#ifdef INKMOD_ENABLE_READING_STATS_TOGGLE
-    add(SettingInfo::Toggle(StrId::STR_TRACK_READING_STATS, &InkMODSettings::trackReadingStats, "trackReadingStats",
+#ifdef INKOPTIMUM_ENABLE_READING_STATS_TOGGLE
+    add(SettingInfo::Toggle(StrId::STR_TRACK_READING_STATS, &InkOptimumSettings::trackReadingStats, "trackReadingStats",
                             StrId::STR_CAT_SYSTEM));
 #endif
 
@@ -912,75 +912,75 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
     // Three values: hidden, chapter-relative, and whole-book.  This must be
     // an enum (not a binary toggle), otherwise JSON loading clamps "By book"
     // (raw value 2) back to "By chapter" after a deep-sleep reboot.
-    add(SettingInfo::Enum(StrId::STR_CHAPTER_PAGE_COUNT, &InkMODSettings::statusBarChapterPageCount,
+    add(SettingInfo::Enum(StrId::STR_CHAPTER_PAGE_COUNT, &InkOptimumSettings::statusBarChapterPageCount,
                           {StrId::STR_HIDE, StrId::STR_PAGE_COUNT_MODE_CHAPTER, StrId::STR_PAGE_COUNT_MODE_BOOK},
                           "statusBarChapterPageCount", StrId::STR_CUSTOMISE_STATUS_BAR));
-    add(SettingInfo::Toggle(StrId::STR_BOOK_PROGRESS_PERCENTAGE, &InkMODSettings::statusBarBookProgressPercentage,
+    add(SettingInfo::Toggle(StrId::STR_BOOK_PROGRESS_PERCENTAGE, &InkOptimumSettings::statusBarBookProgressPercentage,
                             "statusBarBookProgressPercentage", StrId::STR_CUSTOMISE_STATUS_BAR));
-    add(SettingInfo::Enum(StrId::STR_PROGRESS_BAR, &InkMODSettings::statusBarProgressBar,
+    add(SettingInfo::Enum(StrId::STR_PROGRESS_BAR, &InkOptimumSettings::statusBarProgressBar,
                           {StrId::STR_HIDE, StrId::STR_BOOK, StrId::STR_CHAPTER}, "statusBarProgressBar",
                           StrId::STR_CUSTOMISE_STATUS_BAR)
-            .withEnumRawValues({InkMODSettings::HIDE_PROGRESS, InkMODSettings::BOOK_PROGRESS,
-                                InkMODSettings::CHAPTER_PROGRESS}));
-    add(SettingInfo::Enum(StrId::STR_PROGRESS_BAR_THICKNESS, &InkMODSettings::statusBarProgressBarThickness,
+            .withEnumRawValues({InkOptimumSettings::HIDE_PROGRESS, InkOptimumSettings::BOOK_PROGRESS,
+                                InkOptimumSettings::CHAPTER_PROGRESS}));
+    add(SettingInfo::Enum(StrId::STR_PROGRESS_BAR_THICKNESS, &InkOptimumSettings::statusBarProgressBarThickness,
                           {StrId::STR_PROGRESS_BAR_THIN, StrId::STR_PROGRESS_BAR_MEDIUM, StrId::STR_PROGRESS_BAR_THICK},
                           "statusBarProgressBarThickness", StrId::STR_CUSTOMISE_STATUS_BAR));
-    add(SettingInfo::Enum(StrId::STR_STATUS_BAR_TEXT_SIZE, &InkMODSettings::statusBarTextSize,
+    add(SettingInfo::Enum(StrId::STR_STATUS_BAR_TEXT_SIZE, &InkOptimumSettings::statusBarTextSize,
                           {StrId::STR_SMALL, StrId::STR_MEDIUM, StrId::STR_LARGE}, "statusBarTextSize",
                           StrId::STR_CUSTOMISE_STATUS_BAR));
-    add(SettingInfo::Enum(StrId::STR_TITLE, &InkMODSettings::statusBarTitle,
+    add(SettingInfo::Enum(StrId::STR_TITLE, &InkOptimumSettings::statusBarTitle,
                           {StrId::STR_HIDE, StrId::STR_BOOK, StrId::STR_CHAPTER, StrId::STR_SECTION_TITLE}, "statusBarTitle",
                           StrId::STR_CUSTOMISE_STATUS_BAR)
             .withEnumRawValues(
-                {InkMODSettings::HIDE_TITLE, InkMODSettings::BOOK_TITLE, InkMODSettings::CHAPTER_TITLE,
-                 InkMODSettings::SECTION_TITLE}));
-    add(SettingInfo::Enum(StrId::STR_TIME_LEFT, &InkMODSettings::statusBarTimeLeft,
+                {InkOptimumSettings::HIDE_TITLE, InkOptimumSettings::BOOK_TITLE, InkOptimumSettings::CHAPTER_TITLE,
+                 InkOptimumSettings::SECTION_TITLE}));
+    add(SettingInfo::Enum(StrId::STR_TIME_LEFT, &InkOptimumSettings::statusBarTimeLeft,
                           {StrId::STR_HIDE, StrId::STR_CHAPTER, StrId::STR_BOOK}, "statusBarTimeLeft",
                           StrId::STR_CUSTOMISE_STATUS_BAR));
-    add(SettingInfo::Toggle(StrId::STR_BATTERY, &InkMODSettings::statusBarBattery, "statusBarBattery",
+    add(SettingInfo::Toggle(StrId::STR_BATTERY, &InkOptimumSettings::statusBarBattery, "statusBarBattery",
                             StrId::STR_CUSTOMISE_STATUS_BAR));
-    add(SettingInfo::Toggle(StrId::STR_STATUS_BAR_CENTERED, &InkMODSettings::statusBarCentered,
+    add(SettingInfo::Toggle(StrId::STR_STATUS_BAR_CENTERED, &InkOptimumSettings::statusBarCentered,
                             "statusBarCentered", StrId::STR_CUSTOMISE_STATUS_BAR));
-    add(SettingInfo::Enum(StrId::STR_STATUS_BAR_SEPARATOR, &InkMODSettings::statusBarSeparator,
+    add(SettingInfo::Enum(StrId::STR_STATUS_BAR_SEPARATOR, &InkOptimumSettings::statusBarSeparator,
                           {StrId::STR_SEP_BULLET, StrId::STR_SEP_DASH, StrId::STR_SEP_PIPE, StrId::STR_SEP_MIDDLE_DOT},
                           "statusBarSeparator", StrId::STR_CUSTOMISE_STATUS_BAR));
-    add(SettingInfo::Enum(StrId::STR_XTC_STATUS_BAR, &InkMODSettings::xtcStatusBarMode,
+    add(SettingInfo::Enum(StrId::STR_XTC_STATUS_BAR, &InkOptimumSettings::xtcStatusBarMode,
                           {StrId::STR_HIDE, StrId::STR_BOTTOM, StrId::STR_TOP}, "xtcStatusBarMode",
                           StrId::STR_CUSTOMISE_STATUS_BAR));
     // Clock detail entries live under System > Device in the device UI.
     // Range 0..104 = quarter-hour steps from UTC-12:00 to UTC+14:00, biased by 48.
-    add(SettingInfo::Value(StrId::STR_CLOCK_UTC_OFFSET, &InkMODSettings::clockUtcOffsetQ, {0, 104, 1},
+    add(SettingInfo::Value(StrId::STR_CLOCK_UTC_OFFSET, &InkOptimumSettings::clockUtcOffsetQ, {0, 104, 1},
                            "clockUtcOffsetQ", StrId::STR_CAT_SYSTEM));
-    add(SettingInfo::Toggle(StrId::STR_CLOCK_AUTO_OFFSET, &InkMODSettings::clockAutoOffset, "clockAutoOffset",
+    add(SettingInfo::Toggle(StrId::STR_CLOCK_AUTO_OFFSET, &InkOptimumSettings::clockAutoOffset, "clockAutoOffset",
                             StrId::STR_CAT_SYSTEM));
-    add(SettingInfo::Toggle(StrId::STR_WEATHER_ON_HOME, &InkMODSettings::weatherOnHome, "weatherOnHome",
+    add(SettingInfo::Toggle(StrId::STR_WEATHER_ON_HOME, &InkOptimumSettings::weatherOnHome, "weatherOnHome",
                             StrId::STR_CAT_SYSTEM));
-    add(SettingInfo::Toggle(StrId::STR_LIBRARY_ON_HOME, &InkMODSettings::libraryOnHome, "libraryOnHome",
+    add(SettingInfo::Toggle(StrId::STR_LIBRARY_ON_HOME, &InkOptimumSettings::libraryOnHome, "libraryOnHome",
                             StrId::STR_CAT_SYSTEM));
-    add(SettingInfo::Toggle(StrId::STR_PLUGINS, &InkMODSettings::pluginsEnabled, "pluginsEnabled",
+    add(SettingInfo::Toggle(StrId::STR_PLUGINS, &InkOptimumSettings::pluginsEnabled, "pluginsEnabled",
                             StrId::STR_CAT_SYSTEM));
-    add(SettingInfo::Enum(StrId::STR_TLS_MODE, &InkMODSettings::tlsMode,
+    add(SettingInfo::Enum(StrId::STR_TLS_MODE, &InkOptimumSettings::tlsMode,
                           {StrId::STR_TLS_TOFU, StrId::STR_TLS_STRICT, StrId::STR_TLS_OFF}, "tlsMode",
                           StrId::STR_CAT_SYSTEM));
     // Persistence helper (hidden from the menu): the one-time plugin-folder check already ran.
-    add(SettingInfo::Value(StrId::STR_PLUGINS, &InkMODSettings::pluginsMigrated, {0, 1, 1}, "pluginsMigrated"));
-    add(SettingInfo::Enum(StrId::STR_LIB_VIEW, &InkMODSettings::libraryView,
+    add(SettingInfo::Value(StrId::STR_PLUGINS, &InkOptimumSettings::pluginsMigrated, {0, 1, 1}, "pluginsMigrated"));
+    add(SettingInfo::Enum(StrId::STR_LIB_VIEW, &InkOptimumSettings::libraryView,
                           {StrId::STR_LIB_VIEW_NAMES, StrId::STR_LIB_VIEW_DETAILS, StrId::STR_LIB_VIEW_COVERS},
                           "libraryView", StrId::STR_CAT_SYSTEM));
-    add(SettingInfo::Enum(StrId::STR_WIFI_TX_POWER, &InkMODSettings::wifiTxPower,
+    add(SettingInfo::Enum(StrId::STR_WIFI_TX_POWER, &InkOptimumSettings::wifiTxPower,
                           {StrId::STR_WIFI_POWER_MAX, StrId::STR_WIFI_POWER_15, StrId::STR_WIFI_POWER_11,
                            StrId::STR_WIFI_POWER_8, StrId::STR_WIFI_POWER_5},
                           "wifiTxPower", StrId::STR_CAT_SYSTEM));
-    add(SettingInfo::Enum(StrId::STR_CLOCK_FORMAT, &InkMODSettings::clockFormat,
+    add(SettingInfo::Enum(StrId::STR_CLOCK_FORMAT, &InkOptimumSettings::clockFormat,
                           {StrId::STR_CLOCK_FORMAT_24H, StrId::STR_CLOCK_FORMAT_12H}, "clockFormat",
                           StrId::STR_CAT_SYSTEM));
-    add(SettingInfo::Toggle(StrId::STR_CLOCK_POWER_SAVING, &InkMODSettings::clockPowerSaving, "clockPowerSaving",
+    add(SettingInfo::Toggle(StrId::STR_CLOCK_POWER_SAVING, &InkOptimumSettings::clockPowerSaving, "clockPowerSaving",
                             StrId::STR_CAT_SYSTEM));
     // Persistence helper (hidden from the menu): the face the Clock app shows.
-    add(SettingInfo::Value(StrId::STR_CLOCK_FACE, &InkMODSettings::clockFace, {0, 3, 1}, "clockFace"));
+    add(SettingInfo::Value(StrId::STR_CLOCK_FACE, &InkOptimumSettings::clockFace, {0, 3, 1}, "clockFace"));
     // Persistence flag for NTP debounce. Resetting from the web UI forces a re-sync
     // on next WiFi connect, which is useful when crossing time zones.
-    add(SettingInfo::Toggle(StrId::STR_CLOCK_SYNCED, &InkMODSettings::clockHasBeenSynced, "clockHasBeenSynced",
+    add(SettingInfo::Toggle(StrId::STR_CLOCK_SYNCED, &InkOptimumSettings::clockHasBeenSynced, "clockHasBeenSynced",
                             StrId::STR_CAT_SYSTEM));
     // X3 and X4 Classic both have a QMI8658. Keep tilt controls visible
     // even after a transient boot-time I2C probe failure; sensor activity
@@ -992,8 +992,8 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
             setting.nameId == StrId::STR_LONG_PRESS_BACK_ACTION) {
           const uint8_t rawValue =
               setting.nameId == StrId::STR_LONG_PRESS_MENU_ACTION || setting.nameId == StrId::STR_LONG_PRESS_BACK_ACTION
-                  ? static_cast<uint8_t>(InkMODSettings::LONG_MENU_TOGGLE_TILT_PAGE_TURN)
-                  : static_cast<uint8_t>(InkMODSettings::TOGGLE_TILT_PAGE_TURN);
+                  ? static_cast<uint8_t>(InkOptimumSettings::LONG_MENU_TOGGLE_TILT_PAGE_TURN)
+                  : static_cast<uint8_t>(InkOptimumSettings::TOGGLE_TILT_PAGE_TURN);
           insertEnumOptionAfter(setting, StrId::STR_CYCLE_PAGE_TURN, StrId::STR_TILT_PAGE_TURN, rawValue);
         }
       }
@@ -1001,11 +1001,11 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
           v.begin(), v.end(), [](const SettingInfo& setting) { return setting.nameId == StrId::STR_SHORT_PWR_BTN; });
       if (shortPowerButtonIt != v.end()) {
         auto insertPos = v.insert(shortPowerButtonIt + 1,
-                                  SettingInfo::Toggle(StrId::STR_TILT_PAGE_TURN, &InkMODSettings::tiltPageTurn,
+                                  SettingInfo::Toggle(StrId::STR_TILT_PAGE_TURN, &InkOptimumSettings::tiltPageTurn,
                                                       "tiltPageTurn", StrId::STR_CAT_CONTROLS));
         v.insert(
             insertPos + 1,
-            SettingInfo::Enum(StrId::STR_TILT_PAGE_TURN_DIRECTION, &InkMODSettings::tiltPageTurnDirection,
+            SettingInfo::Enum(StrId::STR_TILT_PAGE_TURN_DIRECTION, &InkOptimumSettings::tiltPageTurnDirection,
                               {StrId::STR_TILT_DIRECTION_LEFT_RIGHT, StrId::STR_TILT_DIRECTION_LEFT_RIGHT_INVERTED,
                                StrId::STR_TILT_DIRECTION_FORWARD_BACK, StrId::STR_TILT_DIRECTION_FORWARD_BACK_INVERTED},
                               "tiltPageTurnDirection", StrId::STR_CAT_CONTROLS));
@@ -1063,7 +1063,7 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
           setting.nameId == StrId::STR_DOUBLE_PWR_BTN ||
           setting.nameId == StrId::STR_HOME_DOUBLE_PRESS_ACTION ||
           setting.nameId == StrId::STR_HOME_LONG_PRESS_ACTION) {
-        removeEnumRawValue(setting, static_cast<uint8_t>(InkMODSettings::REINFORCE_SCREEN));
+        removeEnumRawValue(setting, static_cast<uint8_t>(InkOptimumSettings::REINFORCE_SCREEN));
       }
     }
   }
@@ -1074,11 +1074,11 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
     auto shortPowerIt =
         std::find_if(v.begin(), v.end(), [](const SettingInfo& s) { return s.nameId == StrId::STR_SHORT_PWR_BTN; });
     if (shortPowerIt != v.end()) {
-      removeEnumRawValue(*shortPowerIt, static_cast<uint8_t>(InkMODSettings::TOGGLE_FRONTLIGHT));
+      removeEnumRawValue(*shortPowerIt, static_cast<uint8_t>(InkOptimumSettings::TOGGLE_FRONTLIGHT));
     }
     for (auto& setting : v) {
       if (setting.nameId == StrId::STR_DOUBLE_PWR_BTN) {
-        removeEnumRawValue(setting, static_cast<uint8_t>(InkMODSettings::TOGGLE_FRONTLIGHT));
+        removeEnumRawValue(setting, static_cast<uint8_t>(InkOptimumSettings::TOGGLE_FRONTLIGHT));
       }
     }
   }
@@ -1087,7 +1087,7 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
     auto sleepScreenIt =
         std::find_if(v.begin(), v.end(), [](const SettingInfo& s) { return s.nameId == StrId::STR_SLEEP_SCREEN; });
     if (sleepScreenIt != v.end()) {
-      removeEnumRawValue(*sleepScreenIt, static_cast<uint8_t>(InkMODSettings::MINIMAL_STATS_SLEEP));
+      removeEnumRawValue(*sleepScreenIt, static_cast<uint8_t>(InkOptimumSettings::MINIMAL_STATS_SLEEP));
     }
   }
   if (SETTINGS.clockDisabled) {
@@ -1096,10 +1096,10 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
     auto sleepScreenIt =
         std::find_if(v.begin(), v.end(), [](const SettingInfo& s) { return s.nameId == StrId::STR_SLEEP_SCREEN; });
     if (sleepScreenIt != v.end()) {
-      removeEnumRawValue(*sleepScreenIt, static_cast<uint8_t>(InkMODSettings::CALENDAR_SLEEP));
-      removeEnumRawValue(*sleepScreenIt, static_cast<uint8_t>(InkMODSettings::CALENDAR_SLEEP_INVERTED));
-      removeEnumRawValue(*sleepScreenIt, static_cast<uint8_t>(InkMODSettings::CALENDAR_SLEEP_LANDSCAPE));
-      removeEnumRawValue(*sleepScreenIt, static_cast<uint8_t>(InkMODSettings::CALENDAR_SLEEP_LANDSCAPE_INVERTED));
+      removeEnumRawValue(*sleepScreenIt, static_cast<uint8_t>(InkOptimumSettings::CALENDAR_SLEEP));
+      removeEnumRawValue(*sleepScreenIt, static_cast<uint8_t>(InkOptimumSettings::CALENDAR_SLEEP_INVERTED));
+      removeEnumRawValue(*sleepScreenIt, static_cast<uint8_t>(InkOptimumSettings::CALENDAR_SLEEP_LANDSCAPE));
+      removeEnumRawValue(*sleepScreenIt, static_cast<uint8_t>(InkOptimumSettings::CALENDAR_SLEEP_LANDSCAPE_INVERTED));
     }
   }
   return v;
@@ -1248,10 +1248,10 @@ inline std::vector<SettingInfo> buildControlsPowerSettingsList(const std::vector
   addSettingByName(settings, allSettings, StrId::STR_SHORT_PWR_BTN);
   addSettingByName(settings, allSettings, StrId::STR_LONG_PRESS_ACTION);
   addSettingByName(settings, allSettings, StrId::STR_DOUBLE_PWR_BTN);
-  if (SETTINGS.shortPwrBtn == InkMODSettings::SHORT_PWRBTN::FOOTNOTES ||
-      SETTINGS.longPwrBtn == InkMODSettings::SHORT_PWRBTN::FOOTNOTES ||
-      SETTINGS.longPressMenuAction == InkMODSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_FOOTNOTES ||
-      SETTINGS.longPressBackAction == InkMODSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_FOOTNOTES) {
+  if (SETTINGS.shortPwrBtn == InkOptimumSettings::SHORT_PWRBTN::FOOTNOTES ||
+      SETTINGS.longPwrBtn == InkOptimumSettings::SHORT_PWRBTN::FOOTNOTES ||
+      SETTINGS.longPressMenuAction == InkOptimumSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_FOOTNOTES ||
+      SETTINGS.longPressBackAction == InkOptimumSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_FOOTNOTES) {
     addSettingByName(settings, allSettings, StrId::STR_PWR_BTN_FOOTNOTE_BACK);
   }
   return settings;
@@ -1342,7 +1342,7 @@ inline std::vector<SettingInfo> buildDisplayScreenCleanupSettingsList(
     }
   };
   addByName(StrId::STR_REFRESH_ACTION);
-  if (SETTINGS.refreshAction == InkMODSettings::REFRESH_ACTION_FULL) {
+  if (SETTINGS.refreshAction == InkOptimumSettings::REFRESH_ACTION_FULL) {
     addByName(StrId::STR_REFRESH_FREQ);
   }
   return settings;
@@ -1364,8 +1364,8 @@ inline std::vector<SettingInfo> buildDisplaySleepSettingsList(const std::vector<
   addSleepSetting(StrId::STR_SLEEP_SCREEN, StrId::STR_SLEEP_SCREEN_WALLPAPER);
   addSleepSetting(StrId::STR_SLEEP_COVER_MODE, StrId::STR_SLEEP_COVER_MODE_SHORT);
   addSleepSetting(StrId::STR_SLEEP_COVER_FILTER, StrId::STR_SLEEP_COVER_FILTER_SHORT);
-  if (SETTINGS.sleepScreen == InkMODSettings::SLEEP_SCREEN_MODE::CALENDAR_SLEEP ||
-      SETTINGS.sleepScreen == InkMODSettings::SLEEP_SCREEN_MODE::CALENDAR_SLEEP_INVERTED) {
+  if (SETTINGS.sleepScreen == InkOptimumSettings::SLEEP_SCREEN_MODE::CALENDAR_SLEEP ||
+      SETTINGS.sleepScreen == InkOptimumSettings::SLEEP_SCREEN_MODE::CALENDAR_SLEEP_INVERTED) {
     addSleepSetting(StrId::STR_CALENDAR_SLEEP_WEATHER, StrId::STR_CALENDAR_SLEEP_WEATHER);
   }
   addSleepSetting(StrId::STR_TIMEOUT_SLEEP_SCREEN, StrId::STR_TIMEOUT_SLEEP_SCREEN);
@@ -1389,7 +1389,7 @@ inline std::vector<SettingInfo> buildSystemSettingsParentList(const std::vector<
   systemSettings.push_back(SettingInfo::Action(StrId::STR_TLS_FORGET, SettingAction::ForgetTlsPins));
   systemSettings.push_back(SettingInfo::Action(StrId::STR_OPDS_SERVERS, SettingAction::OPDSBrowser));
   systemSettings.push_back(SettingInfo::Action(StrId::STR_CHECK_UPDATES, SettingAction::CheckForUpdates));
-  systemSettings.push_back(SettingInfo::Action(StrId::STR_SUPPORT_INKMOD, SettingAction::SupportInkMOD));
+  systemSettings.push_back(SettingInfo::Action(StrId::STR_SUPPORT_INKOPTIMUM, SettingAction::SupportInkOptimum));
   return systemSettings;
 }
 

@@ -12,7 +12,7 @@ target_include_directories(NativeFb2ZipTest PRIVATE
 )
 
 target_link_libraries(NativeFb2ZipTest PRIVATE
-  inkmod_test_common
+  inkopt_test_common
   GTest::gtest_main
 )
 

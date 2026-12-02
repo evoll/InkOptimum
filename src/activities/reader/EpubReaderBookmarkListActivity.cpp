@@ -8,7 +8,7 @@
 #include <cstdio>
 
 #include "MappedInputManager.h"
-#include "InkMODHumor.h"
+#include "InkOptimumHumor.h"
 #include "activities/util/ConfirmationActivity.h"
 #include "activities/util/KeyboardEntryActivity.h"
 #include "activities/util/OptionSelectionActivity.h"
@@ -277,7 +277,7 @@ void EpubReaderBookmarkListActivity::render(RenderLock&&) {
     const auto& metrics = UITheme::getInstance().getMetrics();
     const int jokeTop = LIST_START_Y + contentY + 58;
     const int jokeBottom = renderer.getScreenHeight() - metrics.buttonHintsHeight - 8;
-    InkMODHumor::drawBounded(renderer, InkMODHumor::Moment::NoBookmarks, contentX, jokeTop, contentWidth,
+    InkOptimumHumor::drawBounded(renderer, InkOptimumHumor::Moment::NoBookmarks, contentX, jokeTop, contentWidth,
                              std::max(0, jokeBottom - jokeTop), SMALL_FONT_ID, true);
     const auto labels = mappedInput.mapLabels(tr(STR_BACK), "", "", "");
     GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4, true);

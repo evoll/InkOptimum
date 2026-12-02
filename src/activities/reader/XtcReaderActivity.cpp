@@ -16,8 +16,8 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "InkMODSettings.h"
-#include "InkMODState.h"
+#include "InkOptimumSettings.h"
+#include "InkOptimumState.h"
 #include "GlobalActions.h"
 #include "MappedInputManager.h"
 #include "ReaderUtils.h"
@@ -78,7 +78,7 @@ void XtcReaderActivity::onExit() {
   // Generate carousel thumbnails while XTC is still loaded so the home screen
   // can display the cover on the very first render without a loading popup.
   if (xtc &&
-      static_cast<InkMODSettings::UI_THEME>(SETTINGS.uiTheme) == InkMODSettings::UI_THEME::LYRA_CAROUSEL) {
+      static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme) == InkOptimumSettings::UI_THEME::LYRA_CAROUSEL) {
     xtc->generateThumbBmp(LyraCarouselTheme::kCenterCoverW, LyraCarouselTheme::kCenterCoverH);
     xtc->generateThumbBmp(LyraCarouselTheme::kSideCoverW, LyraCarouselTheme::kSideCoverH);
   }
@@ -87,9 +87,9 @@ void XtcReaderActivity::onExit() {
 }
 
 bool XtcReaderActivity::handleShortcutAction(const uint8_t rawAction) {
-  const auto action = static_cast<InkMODSettings::SHORT_PWRBTN>(rawAction);
+  const auto action = static_cast<InkOptimumSettings::SHORT_PWRBTN>(rawAction);
   switch (action) {
-    case InkMODSettings::SHORT_PWRBTN::PAGE_TURN:
+    case InkOptimumSettings::SHORT_PWRBTN::PAGE_TURN:
       if (!xtc) return true;
       if (currentPage < xtc->getPageCount()) {
         ++currentPage;
@@ -99,19 +99,19 @@ bool XtcReaderActivity::handleShortcutAction(const uint8_t rawAction) {
         onGoHome();
       }
       return true;
-    case InkMODSettings::SHORT_PWRBTN::FILE_TRANSFER:
+    case InkOptimumSettings::SHORT_PWRBTN::FILE_TRANSFER:
       activityManager.goToFileTransfer(xtc ? xtc->getPath() : "");
       return true;
-    case InkMODSettings::SHORT_PWRBTN::CALIBRE_WIRELESS:
+    case InkOptimumSettings::SHORT_PWRBTN::CALIBRE_WIRELESS:
       activityManager.goToCalibreWireless(xtc ? xtc->getPath() : "");
       return true;
-    case InkMODSettings::SHORT_PWRBTN::JOIN_NETWORK:
+    case InkOptimumSettings::SHORT_PWRBTN::JOIN_NETWORK:
       activityManager.goToJoinNetworkFileTransfer(xtc ? xtc->getPath() : "");
       return true;
-    case InkMODSettings::SHORT_PWRBTN::CREATE_HOTSPOT:
+    case InkOptimumSettings::SHORT_PWRBTN::CREATE_HOTSPOT:
       activityManager.goToHotspotFileTransfer(xtc ? xtc->getPath() : "");
       return true;
-    case InkMODSettings::SHORT_PWRBTN::FILE_BROWSER:
+    case InkOptimumSettings::SHORT_PWRBTN::FILE_BROWSER:
       activityManager.goToFileBrowser(xtc ? xtc->getPath() : "");
       return true;
     default:
@@ -141,7 +141,7 @@ void XtcReaderActivity::loop() {
   bool touchNext = false;
   bool touchMenu = false;
   if (mappedInput.hasTouch()) {
-    if (SETTINGS.touchReaderControls == InkMODSettings::TOUCH_READER_SWIPE) {
+    if (SETTINGS.touchReaderControls == InkOptimumSettings::TOUCH_READER_SWIPE) {
       const auto dir = mappedInput.wasSwipe();
       touchNext = dir == MappedInputManager::SwipeDir::Left;
       touchPrev = dir == MappedInputManager::SwipeDir::Right;
@@ -155,10 +155,10 @@ void XtcReaderActivity::loop() {
                             ty >= height / 3 && ty < height - height / 3;
         if (center) {
           touchMenu = true;
-        } else if (SETTINGS.touchReaderControls != InkMODSettings::TOUCH_READER_OFF &&
-                   SETTINGS.touchReaderControls != InkMODSettings::TOUCH_READER_SWIPE) {
+        } else if (SETTINGS.touchReaderControls != InkOptimumSettings::TOUCH_READER_OFF &&
+                   SETTINGS.touchReaderControls != InkOptimumSettings::TOUCH_READER_SWIPE) {
           const bool inverted =
-              SETTINGS.touchReaderControls == InkMODSettings::TOUCH_READER_INVERTED_TAP;
+              SETTINGS.touchReaderControls == InkOptimumSettings::TOUCH_READER_INVERTED_TAP;
           if (tx < zoneWidth) {
             touchPrev = !inverted;
             touchNext = inverted;
@@ -221,7 +221,7 @@ void XtcReaderActivity::loop() {
   }
 
   // Side buttons fire on press only when long-press action is OFF.
-  const bool sideUsePress = SETTINGS.sideButtonLongPress == InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_OFF;
+  const bool sideUsePress = SETTINGS.sideButtonLongPress == InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_OFF;
 
   const bool tiltNext = SETTINGS.tiltPageTurn && halTiltSensor.wasTiltedForward();
   const bool tiltPrev = SETTINGS.tiltPageTurn && halTiltSensor.wasTiltedBack();
@@ -235,24 +235,24 @@ void XtcReaderActivity::loop() {
     longPowerPageTurnHandled = false;
     return;
   }
-  auto executePowerAction = [this](const InkMODSettings::SHORT_PWRBTN action) {
+  auto executePowerAction = [this](const InkOptimumSettings::SHORT_PWRBTN action) {
     switch (action) {
-      case InkMODSettings::SHORT_PWRBTN::FILE_TRANSFER:
+      case InkOptimumSettings::SHORT_PWRBTN::FILE_TRANSFER:
         activityManager.goToFileTransfer(xtc ? xtc->getPath() : "");
         return true;
-      case InkMODSettings::SHORT_PWRBTN::CALIBRE_WIRELESS:
+      case InkOptimumSettings::SHORT_PWRBTN::CALIBRE_WIRELESS:
         activityManager.goToCalibreWireless(xtc ? xtc->getPath() : "");
         return true;
-      case InkMODSettings::SHORT_PWRBTN::JOIN_NETWORK:
+      case InkOptimumSettings::SHORT_PWRBTN::JOIN_NETWORK:
         activityManager.goToJoinNetworkFileTransfer(xtc ? xtc->getPath() : "");
         return true;
-      case InkMODSettings::SHORT_PWRBTN::CREATE_HOTSPOT:
+      case InkOptimumSettings::SHORT_PWRBTN::CREATE_HOTSPOT:
         activityManager.goToHotspotFileTransfer(xtc ? xtc->getPath() : "");
         return true;
-      case InkMODSettings::SHORT_PWRBTN::FILE_BROWSER:
+      case InkOptimumSettings::SHORT_PWRBTN::FILE_BROWSER:
         activityManager.goToFileBrowser(xtc ? xtc->getPath() : "");
         return true;
-      case InkMODSettings::SHORT_PWRBTN::REINFORCE_SCREEN:
+      case InkOptimumSettings::SHORT_PWRBTN::REINFORCE_SCREEN:
         ReaderUtils::forceBwReinforcement(pagesUntilFullRefresh);
         requestUpdate();
         return true;
@@ -262,21 +262,21 @@ void XtcReaderActivity::loop() {
   };
 
   if (powerReleased && mappedInput.getHeldTime() < SETTINGS.getPowerButtonLongPressDuration() &&
-      executePowerAction(static_cast<InkMODSettings::SHORT_PWRBTN>(SETTINGS.shortPwrBtn))) {
+      executePowerAction(static_cast<InkOptimumSettings::SHORT_PWRBTN>(SETTINGS.shortPwrBtn))) {
     return;
   }
   if (!longPowerPageTurnHandled && mappedInput.isPressed(MappedInputManager::Button::Power) &&
       mappedInput.getHeldTime() >= SETTINGS.getPowerButtonLongPressDuration() &&
-      executePowerAction(static_cast<InkMODSettings::SHORT_PWRBTN>(SETTINGS.longPwrBtn))) {
+      executePowerAction(static_cast<InkOptimumSettings::SHORT_PWRBTN>(SETTINGS.longPwrBtn))) {
     longPowerPageTurnHandled = true;
     return;
   }
 
-  const bool shortPowerTurn = SETTINGS.shortPwrBtn == InkMODSettings::SHORT_PWRBTN::PAGE_TURN && powerReleased &&
+  const bool shortPowerTurn = SETTINGS.shortPwrBtn == InkOptimumSettings::SHORT_PWRBTN::PAGE_TURN && powerReleased &&
                               mappedInput.getHeldTime() < SETTINGS.getPowerButtonLongPressDuration();
-  const bool longPowerTurn = SETTINGS.longPwrBtn == InkMODSettings::SHORT_PWRBTN::PAGE_TURN && powerReleased &&
+  const bool longPowerTurn = SETTINGS.longPwrBtn == InkOptimumSettings::SHORT_PWRBTN::PAGE_TURN && powerReleased &&
                              mappedInput.getHeldTime() >= SETTINGS.getPowerButtonLongPressDuration();
-  const bool timedLongPowerTurn = SETTINGS.longPwrBtn == InkMODSettings::SHORT_PWRBTN::PAGE_TURN &&
+  const bool timedLongPowerTurn = SETTINGS.longPwrBtn == InkOptimumSettings::SHORT_PWRBTN::PAGE_TURN &&
                                   !longPowerPageTurnHandled &&
                                   mappedInput.isPressed(MappedInputManager::Button::Power) &&
                                   mappedInput.getHeldTime() >= SETTINGS.getPowerButtonLongPressDuration();
@@ -286,7 +286,7 @@ void XtcReaderActivity::loop() {
   const bool powerPageTurn = shortPowerTurn || longPowerTurn || timedLongPowerTurn;
   const bool frontNext = mappedInput.wasReleased(MappedInputManager::Button::Right) || powerPageTurn || touchNext;
 
-  if (SETTINGS.sideButtonLongPress == InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_PREVIOUS_PAGE &&
+  if (SETTINGS.sideButtonLongPress == InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_PREVIOUS_PAGE &&
       mappedInput.getHeldTime() > ReaderUtils::SKIP_HOLD_MS && (sidePrev || sideNext)) {
     if (currentPage > 0) {
       --currentPage;
@@ -295,8 +295,8 @@ void XtcReaderActivity::loop() {
     return;
   }
 
-  const bool frontLongPressAction = SETTINGS.longPressButtonBehavior == InkMODSettings::CHAPTER_SKIP ||
-                                    SETTINGS.longPressButtonBehavior == InkMODSettings::FONT_SIZE_CHANGE;
+  const bool frontLongPressAction = SETTINGS.longPressButtonBehavior == InkOptimumSettings::CHAPTER_SKIP ||
+                                    SETTINGS.longPressButtonBehavior == InkOptimumSettings::FONT_SIZE_CHANGE;
   if (frontLongPressAction) {
     const bool leftReleased = mappedInput.wasReleased(MappedInputManager::Button::Left);
     const bool rightReleased = mappedInput.wasReleased(MappedInputManager::Button::Right);
@@ -310,7 +310,7 @@ void XtcReaderActivity::loop() {
     const bool nextLongPressed = longPressReady && mappedInput.isPressed(MappedInputManager::Button::Right);
     if (!frontButtonLongPressHandled && (prevLongPressed || nextLongPressed)) {
       frontButtonLongPressHandled = true;
-      if (SETTINGS.longPressButtonBehavior == InkMODSettings::FONT_SIZE_CHANGE) {
+      if (SETTINGS.longPressButtonBehavior == InkOptimumSettings::FONT_SIZE_CHANGE) {
         return;
       }
 
@@ -349,7 +349,7 @@ void XtcReaderActivity::loop() {
   // XTC pages are fixed-size bitmaps, so the orientation long-press action is
   // consumed here instead of rotating/clipping the pre-rendered page image.
   if (fromSideBtn &&
-      SETTINGS.sideButtonLongPress == InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_ORIENTATION_CHANGE &&
+      SETTINGS.sideButtonLongPress == InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_ORIENTATION_CHANGE &&
       mappedInput.getHeldTime() > ReaderUtils::SKIP_HOLD_MS) {
     return;
   }
@@ -368,8 +368,8 @@ void XtcReaderActivity::loop() {
 
   const bool skipPages =
       !fromTilt && !powerPageTurn && mappedInput.getHeldTime() > ReaderUtils::SKIP_HOLD_MS &&
-      (fromSideBtn ? SETTINGS.sideButtonLongPress == InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_CHAPTER_SKIP
-                   : SETTINGS.longPressButtonBehavior == InkMODSettings::CHAPTER_SKIP);
+      (fromSideBtn ? SETTINGS.sideButtonLongPress == InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_CHAPTER_SKIP
+                   : SETTINGS.longPressButtonBehavior == InkOptimumSettings::CHAPTER_SKIP);
   const int skipAmount = skipPages ? 10 : 1;
 
   if (prevTriggered) {
@@ -411,27 +411,27 @@ void XtcReaderActivity::markBookCompletedIfNeeded() {
 }
 
 bool XtcReaderActivity::executeLongPressBackAction() {
-  switch (static_cast<InkMODSettings::LONG_PRESS_MENU_ACTION>(SETTINGS.longPressBackAction)) {
-    case InkMODSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_SLEEP:
+  switch (static_cast<InkOptimumSettings::LONG_PRESS_MENU_ACTION>(SETTINGS.longPressBackAction)) {
+    case InkOptimumSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_SLEEP:
       enterDeepSleep();
       return true;
-    case InkMODSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_REFRESH_SCREEN:
+    case InkOptimumSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_REFRESH_SCREEN:
       ReaderUtils::forceFullRefresh(pagesUntilFullRefresh);
       requestUpdate();
       return true;
-    case InkMODSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_FILE_TRANSFER:
+    case InkOptimumSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_FILE_TRANSFER:
       activityManager.goToFileTransfer(xtc ? xtc->getPath() : "");
       return true;
-    case InkMODSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_CALIBRE_WIRELESS:
+    case InkOptimumSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_CALIBRE_WIRELESS:
       activityManager.goToCalibreWireless(xtc ? xtc->getPath() : "");
       return true;
-    case InkMODSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_JOIN_NETWORK:
+    case InkOptimumSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_JOIN_NETWORK:
       activityManager.goToJoinNetworkFileTransfer(xtc ? xtc->getPath() : "");
       return true;
-    case InkMODSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_CREATE_HOTSPOT:
+    case InkOptimumSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_CREATE_HOTSPOT:
       activityManager.goToHotspotFileTransfer(xtc ? xtc->getPath() : "");
       return true;
-    case InkMODSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_FILE_BROWSER:
+    case InkOptimumSettings::LONG_PRESS_MENU_ACTION::LONG_MENU_FILE_BROWSER:
       activityManager.goToFileBrowser(xtc ? xtc->getPath() : "");
       return true;
     default:
@@ -487,7 +487,7 @@ XtcReaderActivity::StatusBarInfo XtcReaderActivity::getStatusBarInfo() const {
   const int bookPageCount = static_cast<int>(xtc->getPageCount());
   const int bookPage = static_cast<int>(currentPage) + 1;
   std::string title =
-      SETTINGS.statusBarTitle == InkMODSettings::STATUS_BAR_TITLE::BOOK_TITLE ? xtc->getTitle() : "";
+      SETTINGS.statusBarTitle == InkOptimumSettings::STATUS_BAR_TITLE::BOOK_TITLE ? xtc->getTitle() : "";
 
   if (!xtc->hasChapters()) {
     return StatusBarInfo{bookPage, bookPageCount, std::move(title)};
@@ -502,8 +502,8 @@ XtcReaderActivity::StatusBarInfo XtcReaderActivity::getStatusBarInfo() const {
     return StatusBarInfo{bookPage, bookPageCount, std::move(title)};
   }
 
-  if (SETTINGS.statusBarTitle == InkMODSettings::STATUS_BAR_TITLE::CHAPTER_TITLE ||
-      SETTINGS.statusBarTitle == InkMODSettings::STATUS_BAR_TITLE::SECTION_TITLE) {
+  if (SETTINGS.statusBarTitle == InkOptimumSettings::STATUS_BAR_TITLE::CHAPTER_TITLE ||
+      SETTINGS.statusBarTitle == InkOptimumSettings::STATUS_BAR_TITLE::SECTION_TITLE) {
     title = chapterIt->name[0] == '\0' ? tr(STR_UNNAMED) : chapterIt->name;
   }
 
@@ -512,9 +512,9 @@ XtcReaderActivity::StatusBarInfo XtcReaderActivity::getStatusBarInfo() const {
 }
 
 void XtcReaderActivity::renderStatusBarOverlay(const StatusBarOverlayPosition position) const {
-  const bool drawBottom = SETTINGS.xtcStatusBarMode == InkMODSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_BOTTOM &&
+  const bool drawBottom = SETTINGS.xtcStatusBarMode == InkOptimumSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_BOTTOM &&
                           position == StatusBarOverlayPosition::Bottom;
-  const bool drawTop = SETTINGS.xtcStatusBarMode == InkMODSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_TOP &&
+  const bool drawTop = SETTINGS.xtcStatusBarMode == InkOptimumSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_TOP &&
                        position == StatusBarOverlayPosition::Top;
   if (!drawBottom && !drawTop) {
     return;
@@ -664,7 +664,7 @@ void XtcReaderActivity::renderPage() {
       return;
     }
 
-    if (SETTINGS.xtcStatusBarMode == InkMODSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_TOP) {
+    if (SETTINGS.xtcStatusBarMode == InkOptimumSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_TOP) {
       renderStatusBarOverlay(StatusBarOverlayPosition::Top);
     } else {
       renderStatusBarOverlay(StatusBarOverlayPosition::Bottom);
@@ -730,7 +730,7 @@ void XtcReaderActivity::renderPage() {
       return;
     }
 
-    if (SETTINGS.xtcStatusBarMode == InkMODSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_TOP) {
+    if (SETTINGS.xtcStatusBarMode == InkOptimumSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_TOP) {
       renderStatusBarOverlay(StatusBarOverlayPosition::Top);
     } else {
       renderStatusBarOverlay(StatusBarOverlayPosition::Bottom);
@@ -934,7 +934,7 @@ void XtcReaderActivity::renderPage() {
 
   free(pageBuffer);
 
-  if (SETTINGS.xtcStatusBarMode == InkMODSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_TOP) {
+  if (SETTINGS.xtcStatusBarMode == InkOptimumSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_TOP) {
     renderStatusBarOverlay(StatusBarOverlayPosition::Top);
   } else {
     renderStatusBarOverlay(StatusBarOverlayPosition::Bottom);
@@ -977,7 +977,7 @@ void XtcReaderActivity::loadProgress() {
 }
 
 bool XtcReaderActivity::drawCurrentPageToBuffer(const std::string& filePath, GfxRenderer& renderer) {
-  Xtc xtc(filePath, "/.inkmod");
+  Xtc xtc(filePath, "/.inkopt");
   if (!xtc.load()) {
     LOG_DBG("SLP", "XTC: failed to load %s", filePath.c_str());
     return false;

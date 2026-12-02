@@ -18,7 +18,7 @@ target_compile_definitions(HyphenationEvaluationTest PRIVATE
 )
 
 target_link_libraries(HyphenationEvaluationTest PRIVATE
-  inkmod_test_common
+  inkopt_test_common
   GTest::gtest_main
 )
 

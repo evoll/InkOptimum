@@ -44,7 +44,7 @@ class ClippingStore {
   bool upsertFromSync(const Clipping& clipping);
   void clearAll();
 
-  // Scans /.inkmod/clippings/ and lists every book that has clippings (header only, no record parsing).
+  // Scans /.inkopt/clippings/ and lists every book that has clippings (header only, no record parsing).
   static bool getAllClippedBooks(std::vector<ClippedBookEntry>& out);
 
   // Picks one saved highlight at random, weighted by how many highlights each book has

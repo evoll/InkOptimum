@@ -11,7 +11,7 @@ target_include_directories(BuiltinGlyphsTest PRIVATE
 )
 
 target_link_libraries(BuiltinGlyphsTest PRIVATE
-  inkmod_test_common
+  inkopt_test_common
   GTest::gtest_main
 )
 

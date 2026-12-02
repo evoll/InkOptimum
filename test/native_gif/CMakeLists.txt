@@ -9,7 +9,7 @@ target_include_directories(NativeGifTest PRIVATE
 )
 
 target_link_libraries(NativeGifTest PRIVATE
-  inkmod_test_common
+  inkopt_test_common
   GTest::gtest_main
 )
 

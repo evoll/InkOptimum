@@ -23,7 +23,7 @@
 #include "../../src/ClippingStore.h"
 #include "../../src/util/ReadingSessionLog.h"
 #include "Fb2.h"
-#include "../../src/InkMODSettings.h"
+#include "../../src/InkOptimumSettings.h"
 #include "KOReaderCredentialStore.h"
 #include "ProgressMapper.h"
 #include "../../src/activities/reader/GlobalReadingStats.h"
@@ -31,8 +31,8 @@
 
 namespace {
 constexpr char TAG[] = "KOSX";
-constexpr char STATE_DIR[] = "/.inkmod/kosync_ext";
-constexpr char SYNCED_STATS_DIR[] = "/.inkmod/synced_stats";
+constexpr char STATE_DIR[] = "/.inkopt/kosync_ext";
+constexpr char SYNCED_STATS_DIR[] = "/.inkopt/synced_stats";
 constexpr char SERVER_SUMMARY_FILE[] = "server_summary.bin";
 constexpr int MAX_DELTA_PAGES = 40;  // hard stop: far beyond normal device use (legacy 100/page, delta 10/page)
 constexpr size_t DELTA_PAGE_ITEMS = 10;  // crosspoint #4531: ten of the largest items fit its buffers
@@ -85,7 +85,7 @@ std::string sha256Id16(const std::string& value) {
 
 std::string deviceId() {
   uint8_t mac[6] = {};
-  if (esp_efuse_mac_get_default(mac) != ESP_OK) return "inkmod-device";
+  if (esp_efuse_mac_get_default(mac) != ESP_OK) return "inkopt-device";
   char buf[20];
   snprintf(buf, sizeof(buf), "%02x%02x%02x%02x%02x%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
   return std::string(buf);
@@ -155,7 +155,7 @@ void loadKnownIds(const std::string& documentHash, std::vector<std::string>& boo
 
 bool saveKnownIds(const std::string& documentHash, const std::vector<std::string>& bookmarks,
                   const std::vector<std::string>& clippings) {
-  if (!Storage.ensureDirectoryExists("/.inkmod") || !Storage.ensureDirectoryExists(STATE_DIR)) return false;
+  if (!Storage.ensureDirectoryExists("/.inkopt") || !Storage.ensureDirectoryExists(STATE_DIR)) return false;
   JsonDocument doc;
   JsonArray b = doc["bookmark_ids"].to<JsonArray>();
   for (const auto& id : bookmarks) b.add(id);
@@ -202,7 +202,7 @@ BookmarkWire encodeBookmark(const Bookmark& bm, const std::shared_ptr<Epub>& epu
   int page = static_cast<int>(bm.progress * static_cast<float>(pageCount) + 0.0001f);
   page = std::clamp(page, 0, pageCount - 1);
 
-  InkMODPosition pos{};
+  InkOptimumPosition pos{};
   pos.spineIndex = bm.spineIndex;
   pos.pageNumber = page;
   pos.totalPages = pageCount;
@@ -246,11 +246,11 @@ bool upsertRemoteBookmark(BookmarkStore& store, const BookmarkWire& remote, cons
                           const std::string& epubPath) {
   if (remote.xpath.empty()) return false;
   const KOReaderPosition ko{remote.xpath, remote.percentage};
-  InkMODPosition pos{};
+  InkOptimumPosition pos{};
   if (isFb2Backed(epubPath))
-    pos = ProgressMapper::toInkMODFb2(epub, ko, epub->getCachePath());
+    pos = ProgressMapper::toInkOptimumFb2(epub, ko, epub->getCachePath());
   else
-    pos = ProgressMapper::toInkMOD(epub, ko);
+    pos = ProgressMapper::toInkOptimum(epub, ko);
   if (pos.spineIndex < 0 || pos.spineIndex >= epub->getSpineItemsCount()) return false;
   const int pageCount = std::max(1, pos.totalPages);
   const float progress = static_cast<float>(std::clamp(pos.pageNumber, 0, pageCount - 1)) / static_cast<float>(pageCount);
@@ -457,7 +457,7 @@ void writeLe32(uint8_t* p, uint32_t v) {
 bool decodeHistory(const char* encoded, GlobalReadingStats& stats);
 
 bool saveStatsSnapshotFile(const std::string& fileName, const GlobalReadingStats& s) {
-  if (!Storage.ensureDirectoryExists("/.inkmod") || !Storage.ensureDirectoryExists(SYNCED_STATS_DIR)) return false;
+  if (!Storage.ensureDirectoryExists("/.inkopt") || !Storage.ensureDirectoryExists(SYNCED_STATS_DIR)) return false;
   std::array<uint8_t, GlobalReadingStats::CURRENT_FILE_SIZE> data{};
   data[0] = GlobalReadingStats::CURRENT_FILE_VERSION;
   writeLe32(data.data() + 1, s.totalSessions);
@@ -601,7 +601,7 @@ bool syncStats(freeink::SecureHttpClient& http) {
   }
 
   // Fetch the server-side combined snapshot for authoritative additive totals.
-  // inkMOD still keeps the raw peer snapshots below because its richer
+  // InkOptimum still keeps the raw peer snapshots below because its richer
   // time-of-day/day-of-week/history fields are not guaranteed to be present in
   // every CrossPoint summary response.
   std::string summaryBody;
@@ -657,7 +657,7 @@ bool CrossPointExtendedSync::syncWithoutBook(const std::string& documentHash) {
   TlsTrust::apply(http);
   http.setReuse(true);
   http.setTimeout(12000);
-  http.setUserAgent("inkMOD-KOSync/1.1-ext");
+  http.setUserAgent("InkOptimum-KOSync/1.1-ext");
   bool ok = syncStats(http);
   if (probeDeltaSync(http, documentHash) && !syncReadingSessions(http)) ok = false;
   http.end();
@@ -675,7 +675,7 @@ CrossPointExtendedSync::Result CrossPointExtendedSync::sync(const std::string& d
   TlsTrust::apply(http);
   http.setReuse(true);
   http.setTimeout(12000);
-  http.setUserAgent("inkMOD-KOSync/1.1-ext");
+  http.setUserAgent("InkOptimum-KOSync/1.1-ext");
 
   // Probe once: only a server that offers the extensions gets the cursor protocol and the session log.
   const bool delta = (KOREADER_STORE.getSyncBookmarks() || KOREADER_STORE.getSyncStats()) &&

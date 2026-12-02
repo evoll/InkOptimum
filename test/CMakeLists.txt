@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(inkmod_reader_tests CXX)
+project(inkopt_reader_tests CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -24,13 +24,13 @@ FetchContent_MakeAvailable(googletest)
 
 set(REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/..")
 
-add_library(inkmod_test_common INTERFACE)
-target_include_directories(inkmod_test_common INTERFACE
+add_library(inkopt_test_common INTERFACE)
+target_include_directories(inkopt_test_common INTERFACE
   ${REPO_ROOT}
   ${REPO_ROOT}/lib
   ${REPO_ROOT}/src
 )
-target_compile_options(inkmod_test_common INTERFACE
+target_compile_options(inkopt_test_common INTERFACE
   -Wall
   -Wextra
   -pedantic
@@ -60,40 +60,40 @@ add_subdirectory(boot_health)
 add_subdirectory(fs_helpers)
 
 add_executable(BookOverridesTest book_overrides/BookOverridesTest.cpp)
-target_link_libraries(BookOverridesTest PRIVATE inkmod_test_common GTest::gtest_main)
+target_link_libraries(BookOverridesTest PRIVATE inkopt_test_common GTest::gtest_main)
 gtest_discover_tests(BookOverridesTest)
 
 add_executable(NextBookTest next_book/NextBookTest.cpp ${REPO_ROOT}/lib/FsHelpers/FsHelpers.cpp)
 target_include_directories(NextBookTest PRIVATE ${REPO_ROOT}/lib/FsHelpers ${CMAKE_CURRENT_SOURCE_DIR}/fs_helpers)
-target_link_libraries(NextBookTest PRIVATE inkmod_test_common GTest::gtest_main)
+target_link_libraries(NextBookTest PRIVATE inkopt_test_common GTest::gtest_main)
 gtest_discover_tests(NextBookTest)
 
 add_executable(KeyValueBackupTest next_book/KeyValueBackupTest.cpp)
-target_link_libraries(KeyValueBackupTest PRIVATE inkmod_test_common GTest::gtest_main)
+target_link_libraries(KeyValueBackupTest PRIVATE inkopt_test_common GTest::gtest_main)
 gtest_discover_tests(KeyValueBackupTest)
 
 add_executable(BoardTagTest board_tag/BoardTagTest.cpp)
-target_link_libraries(BoardTagTest PRIVATE inkmod_test_common GTest::gtest_main)
+target_link_libraries(BoardTagTest PRIVATE inkopt_test_common GTest::gtest_main)
 gtest_discover_tests(BoardTagTest)
 
 add_executable(WebAccessGuardTest web_access_guard/WebAccessGuardTest.cpp)
-target_link_libraries(WebAccessGuardTest PRIVATE inkmod_test_common GTest::gtest_main)
+target_link_libraries(WebAccessGuardTest PRIVATE inkopt_test_common GTest::gtest_main)
 gtest_discover_tests(WebAccessGuardTest)
 
 add_executable(ReleaseNotesPreviewTest release_notes_preview/ReleaseNotesPreviewTest.cpp)
-target_link_libraries(ReleaseNotesPreviewTest PRIVATE inkmod_test_common GTest::gtest_main)
+target_link_libraries(ReleaseNotesPreviewTest PRIVATE inkopt_test_common GTest::gtest_main)
 gtest_discover_tests(ReleaseNotesPreviewTest)
 
 add_executable(TimezoneDetectTest timezone_detect/TimezoneDetectTest.cpp)
-target_link_libraries(TimezoneDetectTest PRIVATE inkmod_test_common GTest::gtest_main)
+target_link_libraries(TimezoneDetectTest PRIVATE inkopt_test_common GTest::gtest_main)
 gtest_discover_tests(TimezoneDetectTest)
 
 add_executable(BookmarkNameTest bookmark_name/BookmarkNameTest.cpp)
-target_link_libraries(BookmarkNameTest PRIVATE inkmod_test_common GTest::gtest_main)
+target_link_libraries(BookmarkNameTest PRIVATE inkopt_test_common GTest::gtest_main)
 gtest_discover_tests(BookmarkNameTest)
 add_executable(PluginPolicyTest plugins/PluginPolicyTest.cpp)
 target_include_directories(PluginPolicyTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src ${CMAKE_CURRENT_SOURCE_DIR}/../lib/PluginCatalog)
-target_link_libraries(PluginPolicyTest PRIVATE inkmod_test_common GTest::gtest_main)
+target_link_libraries(PluginPolicyTest PRIVATE inkopt_test_common GTest::gtest_main)
 gtest_discover_tests(PluginPolicyTest)
 add_subdirectory(plugin_catalog)
 add_subdirectory(plugin_jobs)

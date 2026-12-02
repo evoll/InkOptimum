@@ -38,16 +38,16 @@ def has_marker(path: Path, marker: str) -> bool:
 clear_cache_text = CLEAR_CACHE_CPP.read_text(encoding="utf-8")
 required_cache_preserve_markers = (
     'std::strcmp(name, "wifi.json") == 0',
-    'std::strcmp(name, "inkmod-settings.json") == 0',
+    'std::strcmp(name, "inkopt-settings.json") == 0',
     'std::strcmp(name, "koreader.json") == 0',
     'std::strcmp(name, "koreader.bin") == 0',
     'std::strcmp(name, "koreader.bin.bak") == 0',
     'std::strcmp(name, "opds.json") == 0',
 )
 if not all(marker in clear_cache_text for marker in required_cache_preserve_markers):
-    old_preserve = '    const bool preserve = std::strcmp(name, "wifi.json") == 0 || std::strcmp(name, "inkmod-settings.json") == 0;\n'
+    old_preserve = '    const bool preserve = std::strcmp(name, "wifi.json") == 0 || std::strcmp(name, "inkopt-settings.json") == 0;\n'
     new_preserve = '''    const bool preserve = std::strcmp(name, "wifi.json") == 0 ||
-                          std::strcmp(name, "inkmod-settings.json") == 0 ||
+                          std::strcmp(name, "inkopt-settings.json") == 0 ||
                           std::strcmp(name, "koreader.json") == 0 ||
                           std::strcmp(name, "koreader.bin") == 0 ||
                           std::strcmp(name, "koreader.bin.bak") == 0 ||
@@ -73,8 +73,8 @@ replace_once(
 # combined mode show Custom even when a valid current-book cover existed.
 replace_once(
     SLEEP_CPP,
-    '''    case (InkMODSettings::SLEEP_SCREEN_MODE::COVER_CUSTOM):\n      if (APP_STATE.lastSleepFromReader) {\n        return renderCoverSleepScreen();\n      } else {\n        return renderCustomSleepScreen();\n      }\n''',
-    '''    case (InkMODSettings::SLEEP_SCREEN_MODE::COVER_CUSTOM):\n      return renderCoverSleepScreen();\n''',
+    '''    case (InkOptimumSettings::SLEEP_SCREEN_MODE::COVER_CUSTOM):\n      if (APP_STATE.lastSleepFromReader) {\n        return renderCoverSleepScreen();\n      } else {\n        return renderCustomSleepScreen();\n      }\n''',
+    '''    case (InkOptimumSettings::SLEEP_SCREEN_MODE::COVER_CUSTOM):\n      return renderCoverSleepScreen();\n''',
 )
 
 # Lyra Carousel draws the reading percentage at the exact right edge of its
@@ -112,17 +112,17 @@ if not has_marker(MAIN_CPP, "EMERGENCY_FIRMWARE_PATH"):
     replace_once(
         MAIN_CPP,
         '''void waitForPowerRelease() {\n''',
-        '''static constexpr char EMERGENCY_FIRMWARE_PATH[] = "/inkmod-recovery.bin";\nstatic constexpr char EMERGENCY_FIRMWARE_APPLIED_PATH[] = "/inkmod-recovery.applied.bin";\nstatic constexpr char EMERGENCY_FIRMWARE_FAILED_PATH[] = "/inkmod-recovery.failed.bin";\n\nstatic void tryEmergencyFirmwareUpdate() {\n#ifndef SIMULATOR\n  if (!Storage.exists(EMERGENCY_FIRMWARE_PATH)) {\n    return;\n  }\n\n  LOG_INF("FW", "Emergency SD firmware detected: %s", EMERGENCY_FIRMWARE_PATH);\n  const auto result = firmware_flash::flashFromSdPath(EMERGENCY_FIRMWARE_PATH, nullptr, nullptr);\n  if (result != firmware_flash::Result::OK) {\n    LOG_ERR("FW", "Emergency SD firmware failed: %s", firmware_flash::resultName(result));\n    Storage.remove(EMERGENCY_FIRMWARE_FAILED_PATH);\n    if (!Storage.rename(EMERGENCY_FIRMWARE_PATH, EMERGENCY_FIRMWARE_FAILED_PATH)) {\n      Storage.remove(EMERGENCY_FIRMWARE_PATH);\n    }\n    return;\n  }\n\n  Storage.remove(EMERGENCY_FIRMWARE_APPLIED_PATH);\n  bool disarmed = Storage.rename(EMERGENCY_FIRMWARE_PATH, EMERGENCY_FIRMWARE_APPLIED_PATH);\n  if (!disarmed) {\n    disarmed = Storage.remove(EMERGENCY_FIRMWARE_PATH);\n  }\n  if (!disarmed) {\n    LOG_ERR("FW", "Emergency firmware applied but trigger could not be disarmed; refusing auto-restart");\n    return;\n  }\n\n  LOG_INF("FW", "Emergency SD firmware applied; restarting");\n  delay(500);\n  ESP.restart();\n#endif\n}\n\nvoid waitForPowerRelease() {\n''',
+        '''static constexpr char EMERGENCY_FIRMWARE_PATH[] = "/inkopt-recovery.bin";\nstatic constexpr char EMERGENCY_FIRMWARE_APPLIED_PATH[] = "/inkopt-recovery.applied.bin";\nstatic constexpr char EMERGENCY_FIRMWARE_FAILED_PATH[] = "/inkopt-recovery.failed.bin";\n\nstatic void tryEmergencyFirmwareUpdate() {\n#ifndef SIMULATOR\n  if (!Storage.exists(EMERGENCY_FIRMWARE_PATH)) {\n    return;\n  }\n\n  LOG_INF("FW", "Emergency SD firmware detected: %s", EMERGENCY_FIRMWARE_PATH);\n  const auto result = firmware_flash::flashFromSdPath(EMERGENCY_FIRMWARE_PATH, nullptr, nullptr);\n  if (result != firmware_flash::Result::OK) {\n    LOG_ERR("FW", "Emergency SD firmware failed: %s", firmware_flash::resultName(result));\n    Storage.remove(EMERGENCY_FIRMWARE_FAILED_PATH);\n    if (!Storage.rename(EMERGENCY_FIRMWARE_PATH, EMERGENCY_FIRMWARE_FAILED_PATH)) {\n      Storage.remove(EMERGENCY_FIRMWARE_PATH);\n    }\n    return;\n  }\n\n  Storage.remove(EMERGENCY_FIRMWARE_APPLIED_PATH);\n  bool disarmed = Storage.rename(EMERGENCY_FIRMWARE_PATH, EMERGENCY_FIRMWARE_APPLIED_PATH);\n  if (!disarmed) {\n    disarmed = Storage.remove(EMERGENCY_FIRMWARE_PATH);\n  }\n  if (!disarmed) {\n    LOG_ERR("FW", "Emergency firmware applied but trigger could not be disarmed; refusing auto-restart");\n    return;\n  }\n\n  LOG_INF("FW", "Emergency SD firmware applied; restarting");\n  delay(500);\n  ESP.restart();\n#endif\n}\n\nvoid waitForPowerRelease() {\n''',
     )
 
 if not has_marker(MAIN_CPP, "Headless emergency recovery"):
     replace_once(
         MAIN_CPP,
         '''  if (!Storage.begin()) {\n    LOG_ERR("MAIN", "SD card initialization failed");\n    setupDisplayAndFonts(isSilentReboot);\n    activityManager.goToFullScreenMessage("SD card error", EpdFontFamily::BOLD);\n    return;\n  }\n''',
-        '''  if (!Storage.begin()) {\n    LOG_ERR("MAIN", "SD card initialization failed");\n    setupDisplayAndFonts(isSilentReboot);\n    activityManager.goToFullScreenMessage("SD card error", EpdFontFamily::BOLD);\n    return;\n  }\n\n  // Headless emergency recovery: root-of-SD /inkmod-recovery.bin is validated\n  // and flashed before display/UI initialization.\n  tryEmergencyFirmwareUpdate();\n''',
+        '''  if (!Storage.begin()) {\n    LOG_ERR("MAIN", "SD card initialization failed");\n    setupDisplayAndFonts(isSilentReboot);\n    activityManager.goToFullScreenMessage("SD card error", EpdFontFamily::BOLD);\n    return;\n  }\n\n  // Headless emergency recovery: root-of-SD /inkopt-recovery.bin is validated\n  // and flashed before display/UI initialization.\n  tryEmergencyFirmwareUpdate();\n''',
     )
 
-# Apply the universal inkMOD Classic Book profile after both embedded stylesheet
+# Apply the universal InkOptimum Classic Book profile after both embedded stylesheet
 # rules and inline style="...". This gives the profile CSS-!important semantics
 # without disabling author typography or increasing the runtime CSS rule table.
 if not has_marker(CHAPTER_HTML_CPP, '"Epub/css/ClassicBookProfile.h"'):
@@ -132,11 +132,11 @@ if not has_marker(CHAPTER_HTML_CPP, '"Epub/css/ClassicBookProfile.h"'):
         '''#include "Epub/htmlEntities.h"\n#include "Epub/css/ClassicBookProfile.h"\n''',
     )
 
-if not has_marker(CHAPTER_HTML_CPP, "applyInkmodClassicBookProfile(name"):
+if not has_marker(CHAPTER_HTML_CPP, "applyInkOptimumClassicBookProfile(name"):
     replace_once(
         CHAPTER_HTML_CPP,
         '''    if (!styleAttr.empty()) {\n      CssStyle inlineStyle = CssParser::parseInlineStyle(styleAttr);\n      cssStyle.applyOver(inlineStyle);\n    }\n    if (self->shouldAbortForLowMemory("CSS style resolution")) {\n''',
-        '''    if (!styleAttr.empty()) {\n      CssStyle inlineStyle = CssParser::parseInlineStyle(styleAttr);\n      cssStyle.applyOver(inlineStyle);\n    }\n    applyInkmodClassicBookProfile(name, classAttr, self->ancestorStack_, cssStyle);\n    if (self->shouldAbortForLowMemory("CSS style resolution")) {\n''',
+        '''    if (!styleAttr.empty()) {\n      CssStyle inlineStyle = CssParser::parseInlineStyle(styleAttr);\n      cssStyle.applyOver(inlineStyle);\n    }\n    applyInkOptimumClassicBookProfile(name, classAttr, self->ancestorStack_, cssStyle);\n    if (self->shouldAbortForLowMemory("CSS style resolution")) {\n''',
     )
 
 print("Feedback fixes applied")

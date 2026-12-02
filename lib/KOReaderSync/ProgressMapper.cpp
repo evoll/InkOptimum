@@ -779,7 +779,7 @@ bool parseCanonicalFb2SourceXPath(const std::string& xpath, uint16_t& bodyIndex,
 }
 
 
-// Translate between KOReader's *source XML sibling path* and inkMOD's flattened
+// Translate between KOReader's *source XML sibling path* and InkOptimum's flattened
 // paragraph stream.  These are NOT the same numbering when an FB2 section
 // contains <cite><p>...</p></cite>, <empty-line/>, verse <v>, text-author, etc.
 // KOReader's /section/.../p[N] indexes siblings in the original XML, while the
@@ -1053,7 +1053,7 @@ class SourceRenderParagraphMapParser {
 
     const auto rel = currentRelativePath();
 
-    // FB2 <subtitle> is rendered by inkMOD as an <h3>, while the section
+    // FB2 <subtitle> is rendered by InkOptimum as an <h3>, while the section
     // paragraph LUT counts only XHTML <p> elements. Remember an exact subtitle
     // source point and bind it to the NEXT rendered paragraph. In normal book
     // layout that paragraph starts on the same page as the subtitle.
@@ -1215,12 +1215,12 @@ static bool renderOrdinalToCanonicalSourceElement(const std::string& packageCach
   return true;
 }
 
-// Convert inkMOD's flat visible-character offset inside one synthetic FB2
+// Convert InkOptimum's flat visible-character offset inside one synthetic FB2
 // paragraph back into the real FB2 DOM text node. A source paragraph may be:
 //
 //   <p>plain <emphasis>inline</emphasis> tail</p>
 //
-// inkMOD's XHTML flattens that to one text stream, while CREngine addresses it
+// InkOptimum's XHTML flattens that to one text stream, while CREngine addresses it
 // as text()[1], emphasis[1]/text(), text()[2]. Publishing the flat offset as
 // /p[N]/text().K makes KOReader reject positions that cross an inline element
 // and fall back to page 1 / the cover.
@@ -1488,7 +1488,7 @@ static std::string normalizeSyncSourceText(const std::string& in) {
 }
 
 // Locate a real FB2 <subtitle> by the text visible at the top of the current X4
-// page. The page paragraph LUT cannot represent <subtitle> because inkMOD emits
+// page. The page paragraph LUT cannot represent <subtitle> because InkOptimum emits
 // it as <h3>, not <p>. This tiny streaming walker lets X4 -> KOReader publish
 // the native /subtitle[N]/text().0 coordinate instead of a nearby prose <p>.
 class SourceSubtitleTopFinder {
@@ -1841,14 +1841,14 @@ const Fb2LogicalSection* chooseSectionForRemote(const std::vector<Fb2LogicalSect
 }  // namespace
 
 
-std::string ProgressMapper::generateFb2CompatibleXPath(const InkMODPosition& pos,
+std::string ProgressMapper::generateFb2CompatibleXPath(const InkOptimumPosition& pos,
                                                          int originalSectionOrdinal) {
   // KOReader/CREngine FB2 XPointer paths include the source <section> node,
   // e.g. /body/DocFragment[12]/body/section/p[23]/text().5.  Omitting
   // /section makes GotoXPointer miss the real FB2 DOM even though the server
   // accepts and stores the progress string.
   //
-  // Large FB2 sections may be split into several synthetic inkMOD spines.
+  // Large FB2 sections may be split into several synthetic InkOptimum spines.
   // originalSectionOrdinal collapses those slices back to the source-section
   // ordinal before constructing the CRE-compatible path.
   const int fragmentIndex = std::max(1, originalSectionOrdinal);
@@ -1860,7 +1860,7 @@ std::string ProgressMapper::generateFb2CompatibleXPath(const InkMODPosition& pos
 
 std::string ProgressMapper::generateFb2SourceXPath(const std::shared_ptr<Epub>& epub,
                                                         const std::string& packageCachePath,
-                                                        const InkMODPosition& pos,
+                                                        const InkOptimumPosition& pos,
                                                         int originalSectionOrdinal) {
   int rangeStart = -1, rangeEnd = -1;
   if (!Fb2::getChapterRangeForOriginalSectionOrdinal(packageCachePath, originalSectionOrdinal, rangeStart, rangeEnd) ||
@@ -1964,7 +1964,7 @@ std::string ProgressMapper::generateFb2SourceXPath(const std::shared_ptr<Epub>& 
   return out;
 }
 
-KOReaderPosition ProgressMapper::toKOReader(const std::shared_ptr<Epub>& epub, const InkMODPosition& pos) {
+KOReaderPosition ProgressMapper::toKOReader(const std::shared_ptr<Epub>& epub, const InkOptimumPosition& pos) {
   KOReaderPosition result;
   float intra =
       (pos.totalPages > 1) ? static_cast<float>(pos.pageNumber) / static_cast<float>(pos.totalPages - 1) : 0.0f;
@@ -1983,9 +1983,9 @@ KOReaderPosition ProgressMapper::toKOReader(const std::shared_ptr<Epub>& epub, c
   return result;
 }
 
-InkMODPosition ProgressMapper::toInkMOD(const std::shared_ptr<Epub>& epub, const KOReaderPosition& koPos,
+InkOptimumPosition ProgressMapper::toInkOptimum(const std::shared_ptr<Epub>& epub, const KOReaderPosition& koPos,
                                                 int currentSpineIndex, int totalPagesInCurrentSpine) {
-  InkMODPosition result{};
+  InkOptimumPosition result{};
   const size_t bookSize = epub->getBookSize();
   if (bookSize == 0) return result;
 
@@ -2084,10 +2084,10 @@ InkMODPosition ProgressMapper::toInkMOD(const std::shared_ptr<Epub>& epub, const
   return result;
 }
 
-InkMODPosition ProgressMapper::toInkMODFb2(const std::shared_ptr<Epub>& epub, const KOReaderPosition& koPos,
+InkOptimumPosition ProgressMapper::toInkOptimumFb2(const std::shared_ptr<Epub>& epub, const KOReaderPosition& koPos,
                                                    const std::string& packageCachePath, int currentSpineIndex,
                                                    int totalPagesInCurrentSpine) {
-  InkMODPosition result{};
+  InkOptimumPosition result{};
   if (!epub) return result;
   const int spineCount = epub->getSpineItemsCount();
   const size_t bookSize = epub->getBookSize();
@@ -2124,7 +2124,7 @@ InkMODPosition ProgressMapper::toInkMODFb2(const std::shared_ptr<Epub>& epub, co
         }
 
         // KOReader's p[N] is a sibling index in the ORIGINAL FB2 XML.
-        // inkMOD's page LUT counts flattened rendered <p>s, including nested
+        // InkOptimum's page LUT counts flattened rendered <p>s, including nested
         // cite paragraphs, verse lines, <empty-line/> and text-author blocks.
         // Translate the complete canonical XML tail to that flattened ordinal
         // before selecting a virtual spine.

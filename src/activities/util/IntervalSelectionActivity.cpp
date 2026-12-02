@@ -122,7 +122,7 @@ void IntervalSelectionActivity::loop() {
   } else {
     // Keep the existing X3/X4 four-button behaviour unchanged.
     // On X4 the logical PageBack/PageForward keys can map to the same physical side buttons as Up/Down, which
-    // added an extra small step to the large one (inkmod v1.1.11 fix): front Left/Right own the fine step.
+    // added an extra small step to the large one (inkopt v1.1.11 fix): front Left/Right own the fine step.
     buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Left},
                                          [this] { adjustValue(-smallStep); });
     buttonNavigator.onPressAndContinuous({MappedInputManager::Button::Right},

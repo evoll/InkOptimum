@@ -16,9 +16,9 @@
 
 namespace {
 constexpr char LOG_TAG[] = "SBACK";
-constexpr char INKMOD_DIR[] = "/.inkmod";
-constexpr char GLOBAL_STATS_PATH[] = "/.inkmod/global_stats.bin";
-constexpr char BACKUP_DIR[] = "/.inkmod-stats-backup";
+constexpr char INKOPTIMUM_DIR[] = "/.inkopt";
+constexpr char GLOBAL_STATS_PATH[] = "/.inkopt/global_stats.bin";
+constexpr char BACKUP_DIR[] = "/.inkopt-stats-backup";
 constexpr int DEFAULT_BACKUP_KEEP_COUNT = 3;
 constexpr uint8_t BUNDLE_VERSION = 1;
 constexpr uint8_t BUNDLE_MAGIC[] = {'I', 'M', 'S', 'T', 'A', 'T', '2', 0};
@@ -243,7 +243,7 @@ bool writeReadingStateBundle(const char* path) {
   if (ok && Storage.exists(GLOBAL_STATS_PATH)) {
     ok = appendFileEntry(bundle, GLOBAL_STATS_PATH, "global_stats.bin", entryCount);
   }
-  if (ok) ok = scanAndAppendState(bundle, INKMOD_DIR, "", 0, entryCount);
+  if (ok) ok = scanAndAppendState(bundle, INKOPTIMUM_DIR, "", 0, entryCount);
   if (ok) ok = writeU16(bundle, 0);  // end marker
 
   if (ok) {
@@ -341,7 +341,7 @@ bool ensureParentDirectory(const std::string& path) {
 
 bool restoreOneEntry(FsFile& bundle, const std::string& relativePath, const uint32_t fileSize) {
   if (!safeRelativePath(relativePath)) return false;
-  const std::string target = std::string(INKMOD_DIR) + "/" + relativePath;
+  const std::string target = std::string(INKOPTIMUM_DIR) + "/" + relativePath;
   const std::string tmp = target + ".restore.tmp";
   const std::string bak = target + ".restore.bak";
   if (!ensureParentDirectory(target)) return false;
@@ -440,8 +440,8 @@ bool restoreBundle(const char* sourcePath) {
 bool restoreLegacyGlobalBackup(const char* sourcePath) {
   size_t sourceSize = 0;
   if (!isSupportedStatsFile(sourcePath, &sourceSize)) return false;
-  constexpr char tmpPath[] = "/.inkmod/global_stats.restore.tmp";
-  constexpr char bakPath[] = "/.inkmod/global_stats.bin.bak";
+  constexpr char tmpPath[] = "/.inkopt/global_stats.restore.tmp";
+  constexpr char bakPath[] = "/.inkopt/global_stats.bin.bak";
   if (Storage.exists(tmpPath) && !Storage.remove(tmpPath)) return false;
   if (!copyFileExact(sourcePath, tmpPath, sourceSize) || !isSupportedStatsFile(tmpPath)) {
     Storage.remove(tmpPath);

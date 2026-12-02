@@ -13,16 +13,16 @@
 #include <mutex>
 #include <vector>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 
-#if INKMOD_VECTOR_FONTS
+#if INKOPTIMUM_VECTOR_FONTS
 #include <FontPsram.h>
 #include <TtfEpdFont.h>
 #include <esp_heap_caps.h>
 #endif
 
 namespace BookFontSystem {
-#if INKMOD_VECTOR_FONTS
+#if INKOPTIMUM_VECTOR_FONTS
 namespace {
 constexpr size_t kMaxFontBytes = 3 * 1024 * 1024;     // one face
 constexpr size_t kMaxTotalBytes = 8 * 1024 * 1024;    // every embedded face of the book

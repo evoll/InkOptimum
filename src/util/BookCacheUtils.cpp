@@ -64,16 +64,16 @@ bool hasFb2LikeExtension(const std::string& path) {
 
 std::string getBookCachePath(const std::string& path) {
   if (FsHelpers::hasEpubExtension(path)) {
-    return Epub(path, "/.inkmod").getCachePath();
+    return Epub(path, "/.inkopt").getCachePath();
   }
   if (hasFb2LikeExtension(path)) {
-    return Fb2(path, "/.inkmod").getCachePath();
+    return Fb2(path, "/.inkopt").getCachePath();
   }
   if (FsHelpers::hasXtcExtension(path)) {
-    return Xtc(path, "/.inkmod").getCachePath();
+    return Xtc(path, "/.inkopt").getCachePath();
   }
   if (FsHelpers::hasTxtExtension(path)) {
-    return Txt(path, "/.inkmod").getCachePath();
+    return Txt(path, "/.inkopt").getCachePath();
   }
   return "";
 }
@@ -157,16 +157,16 @@ bool preserveUserStateFiles(const std::string& cachePath, const PreservedCacheFi
 
 bool clearBookCacheForPath(const std::string& path) {
   if (FsHelpers::hasEpubExtension(path)) {
-    return Epub(path, "/.inkmod").clearCache();
+    return Epub(path, "/.inkopt").clearCache();
   }
   if (hasFb2LikeExtension(path)) {
-    return Fb2(path, "/.inkmod").clearCache();
+    return Fb2(path, "/.inkopt").clearCache();
   }
   if (FsHelpers::hasXtcExtension(path)) {
-    return Xtc(path, "/.inkmod").clearCache();
+    return Xtc(path, "/.inkopt").clearCache();
   }
   if (FsHelpers::hasTxtExtension(path)) {
-    return Txt(path, "/.inkmod").clearCache();
+    return Txt(path, "/.inkopt").clearCache();
   }
   return false;
 }

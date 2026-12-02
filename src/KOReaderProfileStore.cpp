@@ -10,7 +10,7 @@
 KOReaderProfileStore KOReaderProfileStore::instance;
 
 namespace {
-constexpr char FILE_PATH[] = "/.inkmod/koreader_profiles.json";
+constexpr char FILE_PATH[] = "/.inkopt/koreader_profiles.json";
 }
 
 void KOReaderProfileStore::ensureLoaded() {
@@ -57,7 +57,7 @@ bool KOReaderProfileStore::save() const {
     o["password_obf"] = obfuscation::obfuscateToBase64(p.password);
     o["header"] = p.header;
   }
-  Storage.ensureDirectoryExists("/.inkmod");
+  Storage.ensureDirectoryExists("/.inkopt");
   FsFile file;
   if (!Storage.openFileForWrite("KRP", FILE_PATH, file)) return false;
   const size_t expected = measureJson(doc);

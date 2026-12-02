@@ -59,7 +59,7 @@ class HalStorage {
   // header, so sizes, positions and seeks are the content's. The key of a folder comes from `source` (the firmware
   // installs one made from the device secret); without it a marked folder cannot be read or written at all.
   void setCacheKeySource(cache_cipher::KeySource source);
-  // Marks the existing folder `folder` ("/.inkmod/epub_<n>") enciphered: a new random salt in its marker. Files made
+  // Marks the existing folder `folder` ("/.inkopt/epub_<n>") enciphered: a new random salt in its marker. Files made
   // there afterwards are enciphered; anything already in it must be emptied first (book_protection::encipherCache).
   bool markCacheFolderEnciphered(const char* folder);
   // Whether `folder` is marked and this device has its key.

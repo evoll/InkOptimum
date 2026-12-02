@@ -106,7 +106,7 @@ void LegacyRenderPromptActivity::render(RenderLock&&) {
   renderer.fillRect(cardX, cardY, cardWidth, cardHeight, false);
   renderer.drawRect(cardX, cardY, cardWidth, cardHeight, 2, true);
 
-  renderer.drawCenteredText(UI_10_FONT_ID, cardY + 18, "INKMOD // AFTER DARK", true, EpdFontFamily::BOLD);
+  renderer.drawCenteredText(UI_10_FONT_ID, cardY + 18, "INKOPTIMUM // AFTER DARK", true, EpdFontFamily::BOLD);
 
   const auto question =
       renderer.wrappedText(UI_12_FONT_ID, "Ты устал в этом бренном мире?", cardWidth - 42, 3, EpdFontFamily::BOLD);

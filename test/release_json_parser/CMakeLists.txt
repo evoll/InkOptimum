@@ -10,7 +10,7 @@ target_include_directories(ReleaseJsonParserTest PRIVATE
 )
 
 target_link_libraries(ReleaseJsonParserTest PRIVATE
-  inkmod_test_common
+  inkopt_test_common
   GTest::gtest_main
 )
 

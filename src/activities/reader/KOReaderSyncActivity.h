@@ -80,7 +80,7 @@ class KOReaderSyncActivity final : public Activity {
   // Remote progress data
   bool hasRemoteProgress = false;
   KOReaderProgress remoteProgress;
-  InkMODPosition remotePosition;
+  InkOptimumPosition remotePosition;
 
   // Local progress as KOReader format (pre-computed before Epub was released)
   KOReaderPosition localProgress;
@@ -100,7 +100,7 @@ class KOReaderSyncActivity final : public Activity {
   void performUpload();
   bool ensureDocumentHash();
   void ensureEpubLoaded();
-  void saveProgressAndReturn(const InkMODPosition& position);
+  void saveProgressAndReturn(const InkOptimumPosition& position);
   void returnToReader();
   void runExtendedSyncBestEffort();
 };

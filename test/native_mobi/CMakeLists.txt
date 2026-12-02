@@ -23,7 +23,7 @@ target_include_directories(NativeMobiTest PRIVATE
 )
 
 target_link_libraries(NativeMobiTest PRIVATE
-  inkmod_test_common
+  inkopt_test_common
   GTest::gtest_main
 )
 

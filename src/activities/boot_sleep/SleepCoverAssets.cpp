@@ -9,7 +9,7 @@
 
 #include <cstdint>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "components/UITheme.h"
 #include "components/themes/minimal/MinimalTheme.h"
 
@@ -19,14 +19,14 @@ constexpr int kMinimalSleepCoverHeight = MinimalMetrics::homeCoverImageHeight;
 constexpr int kMinimalSleepCoverWidth = MinimalMetrics::homeCoverImageWidth;
 
 bool shouldPrepareFullCover() {
-  return SETTINGS.sleepScreen == InkMODSettings::SLEEP_SCREEN_MODE::COVER ||
-         SETTINGS.sleepScreen == InkMODSettings::SLEEP_SCREEN_MODE::COVER_CUSTOM ||
-         SETTINGS.sleepScreen == InkMODSettings::SLEEP_SCREEN_MODE::COVER_OVERLAY;
+  return SETTINGS.sleepScreen == InkOptimumSettings::SLEEP_SCREEN_MODE::COVER ||
+         SETTINGS.sleepScreen == InkOptimumSettings::SLEEP_SCREEN_MODE::COVER_CUSTOM ||
+         SETTINGS.sleepScreen == InkOptimumSettings::SLEEP_SCREEN_MODE::COVER_OVERLAY;
 }
 
 bool shouldPrepareMinimalCover() {
-  return SETTINGS.sleepScreen == InkMODSettings::SLEEP_SCREEN_MODE::MINIMAL_SLEEP ||
-         SETTINGS.sleepScreen == InkMODSettings::SLEEP_SCREEN_MODE::MINIMAL_STATS_SLEEP;
+  return SETTINGS.sleepScreen == InkOptimumSettings::SLEEP_SCREEN_MODE::MINIMAL_SLEEP ||
+         SETTINGS.sleepScreen == InkOptimumSettings::SLEEP_SCREEN_MODE::MINIMAL_STATS_SLEEP;
 }
 
 bool fileExists(const std::string& path) { return !path.empty() && Storage.exists(path.c_str()); }
@@ -43,17 +43,17 @@ bool isDirectFb2Path(const std::string& path) {
 // package marker and materializes the original embedded binary on demand;
 // no home-screen thumbnail participates in this path.
 bool prepareFb2FullCover(const std::string& originalPath, const bool cropped) {
-  Fb2 fb2(originalPath, "/.inkmod");
+  Fb2 fb2(originalPath, "/.inkopt");
   if (!fb2.load()) return false;
 
-  Epub package(fb2.getPackagePath(), "/.inkmod");
+  Epub package(fb2.getPackagePath(), "/.inkopt");
   if (!package.load(/*buildIfMissing=*/true, /*skipLoadingCss=*/true)) return false;
   return package.generateCoverBmp(cropped);
 }
 
 std::string fb2FullCoverPath(const std::string& originalPath, const bool cropped) {
-  Fb2 fb2(originalPath, "/.inkmod");
-  Epub package(fb2.getPackagePath(), "/.inkmod");
+  Fb2 fb2(originalPath, "/.inkopt");
+  Epub package(fb2.getPackagePath(), "/.inkopt");
   return package.getCoverBmpPath(cropped);
 }
 
@@ -64,7 +64,7 @@ namespace SleepCoverAssets {
 bool prepareEpub(const Epub& epub) {
   bool success = true;
   if (shouldPrepareFullCover()) {
-    const bool cropped = SETTINGS.sleepScreenCoverMode == InkMODSettings::SLEEP_SCREEN_COVER_MODE::CROP;
+    const bool cropped = SETTINGS.sleepScreenCoverMode == InkOptimumSettings::SLEEP_SCREEN_COVER_MODE::CROP;
     success = epub.generateCoverBmp(cropped, /*deferProgressive=*/true) && success;
   }
   if (shouldPrepareMinimalCover()) {
@@ -103,21 +103,21 @@ bool prepareFullCoverForPath(const std::string& bookPath, const bool cropped) {
   }
 
   if (FsHelpers::hasEpubExtension(bookPath)) {
-    Epub epub(bookPath, "/.inkmod");
+    Epub epub(bookPath, "/.inkopt");
     if (!epub.load(/*buildIfMissing=*/false, /*skipLoadingCss=*/true)) {
       return false;
     }
     return epub.generateCoverBmp(cropped);
   }
   if (FsHelpers::hasXtcExtension(bookPath)) {
-    Xtc xtc(bookPath, "/.inkmod");
+    Xtc xtc(bookPath, "/.inkopt");
     if (!xtc.load()) {
       return false;
     }
     return xtc.generateCoverBmp();
   }
   if (FsHelpers::hasTxtExtension(bookPath) || FsHelpers::hasMarkdownExtension(bookPath)) {
-    Txt txt(bookPath, "/.inkmod");
+    Txt txt(bookPath, "/.inkopt");
     return txt.generateCoverBmp();
   }
   return false;
@@ -125,17 +125,17 @@ bool prepareFullCoverForPath(const std::string& bookPath, const bool cropped) {
 
 std::string reusableCoverPathFor(const std::string& bookPath) {
   if (isDirectFb2Path(bookPath)) {
-    Fb2 fb2(bookPath, "/.inkmod");
-    return Epub(fb2.getPackagePath(), "/.inkmod").getThumbBmpPath();
+    Fb2 fb2(bookPath, "/.inkopt");
+    return Epub(fb2.getPackagePath(), "/.inkopt").getThumbBmpPath();
   }
   if (FsHelpers::hasEpubExtension(bookPath)) {
-    return Epub(bookPath, "/.inkmod").getThumbBmpPath();
+    return Epub(bookPath, "/.inkopt").getThumbBmpPath();
   }
   if (FsHelpers::hasXtcExtension(bookPath)) {
-    return Xtc(bookPath, "/.inkmod").getThumbBmpPath();
+    return Xtc(bookPath, "/.inkopt").getThumbBmpPath();
   }
   if (FsHelpers::hasTxtExtension(bookPath) || FsHelpers::hasMarkdownExtension(bookPath)) {
-    return Txt(bookPath, "/.inkmod").getCoverBmpPath();
+    return Txt(bookPath, "/.inkopt").getCoverBmpPath();
   }
   return {};
 }
@@ -145,11 +145,11 @@ std::string cachedCoverPathFor(const std::string& bookPath, const bool cropped) 
   if (isDirectFb2Path(bookPath)) {
     coverPath = fb2FullCoverPath(bookPath, cropped);
   } else if (FsHelpers::hasEpubExtension(bookPath)) {
-    coverPath = Epub(bookPath, "/.inkmod").getCoverBmpPath(cropped);
+    coverPath = Epub(bookPath, "/.inkopt").getCoverBmpPath(cropped);
   } else if (FsHelpers::hasXtcExtension(bookPath)) {
-    coverPath = Xtc(bookPath, "/.inkmod").getCoverBmpPath();
+    coverPath = Xtc(bookPath, "/.inkopt").getCoverBmpPath();
   } else if (FsHelpers::hasTxtExtension(bookPath) || FsHelpers::hasMarkdownExtension(bookPath)) {
-    coverPath = Txt(bookPath, "/.inkmod").getCoverBmpPath();
+    coverPath = Txt(bookPath, "/.inkopt").getCoverBmpPath();
   }
 
   return fileExists(coverPath) ? coverPath : std::string{};
@@ -157,7 +157,7 @@ std::string cachedCoverPathFor(const std::string& bookPath, const bool cropped) 
 
 std::string cachedMinimalCoverPathFor(const std::string& bookPath) {
   if (FsHelpers::hasEpubExtension(bookPath)) {
-    const Epub epub(bookPath, "/.inkmod");
+    const Epub epub(bookPath, "/.inkopt");
     const std::string coverPath = epub.getAdaptiveThumbBmpPath(kMinimalSleepCoverWidth, kMinimalSleepCoverHeight);
     return fileExists(coverPath) ? epub.getThumbBmpPath() : std::string{};
   }

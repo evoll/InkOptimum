@@ -115,7 +115,7 @@ bool SdCardFontRegistry::parseFilename(const char* filename, uint8_t& size, uint
 }
 
 bool SdCardFontRegistry::parseVectorFontName(const char* filename, size_t& baseLen) {
-#if INKMOD_VECTOR_FONTS
+#if INKOPTIMUM_VECTOR_FONTS
   static constexpr const char* kExts[] = {".ttf", ".otf", ".ttc"};
   const size_t nameLen = strlen(filename);
   for (const char* ext : kExts) {

@@ -49,7 +49,7 @@ TEST(PluginDiscovery, PickerOpensCatalogsAndReadmesOnly) {
 
 TEST(PluginDiscovery, BundlesReuseAnInstalledFolderOnlyForDirectChildren) {
   EXPECT_TRUE(shouldReuseInstalledBundleDir("/plugins", "hub"));
-  EXPECT_TRUE(shouldReuseInstalledBundleDir("/.inkmod/plugins", "hub"));
+  EXPECT_TRUE(shouldReuseInstalledBundleDir("/.inkopt/plugins", "hub"));
   EXPECT_FALSE(shouldReuseInstalledBundleDir("/plugins", "a/b"));
   EXPECT_FALSE(shouldReuseInstalledBundleDir("/plugins", ""));
   EXPECT_FALSE(shouldReuseInstalledBundleDir("/books", "hub"));
@@ -58,16 +58,16 @@ TEST(PluginDiscovery, BundlesReuseAnInstalledFolderOnlyForDirectChildren) {
 TEST(PluginPaths, CredentialStoresAreOffLimits) {
   using protectedpaths::isPluginPath;
   using protectedpaths::isSensitivePath;
-  EXPECT_TRUE(isSensitivePath("/.inkmod/wifi.json"));
-  EXPECT_TRUE(isSensitivePath("/.INKMOD/WIFI.JSON"));          // FAT is case-insensitive
-  EXPECT_TRUE(isSensitivePath("/books/../.inkmod/opds.json"));  // ".." resolves to the store
-  EXPECT_TRUE(isSensitivePath("//.inkmod//koreader.json.bak"));
-  EXPECT_TRUE(isSensitivePath("/.inkmod/koreader_profiles.json"));
-  EXPECT_TRUE(isSensitivePath("/INKMOD~1/wifi.json"));  // 8.3 alias of the data folder
-  EXPECT_FALSE(isSensitivePath("/.inkmod/plugins/hub/device.json"));
+  EXPECT_TRUE(isSensitivePath("/.inkopt/wifi.json"));
+  EXPECT_TRUE(isSensitivePath("/.INKOPT/WIFI.JSON"));          // FAT is case-insensitive
+  EXPECT_TRUE(isSensitivePath("/books/../.inkopt/opds.json"));  // ".." resolves to the store
+  EXPECT_TRUE(isSensitivePath("//.inkopt//koreader.json.bak"));
+  EXPECT_TRUE(isSensitivePath("/.inkopt/koreader_profiles.json"));
+  EXPECT_TRUE(isSensitivePath("/INKOPT~1/wifi.json"));  // 8.3 alias of the data folder
+  EXPECT_FALSE(isSensitivePath("/.inkopt/plugins/hub/device.json"));
   EXPECT_FALSE(isSensitivePath("/books/wifi.json"));
   EXPECT_TRUE(isPluginPath("/plugins/hub/token.json"));
   EXPECT_FALSE(isPluginPath("plugins/hub"));        // not absolute
   EXPECT_FALSE(isPluginPath("/plugins/../x"));      // parent reference
-  EXPECT_FALSE(isPluginPath("/.inkmod/wifi.json"));
+  EXPECT_FALSE(isPluginPath("/.inkopt/wifi.json"));
 }

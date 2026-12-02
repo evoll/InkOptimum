@@ -1,6 +1,6 @@
-# inkMOD 1.1.8 — X4 Pro support and touch/navigation polish
+# InkOptimum 1.1.8 — X4 Pro support and touch/navigation polish
 
-inkMOD 1.1.8 adds **Xteink X4 Pro** as a first-class supported device while keeping full support for Xteink X3 and X4.
+InkOptimum 1.1.8 adds **Xteink X4 Pro** as a first-class supported device while keeping full support for Xteink X3 and X4.
 
 ## X4 Pro
 
@@ -23,7 +23,7 @@ inkMOD 1.1.8 adds **Xteink X4 Pro** as a first-class supported device while keep
 
 - The File Browser remembers the **last directory and selected item**.
 - Returning to the library after reading no longer forces you to search from the top of a large series or folder.
-- This behaviour is shared by **X3, X4 and X4 Pro** and survives reboot through `/.inkmod/file_browser_position.bin`.
+- This behaviour is shared by **X3, X4 and X4 Pro** and survives reboot through `/.inkopt/file_browser_position.bin`.
 
 ## Release images
 

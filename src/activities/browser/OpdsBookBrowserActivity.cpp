@@ -14,7 +14,7 @@
 #include "MappedInputManager.h"
 #include "OpdsProfile.h"
 #include "WifiCredentialStore.h"
-#include "InkMODHumor.h"
+#include "InkOptimumHumor.h"
 #include "SdCardFontSystem.h"
 #include "SilentRestart.h"
 #include "activities/network/WifiSelectionActivity.h"
@@ -66,7 +66,7 @@ void slimOpdsEntryForList(OpdsEntry& entry) {
   if (entry.type == OpdsEntryType::BOOK) std::string().swap(entry.href);
   for (auto& acq : entry.acquisitions) std::string().swap(acq.href);
 }
-constexpr char OPDS_CACHE_DIR[] = "/.inkmod/opds";
+constexpr char OPDS_CACHE_DIR[] = "/.inkopt/opds";
 constexpr unsigned long OPDS_EXIT_HOLD_MS = 1200;
 constexpr int OPDS_DESCRIPTION_PAGE_LINES = 7;
 // FORMAT_SELECTION uses a dynamic description page height.  Keep the last
@@ -999,7 +999,7 @@ void OpdsBookBrowserActivity::render(RenderLock&&) {
 
   if (entryCount == 0) {
     renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - 24, tr(STR_NO_ENTRIES));
-    InkMODHumor::drawBounded(renderer, InkMODHumor::Moment::EmptyCatalog, 0, pageHeight / 2 + 12, pageWidth,
+    InkOptimumHumor::drawBounded(renderer, InkOptimumHumor::Moment::EmptyCatalog, 0, pageHeight / 2 + 12, pageWidth,
                              std::max(0, pageHeight / 2 - 88), SMALL_FONT_ID, true);
   } else {
     const auto pageStartIndex = selectorIndex / PAGE_ITEMS * PAGE_ITEMS;

@@ -6,5 +6,5 @@ add_executable(WeatherTest
 )
 target_include_directories(WeatherTest PRIVATE ${REPO_ROOT}/lib/Weather ${REPO_ROOT}/lib/JsonParser
   ${REPO_ROOT}/freeink-sdk/libs/network/JsonSax/include)
-target_link_libraries(WeatherTest PRIVATE inkmod_test_common GTest::gtest_main)
+target_link_libraries(WeatherTest PRIVATE inkopt_test_common GTest::gtest_main)
 gtest_discover_tests(WeatherTest)

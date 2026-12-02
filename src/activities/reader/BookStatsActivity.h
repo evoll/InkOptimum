@@ -4,7 +4,7 @@
 
 #include <string>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "../Activity.h"
 #include "BookReadingStats.h"
 #include "GlobalReadingStats.h"
@@ -29,7 +29,7 @@ class BookStatsActivity final : public Activity {
   bool hasEditableBook() const {
     return !bookCachePath.empty() && !SETTINGS.clockDisabled && halClock.isAvailable();
   }
-  // X3/X4 do not have a hardware RTC, but inkMOD still maintains a software clock.
+  // X3/X4 do not have a hardware RTC, but InkOptimum still maintains a software clock.
   // Lack of a physical RTC must not collapse the statistics screen to the legacy compact layout.
   bool usesNoRtcSingleScreenLayout() const { return SETTINGS.clockDisabled; }
   void refreshAllDevicesStats();

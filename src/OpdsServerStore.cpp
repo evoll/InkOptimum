@@ -6,12 +6,12 @@
 
 #include <cstring>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 
 OpdsServerStore OpdsServerStore::instance;
 
 namespace {
-constexpr char OPDS_FILE_JSON[] = "/.inkmod/opds.json";
+constexpr char OPDS_FILE_JSON[] = "/.inkopt/opds.json";
 constexpr char FILENAME_FORMAT_AUTHOR_TITLE[] = "author_title";
 constexpr char FILENAME_FORMAT_TITLE_AUTHOR[] = "title_author";
 
@@ -39,7 +39,7 @@ OpdsFilenameFormat opdsFilenameFormatFromJson(const char* value) {
 }
 
 bool OpdsServerStore::saveToFile() const {
-  Storage.mkdir("/.inkmod");
+  Storage.mkdir("/.inkopt");
   return JsonSettingsIO::saveOpds(*this, OPDS_FILE_JSON);
 }
 
@@ -59,7 +59,7 @@ bool OpdsServerStore::loadFromFile() {
   }
 
   // No opds.json found — attempt one-time migration from the legacy single-server
-  // fields in InkMODSettings (opdsServerUrl/opdsUsername/opdsPassword).
+  // fields in InkOptimumSettings (opdsServerUrl/opdsUsername/opdsPassword).
   if (migrateFromSettings()) {
     LOG_DBG("OPS", "Migrated legacy OPDS settings");
     return true;

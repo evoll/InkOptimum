@@ -11,8 +11,8 @@
 #ifndef SIMULATOR
 #include "network/BootHealth.h"
 #endif
-#include "InkMODState.h"
-#include "InkMODSettings.h"
+#include "InkOptimumState.h"
+#include "InkOptimumSettings.h"
 #include "GlobalActions.h"
 #include "OpdsServerStore.h"
 #include "boot_sleep/BootActivity.h"
@@ -24,7 +24,7 @@
 #include "home/HomeActivity.h"
 #include "home/RecentBooksActivity.h"
 #include "home/RecentBooksGridActivity.h"
-#include "network/InkMODWebServerActivity.h"
+#include "network/InkOptimumWebServerActivity.h"
 #include "network/NearbyStatsSyncActivity.h"
 #include "reader/ReaderActivity.h"
 #include "settings/OpdsServerListActivity.h"
@@ -84,15 +84,15 @@ void ActivityManager::renderTaskLoop() {
 }
 
 bool ActivityManager::executeConfiguredHomeShortcut(const uint8_t rawAction) {
-  const auto action = static_cast<InkMODSettings::SHORT_PWRBTN>(rawAction);
-  if (action == InkMODSettings::SHORT_PWRBTN::IGNORE) return false;
+  const auto action = static_cast<InkOptimumSettings::SHORT_PWRBTN>(rawAction);
+  if (action == InkOptimumSettings::SHORT_PWRBTN::IGNORE) return false;
 
   // enterDeepSleep() calls ActivityManager::goToSleep(), which recursively
   // enters ActivityManager::loop() and replaces its current Activity.
   // Never execute it from this very loop's Home-key event handler.
-  if (action == InkMODSettings::SHORT_PWRBTN::SLEEP ||
-      action == InkMODSettings::SHORT_PWRBTN::QUICK_RESUME_SLEEP) {
-    requestDeferredHomeSleep(action == InkMODSettings::SHORT_PWRBTN::QUICK_RESUME_SLEEP);
+  if (action == InkOptimumSettings::SHORT_PWRBTN::SLEEP ||
+      action == InkOptimumSettings::SHORT_PWRBTN::QUICK_RESUME_SLEEP) {
+    requestDeferredHomeSleep(action == InkOptimumSettings::SHORT_PWRBTN::QUICK_RESUME_SLEEP);
     return true;
   }
 
@@ -115,7 +115,7 @@ void ActivityManager::loop() {
     mappedInput.setPowerAsConfirmInReaderMode(currentActivity->allowPowerAsConfirmInReaderMode());
 
     // X4 Pro global touch gestures, kept outside individual activities exactly
-    // so inkMOD's existing activity logic remains untouched.  Do not inspect
+    // so InkOptimum's existing activity logic remains untouched.  Do not inspect
     // global gestures on the first input frame after an activity transition:
     // a release that occurred during a long synchronous book/cache load is
     // first observed only after the new activity is already active.
@@ -142,7 +142,7 @@ void ActivityManager::loop() {
       }
 
       if (mappedInput.wasHomeGesture()) {
-        if (SETTINGS.homeDoublePressAction == InkMODSettings::SHORT_PWRBTN::IGNORE) {
+        if (SETTINGS.homeDoublePressAction == InkOptimumSettings::SHORT_PWRBTN::IGNORE) {
           if (performHomeNavigation()) return;
         } else if (pendingHomeSingleTap && now - pendingHomeSingleTapMs <= HOME_DOUBLE_TAP_WINDOW_MS) {
           pendingHomeSingleTap = false;
@@ -319,21 +319,21 @@ void ActivityManager::replaceActivity(std::unique_ptr<Activity>&& newActivity) {
 }
 
 void ActivityManager::goToFileTransfer(std::string returnBookPath) {
-  replaceActivity(std::make_unique<InkMODWebServerActivity>(renderer, mappedInput, std::move(returnBookPath)));
+  replaceActivity(std::make_unique<InkOptimumWebServerActivity>(renderer, mappedInput, std::move(returnBookPath)));
 }
 
 void ActivityManager::goToCalibreWireless(std::string returnBookPath) {
-  replaceActivity(std::make_unique<InkMODWebServerActivity>(renderer, mappedInput, NetworkMode::CONNECT_CALIBRE,
+  replaceActivity(std::make_unique<InkOptimumWebServerActivity>(renderer, mappedInput, NetworkMode::CONNECT_CALIBRE,
                                                                 std::move(returnBookPath)));
 }
 
 void ActivityManager::goToJoinNetworkFileTransfer(std::string returnBookPath) {
-  replaceActivity(std::make_unique<InkMODWebServerActivity>(renderer, mappedInput, NetworkMode::JOIN_NETWORK,
+  replaceActivity(std::make_unique<InkOptimumWebServerActivity>(renderer, mappedInput, NetworkMode::JOIN_NETWORK,
                                                                 std::move(returnBookPath)));
 }
 
 void ActivityManager::goToHotspotFileTransfer(std::string returnBookPath) {
-  replaceActivity(std::make_unique<InkMODWebServerActivity>(renderer, mappedInput, NetworkMode::CREATE_HOTSPOT,
+  replaceActivity(std::make_unique<InkOptimumWebServerActivity>(renderer, mappedInput, NetworkMode::CREATE_HOTSPOT,
                                                                 std::move(returnBookPath)));
 }
 
@@ -348,7 +348,7 @@ void ActivityManager::goToFileBrowser(std::string path) {
 }
 
 void ActivityManager::goToRecentBooks() {
-  if (SETTINGS.recentBooksView == InkMODSettings::RECENT_BOOKS_GRID) {
+  if (SETTINGS.recentBooksView == InkOptimumSettings::RECENT_BOOKS_GRID) {
     replaceActivity(std::make_unique<RecentBooksGridActivity>(renderer, mappedInput));
   } else {
     replaceActivity(std::make_unique<RecentBooksActivity>(renderer, mappedInput));
@@ -392,7 +392,7 @@ void ActivityManager::goHome(HomeMenuItem initialMenuItem) {
       initialMenuItem = HomeMenuItem::RECENTS;
     } else if (activityName == "OpdsBookBrowser") {
       initialMenuItem = HomeMenuItem::OPDS_BROWSER;
-    } else if (activityName == "InkMODWebServer") {
+    } else if (activityName == "InkOptimumWebServer") {
       initialMenuItem = HomeMenuItem::FILE_TRANSFER;
     } else if (activityName == "NearbyStatsSync") {
       initialMenuItem = HomeMenuItem::FILE_TRANSFER;

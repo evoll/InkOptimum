@@ -10,7 +10,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -18,8 +18,8 @@ namespace {
 constexpr uint32_t POINTS_PER_CLEAR[5] = {0, 100, 300, 500, 800};
 constexpr uint32_t SAVE_MAGIC = 0x54545253;
 constexpr uint8_t SAVE_VERSION = 1;
-constexpr const char* SAVE_DIR = "/.inkmod";
-constexpr const char* SAVE_PATH = "/.inkmod/.legacy_grid.bin";
+constexpr const char* SAVE_DIR = "/.inkopt";
+constexpr const char* SAVE_PATH = "/.inkopt/.legacy_grid.bin";
 }  // namespace
 
 const LegacyGridDiagnosticsActivity::CellOffset LegacyGridDiagnosticsActivity::TETROMINOES[PIECE_COUNT][4][4] = {
@@ -59,7 +59,7 @@ constexpr const char* kPlayPhrases[] = {
   "Рекорд сам себя не поставит.",
   "Читай потом. Сейчас строй."
 };
-constexpr const char* BEST_PATH = "/.inkmod/.legacy_best.bin";
+constexpr const char* BEST_PATH = "/.inkopt/.legacy_best.bin";
 }
 
 void LegacyGridDiagnosticsActivity::nextPhrase() {
@@ -78,7 +78,7 @@ void LegacyGridDiagnosticsActivity::loadBestScore() {
   }
 }
 void LegacyGridDiagnosticsActivity::saveBestScore() const {
-  Storage.mkdir("/.inkmod");
+  Storage.mkdir("/.inkopt");
   FsFile f;
   if (Storage.openFileForWrite("LGC", BEST_PATH, f)) {
     f.write(reinterpret_cast<const uint8_t*>(&highScore), sizeof(highScore));
@@ -133,7 +133,7 @@ void LegacyGridDiagnosticsActivity::loop() {
 
 void LegacyGridDiagnosticsActivity::render(RenderLock&&) {
   renderer.clearScreen();
-  renderer.drawCenteredText(UI_12_FONT_ID, 24, "INKMOD // AFTER DARK", true, EpdFontFamily::BOLD);
+  renderer.drawCenteredText(UI_12_FONT_ID, 24, "INKOPTIMUM // AFTER DARK", true, EpdFontFamily::BOLD);
   const Layout layout = computeLayout();
   renderBoard(layout);
   renderSidePanel(layout);

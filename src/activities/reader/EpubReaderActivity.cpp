@@ -56,8 +56,8 @@
 #include "LegacyRenderDiagnostics.h"
 #include "activities/util/LegacyRenderPromptActivity.h"
 #include "activities/util/LegacyGridDiagnosticsActivity.h"
-#include "InkMODSettings.h"
-#include "InkMODState.h"
+#include "InkOptimumSettings.h"
+#include "InkOptimumState.h"
 #include "BookSearchActivity.h"
 #include "EpubReaderBookmarkListActivity.h"
 #include "EpubReaderChapterSelectionActivity.h"
@@ -653,7 +653,7 @@ ReaderViewportLayout computeReaderViewportLayout(GfxRenderer& renderer, const bo
     // larger than the left/right margin. Use the same 3 px physical inset as
     // the sides for book text only; other UI keeps the full hardware-safe
     // margin. This effectively moves the first text line up by 6 px.
-    if (gpio.deviceIsX3() && SETTINGS.orientation == InkMODSettings::ORIENTATION::PORTRAIT) {
+    if (gpio.deviceIsX3() && SETTINGS.orientation == InkOptimumSettings::ORIENTATION::PORTRAIT) {
       layout.marginTop = std::max(0, layout.marginTop - 6);
     }
   }
@@ -1204,11 +1204,11 @@ bool EpubReaderActivity::estimateTimeLeftSeconds(const bool bookEstimate, uint32
 }
 
 bool EpubReaderActivity::formatTimeLeftLabel(char* buf, const size_t len) const {
-  if (!buf || len == 0 || SETTINGS.statusBarTimeLeft == InkMODSettings::STATUS_BAR_TIME_LEFT::TIME_LEFT_HIDE) {
+  if (!buf || len == 0 || SETTINGS.statusBarTimeLeft == InkOptimumSettings::STATUS_BAR_TIME_LEFT::TIME_LEFT_HIDE) {
     return false;
   }
 
-  const bool bookEstimate = SETTINGS.statusBarTimeLeft == InkMODSettings::STATUS_BAR_TIME_LEFT::TIME_LEFT_BOOK;
+  const bool bookEstimate = SETTINGS.statusBarTimeLeft == InkOptimumSettings::STATUS_BAR_TIME_LEFT::TIME_LEFT_BOOK;
   uint32_t seconds = 0;
   if (estimateTimeLeftSeconds(bookEstimate, seconds)) {
     formatCompactTimeLeft(seconds, buf, len);
@@ -1723,13 +1723,13 @@ void EpubReaderActivity::loop() {
       }
       return;
     }
-    if (SETTINGS.longPressMenuAction != InkMODSettings::LONG_MENU_OFF &&
+    if (SETTINGS.longPressMenuAction != InkOptimumSettings::LONG_MENU_OFF &&
         mappedInput.getHeldTime() >= longPressMenuMs) {
       executeLongPressMenuAction();
       return;
     }
   }
-  if (SETTINGS.longPressMenuAction != InkMODSettings::LONG_MENU_OFF && !longPressMenuHandled &&
+  if (SETTINGS.longPressMenuAction != InkOptimumSettings::LONG_MENU_OFF && !longPressMenuHandled &&
       mappedInput.isPressed(MappedInputManager::Button::Confirm) && mappedInput.getHeldTime() >= longPressMenuMs) {
     longPressMenuHandled = true;
     executeLongPressMenuAction();
@@ -1824,7 +1824,7 @@ void EpubReaderActivity::loop() {
                                !clippings.empty(),
                                BOOKMARKS.hasBookmarkForPage(bmSpine, bmProgress, bookmarkPageCount), isBookCompleted,
                                automaticPageTurnActive, getAutoPageTurnIntervalSeconds(),
-                               SETTINGS.statusBarTimeLeft != InkMODSettings::STATUS_BAR_TIME_LEFT::TIME_LEFT_HIDE, hasPrintedPages),
+                               SETTINGS.statusBarTimeLeft != InkOptimumSettings::STATUS_BAR_TIME_LEFT::TIME_LEFT_HIDE, hasPrintedPages),
                            [this](const ActivityResult& result) {
                              // Always apply orientation change even if the menu was cancelled
                              const auto& menu = std::get<MenuResult>(result.data);
@@ -1870,17 +1870,17 @@ void EpubReaderActivity::loop() {
       mappedInput.getHeldTime() >= ReaderUtils::GO_HOME_MS) {
     longPressBackHandled = true;
     BootLog::stepf("SYNC", "long-press Back triggered, action=%d", static_cast<int>(SETTINGS.longPressBackAction));
-    if (SETTINGS.longPressBackAction == InkMODSettings::LONG_MENU_SYNC_PROGRESS ||
-        SETTINGS.longPressBackAction == InkMODSettings::LONG_MENU_QUICK_SYNC ||
-        SETTINGS.longPressBackAction == InkMODSettings::LONG_MENU_QUICK_SYNC_LEGACY_ALT) {
+    if (SETTINGS.longPressBackAction == InkOptimumSettings::LONG_MENU_SYNC_PROGRESS ||
+        SETTINGS.longPressBackAction == InkOptimumSettings::LONG_MENU_QUICK_SYNC ||
+        SETTINGS.longPressBackAction == InkOptimumSettings::LONG_MENU_QUICK_SYNC_LEGACY_ALT) {
       // Fire as soon as the long-press threshold is crossed. Suppress the
       // eventual physical release so the sync activity cannot interpret it
       // as its own Back action.
       mappedInput.suppressNextBackRelease();
       BootLog::step("SYNC", "long-press Back threshold reached; starting progress sync");
-      executeReaderQuickAction(static_cast<InkMODSettings::LONG_PRESS_MENU_ACTION>(SETTINGS.longPressBackAction));
+      executeReaderQuickAction(static_cast<InkOptimumSettings::LONG_PRESS_MENU_ACTION>(SETTINGS.longPressBackAction));
     } else {
-      executeReaderQuickAction(static_cast<InkMODSettings::LONG_PRESS_MENU_ACTION>(SETTINGS.longPressBackAction));
+      executeReaderQuickAction(static_cast<InkOptimumSettings::LONG_PRESS_MENU_ACTION>(SETTINGS.longPressBackAction));
       BootLog::step("SYNC", "executeReaderQuickAction() returned");
     }
     return;
@@ -1900,13 +1900,13 @@ void EpubReaderActivity::loop() {
   // Side button long-press actions use raw Up/Down so the direction stays
   // physical regardless of the Prev/Next side layout setting.
   const bool sideLongPressChangesFont =
-      SETTINGS.sideButtonLongPress == InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_FONT_SIZE;
+      SETTINGS.sideButtonLongPress == InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_FONT_SIZE;
   const bool sideLongPressChangesOrientation =
-      SETTINGS.sideButtonLongPress == InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_ORIENTATION_CHANGE;
+      SETTINGS.sideButtonLongPress == InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_ORIENTATION_CHANGE;
   const bool sideLongPressCreatesClipping =
-      SETTINGS.sideButtonLongPress == InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_CREATE_CLIPPING;
+      SETTINGS.sideButtonLongPress == InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_CREATE_CLIPPING;
   const bool sideLongPressPreviousPage =
-      SETTINGS.sideButtonLongPress == InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_PREVIOUS_PAGE;
+      SETTINGS.sideButtonLongPress == InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_PREVIOUS_PAGE;
   if (sideLongPressChangesFont || sideLongPressChangesOrientation || sideLongPressCreatesClipping ||
       sideLongPressPreviousPage) {
     const bool topReleased = mappedInput.wasReleased(MappedInputManager::Button::Up);
@@ -1929,7 +1929,7 @@ void EpubReaderActivity::loop() {
           reindexCurrentSection();
         }
       } else if (sideLongPressCreatesClipping) {
-        executeReaderQuickAction(InkMODSettings::LONG_MENU_CREATE_CLIPPING);
+        executeReaderQuickAction(InkOptimumSettings::LONG_MENU_CREATE_CLIPPING);
       } else if (sideLongPressPreviousPage) {
         if (section) pageTurn(false, "side-long");
       } else {
@@ -1945,7 +1945,7 @@ void EpubReaderActivity::loop() {
           reindexCurrentSection();
         }
       } else if (sideLongPressCreatesClipping) {
-        executeReaderQuickAction(InkMODSettings::LONG_MENU_CREATE_CLIPPING);
+        executeReaderQuickAction(InkOptimumSettings::LONG_MENU_CREATE_CLIPPING);
       } else if (sideLongPressPreviousPage) {
         if (section) pageTurn(false, "side-long");
       } else {
@@ -1966,10 +1966,10 @@ void EpubReaderActivity::loop() {
     return;
   }
 
-  const bool frontLongPressChangesFont = SETTINGS.longPressButtonBehavior == InkMODSettings::FONT_SIZE_CHANGE;
+  const bool frontLongPressChangesFont = SETTINGS.longPressButtonBehavior == InkOptimumSettings::FONT_SIZE_CHANGE;
   const bool frontLongPressCreatesClipping =
-      SETTINGS.longPressButtonBehavior == InkMODSettings::LONG_PRESS_CREATE_CLIPPING;
-  const bool frontLongPressAction = SETTINGS.longPressButtonBehavior == InkMODSettings::ORIENTATION_CHANGE ||
+      SETTINGS.longPressButtonBehavior == InkOptimumSettings::LONG_PRESS_CREATE_CLIPPING;
+  const bool frontLongPressAction = SETTINGS.longPressButtonBehavior == InkOptimumSettings::ORIENTATION_CHANGE ||
                                     frontLongPressChangesFont || frontLongPressCreatesClipping;
   if (frontLongPressAction) {
     const bool leftReleased = mappedInput.wasReleased(MappedInputManager::Button::Left);
@@ -1991,7 +1991,7 @@ void EpubReaderActivity::loop() {
         return;
       }
       if (frontLongPressCreatesClipping) {
-        executeReaderQuickAction(InkMODSettings::LONG_MENU_CREATE_CLIPPING);
+        executeReaderQuickAction(InkOptimumSettings::LONG_MENU_CREATE_CLIPPING);
         return;
       }
 
@@ -2009,8 +2009,8 @@ void EpubReaderActivity::loop() {
   // is crossed, without waiting for release. Keep a one-shot latch until the
   // physical release so one hold can never trigger twice.
   const bool frontLongPressNavigation =
-      SETTINGS.longPressButtonBehavior == InkMODSettings::CHAPTER_SKIP ||
-      SETTINGS.longPressButtonBehavior == InkMODSettings::PAGE_SKIP_10;
+      SETTINGS.longPressButtonBehavior == InkOptimumSettings::CHAPTER_SKIP ||
+      SETTINGS.longPressButtonBehavior == InkOptimumSettings::PAGE_SKIP_10;
   bool timedFrontLongNavigation = false;
   bool timedFrontLongForward = false;
   if (frontLongPressNavigation) {
@@ -2036,8 +2036,8 @@ void EpubReaderActivity::loop() {
   // is crossed, not when the button is finally released. Keep one-shot state
   // until release so a 5-second hold still performs exactly one action.
   const bool sideLongPressNavigation =
-      SETTINGS.sideButtonLongPress == InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_CHAPTER_SKIP ||
-      SETTINGS.sideButtonLongPress == InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_PAGE_SKIP_10;
+      SETTINGS.sideButtonLongPress == InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_CHAPTER_SKIP ||
+      SETTINGS.sideButtonLongPress == InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_PAGE_SKIP_10;
   bool timedSideLongNavigation = false;
   bool timedSideLongForward = false;
   if (sideLongPressNavigation) {
@@ -2054,7 +2054,7 @@ void EpubReaderActivity::loop() {
 
       // NEXT_NEXT maps both physical buttons to PageForward for short presses.
       // For a hold, preserve the ergonomic two-direction behavior.
-      if (SETTINGS.sideButtonLayout == InkMODSettings::NEXT_NEXT) {
+      if (SETTINGS.sideButtonLayout == InkOptimumSettings::NEXT_NEXT) {
         const bool topHeld = mappedInput.isPressed(MappedInputManager::Button::Up);
         const bool bottomHeld = mappedInput.isPressed(MappedInputManager::Button::Down);
         if (topHeld != bottomHeld) {
@@ -2084,13 +2084,13 @@ void EpubReaderActivity::loop() {
     fromTilt = false;
   }
   const bool powerReleased = mappedInput.wasReleased(MappedInputManager::Button::Power);
-  const bool shortPowerTurn = SETTINGS.shortPwrBtn == InkMODSettings::SHORT_PWRBTN::PAGE_TURN && powerReleased &&
+  const bool shortPowerTurn = SETTINGS.shortPwrBtn == InkOptimumSettings::SHORT_PWRBTN::PAGE_TURN && powerReleased &&
                               mappedInput.getHeldTime() < SETTINGS.getPowerButtonLongPressDuration();
-  const bool releasedLongPowerTurn = SETTINGS.longPwrBtn == InkMODSettings::SHORT_PWRBTN::PAGE_TURN &&
+  const bool releasedLongPowerTurn = SETTINGS.longPwrBtn == InkOptimumSettings::SHORT_PWRBTN::PAGE_TURN &&
                                      powerReleased &&
                                      mappedInput.getHeldTime() >= SETTINGS.getPowerButtonLongPressDuration();
   bool heldLongPowerTurn = false;
-  if (SETTINGS.longPwrBtn == InkMODSettings::SHORT_PWRBTN::PAGE_TURN && consumeLongPowerButtonHold()) {
+  if (SETTINGS.longPwrBtn == InkOptimumSettings::SHORT_PWRBTN::PAGE_TURN && consumeLongPowerButtonHold()) {
     nextTriggered = true;
     fromSideBtn = false;
     fromTilt = false;
@@ -2118,9 +2118,9 @@ void EpubReaderActivity::loop() {
   // NEXT_NEXT maps both side-button short presses to forward. For long-press
   // chapter/10-page actions, preserve a physical backward/forward direction:
   // upper/left side button = backward, lower/right side button = forward.
-  if (fromSideBtn && longPress && SETTINGS.sideButtonLayout == InkMODSettings::NEXT_NEXT &&
-      (SETTINGS.sideButtonLongPress == InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_CHAPTER_SKIP ||
-       SETTINGS.sideButtonLongPress == InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_PAGE_SKIP_10)) {
+  if (fromSideBtn && longPress && SETTINGS.sideButtonLayout == InkOptimumSettings::NEXT_NEXT &&
+      (SETTINGS.sideButtonLongPress == InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_CHAPTER_SKIP ||
+       SETTINGS.sideButtonLongPress == InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_PAGE_SKIP_10)) {
     const bool topSide = mappedInput.isPressed(MappedInputManager::Button::Up) ||
                          mappedInput.wasReleased(MappedInputManager::Button::Up);
     const bool bottomSide = mappedInput.isPressed(MappedInputManager::Button::Down) ||
@@ -2132,12 +2132,12 @@ void EpubReaderActivity::loop() {
   }
   const bool skipChapter =
       longPress &&
-      (fromSideBtn ? SETTINGS.sideButtonLongPress == InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_CHAPTER_SKIP
-                   : SETTINGS.longPressButtonBehavior == InkMODSettings::CHAPTER_SKIP);
+      (fromSideBtn ? SETTINGS.sideButtonLongPress == InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_CHAPTER_SKIP
+                   : SETTINGS.longPressButtonBehavior == InkOptimumSettings::CHAPTER_SKIP);
   const bool skipTenPages =
       longPress &&
-      (fromSideBtn ? SETTINGS.sideButtonLongPress == InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_PAGE_SKIP_10
-                   : SETTINGS.longPressButtonBehavior == InkMODSettings::PAGE_SKIP_10);
+      (fromSideBtn ? SETTINGS.sideButtonLongPress == InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_PAGE_SKIP_10
+                   : SETTINGS.longPressButtonBehavior == InkOptimumSettings::PAGE_SKIP_10);
 
   // Don't skip chapter after screenshot
   if (gpio.wasReleased(HalGPIO::BTN_POWER) && gpio.wasReleased(HalGPIO::BTN_DOWN)) {
@@ -2156,7 +2156,7 @@ void EpubReaderActivity::loop() {
     return;
   }
 
-  if (longPress && !fromSideBtn && SETTINGS.longPressButtonBehavior == InkMODSettings::ORIENTATION_CHANGE) {
+  if (longPress && !fromSideBtn && SETTINGS.longPressButtonBehavior == InkOptimumSettings::ORIENTATION_CHANGE) {
     const uint8_t newOrientation =
         nextTriggered ? (SETTINGS.orientation - 1 + SETTINGS.ORIENTATION_COUNT) % SETTINGS.ORIENTATION_COUNT
                       : (SETTINGS.orientation + 1) % SETTINGS.ORIENTATION_COUNT;
@@ -2335,8 +2335,8 @@ bool EpubReaderActivity::coalesceNavigationWhileLoading() {
   auto [prevTriggered, nextTriggered, fromSideBtn, fromTilt] = ReaderUtils::detectPageTurn(mappedInput);
 
   const bool frontLongPressNavigation =
-      SETTINGS.longPressButtonBehavior == InkMODSettings::CHAPTER_SKIP ||
-      SETTINGS.longPressButtonBehavior == InkMODSettings::PAGE_SKIP_10;
+      SETTINGS.longPressButtonBehavior == InkOptimumSettings::CHAPTER_SKIP ||
+      SETTINGS.longPressButtonBehavior == InkOptimumSettings::PAGE_SKIP_10;
   if (frontLongPressNavigation) {
     const bool leftReleased = mappedInput.wasReleased(MappedInputManager::Button::Left);
     const bool rightReleased = mappedInput.wasReleased(MappedInputManager::Button::Right);
@@ -2359,8 +2359,8 @@ bool EpubReaderActivity::coalesceNavigationWhileLoading() {
   }
 
   const bool sideLongPressNavigation =
-      SETTINGS.sideButtonLongPress == InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_CHAPTER_SKIP ||
-      SETTINGS.sideButtonLongPress == InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_PAGE_SKIP_10;
+      SETTINGS.sideButtonLongPress == InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_CHAPTER_SKIP ||
+      SETTINGS.sideButtonLongPress == InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_PAGE_SKIP_10;
   if (sideLongPressNavigation) {
     const bool topReleased = mappedInput.wasReleased(MappedInputManager::Button::Up);
     const bool bottomReleased = mappedInput.wasReleased(MappedInputManager::Button::Down);
@@ -2373,7 +2373,7 @@ bool EpubReaderActivity::coalesceNavigationWhileLoading() {
       bool prevHeld = mappedInput.isPressed(MappedInputManager::Button::PageBack);
       bool nextHeld = mappedInput.isPressed(MappedInputManager::Button::PageForward);
 
-      if (SETTINGS.sideButtonLayout == InkMODSettings::NEXT_NEXT) {
+      if (SETTINGS.sideButtonLayout == InkOptimumSettings::NEXT_NEXT) {
         const bool topHeld = mappedInput.isPressed(MappedInputManager::Button::Up);
         const bool bottomHeld = mappedInput.isPressed(MappedInputManager::Button::Down);
         if (topHeld != bottomHeld) {
@@ -2400,8 +2400,8 @@ bool EpubReaderActivity::coalesceNavigationWhileLoading() {
   // If the release lands while rendering is still active, consume it here so it
   // cannot be reinterpreted as a short forward press (the old back-then-forward flash).
   if (fromSideBtn && longPress &&
-      SETTINGS.sideButtonLongPress != InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_CHAPTER_SKIP &&
-      SETTINGS.sideButtonLongPress != InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_PAGE_SKIP_10) {
+      SETTINGS.sideButtonLongPress != InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_CHAPTER_SKIP &&
+      SETTINGS.sideButtonLongPress != InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_PAGE_SKIP_10) {
     // The long-press handler normally clears this latch on the physical release.
     // While rendering/reindexing, however, coalesceNavigationWhileLoading() runs
     // before loop() and consumes that release. Clear the latch here as well,
@@ -2413,7 +2413,7 @@ bool EpubReaderActivity::coalesceNavigationWhileLoading() {
     return true;
   }
 
-  if (fromSideBtn && longPress && SETTINGS.sideButtonLayout == InkMODSettings::NEXT_NEXT) {
+  if (fromSideBtn && longPress && SETTINGS.sideButtonLayout == InkOptimumSettings::NEXT_NEXT) {
     const bool topSide = mappedInput.isPressed(MappedInputManager::Button::Up) ||
                          mappedInput.wasReleased(MappedInputManager::Button::Up);
     const bool bottomSide = mappedInput.isPressed(MappedInputManager::Button::Down) ||
@@ -2425,12 +2425,12 @@ bool EpubReaderActivity::coalesceNavigationWhileLoading() {
   }
   const bool skipChapter =
       longPress &&
-      (fromSideBtn ? SETTINGS.sideButtonLongPress == InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_CHAPTER_SKIP
-                   : SETTINGS.longPressButtonBehavior == InkMODSettings::CHAPTER_SKIP);
+      (fromSideBtn ? SETTINGS.sideButtonLongPress == InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_CHAPTER_SKIP
+                   : SETTINGS.longPressButtonBehavior == InkOptimumSettings::CHAPTER_SKIP);
   const bool skipTenPages =
       longPress &&
-      (fromSideBtn ? SETTINGS.sideButtonLongPress == InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_PAGE_SKIP_10
-                   : SETTINGS.longPressButtonBehavior == InkMODSettings::PAGE_SKIP_10);
+      (fromSideBtn ? SETTINGS.sideButtonLongPress == InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_PAGE_SKIP_10
+                   : SETTINGS.longPressButtonBehavior == InkOptimumSettings::PAGE_SKIP_10);
   const int32_t delta = nextTriggered ? 1 : -1;
   if (skipChapter) {
     coalescedSpineDelta.fetch_add(delta, std::memory_order_relaxed);
@@ -2865,7 +2865,7 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
                 stats.save(epub->getCachePath());
 
                 // Capture the exact active cache root while the Epub facade is still alive.
-                // For FB2 this is the outer /.inkmod/fb2_<hash> directory, not package.epub.
+                // For FB2 this is the outer /.inkopt/fb2_<hash> directory, not package.epub.
                 const std::string exactCachePath = epub->getCachePath();
                 LOG_INF("ERS", "Clearing current book cache: %s (section=%s)", exactCachePath.c_str(),
                         section ? "loaded" : "released");
@@ -2993,7 +2993,7 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
         }
 
         // Pre-compute local KO position and chapter name while Epub is still in RAM.
-        InkMODPosition localPos = {currentSpineIndex, currentPage, totalPages};
+        InkOptimumPosition localPos = {currentSpineIndex, currentPage, totalPages};
         if (paragraphIndex.has_value()) {
           localPos.paragraphIndex = *paragraphIndex;
           localPos.hasParagraphIndex = true;
@@ -3398,7 +3398,7 @@ void EpubReaderActivity::resetCurrentBookStatsAfterDelete() {
   initializeCompletionPromptTrigger();
 }
 
-void EpubReaderActivity::executeReaderQuickAction(InkMODSettings::LONG_PRESS_MENU_ACTION action) {
+void EpubReaderActivity::executeReaderQuickAction(InkOptimumSettings::LONG_PRESS_MENU_ACTION action) {
   auto prepareForNetworkTransition = [this](const char* reason) {
     BootLog::stepf("SYNC", "prepareForNetworkTransition(%s) start", reason);
     pauseReadingPaceTimer(reason);
@@ -3431,10 +3431,10 @@ void EpubReaderActivity::executeReaderQuickAction(InkMODSettings::LONG_PRESS_MEN
   };
 
   switch (action) {
-    case InkMODSettings::LONG_MENU_SLEEP:
+    case InkOptimumSettings::LONG_MENU_SLEEP:
       enterDeepSleep();
       break;
-    case InkMODSettings::LONG_MENU_CHANGE_FONT: {
+    case InkOptimumSettings::LONG_MENU_CHANGE_FONT: {
       // This firmware has no built-in reader fonts - they're SD-card only (see the
       // FontSelectionActivity.cpp comment). SETTINGS.fontFamily is a legacy field kept
       // only so old settings files still parse; cycling it has no visible effect. Cycle
@@ -3452,81 +3452,81 @@ void EpubReaderActivity::executeReaderQuickAction(InkMODSettings::LONG_PRESS_MEN
         SETTINGS.saveToFile();
       } else {
         // No SD fonts installed at all - nothing real to cycle to.
-        SETTINGS.fontFamily = (SETTINGS.fontFamily + 1) % InkMODSettings::FONT_FAMILY_COUNT;
+        SETTINGS.fontFamily = (SETTINGS.fontFamily + 1) % InkOptimumSettings::FONT_FAMILY_COUNT;
       }
       reindexCurrentSection();
       break;
     }
-    case InkMODSettings::LONG_MENU_TOGGLE_GUIDE_DOTS:
+    case InkOptimumSettings::LONG_MENU_TOGGLE_GUIDE_DOTS:
       SETTINGS.guideReadingEnabled = !SETTINGS.guideReadingEnabled;
       reindexCurrentSection();
       break;
-    case InkMODSettings::LONG_MENU_TOGGLE_BIONIC:
+    case InkOptimumSettings::LONG_MENU_TOGGLE_BIONIC:
       SETTINGS.bionicReadingEnabled = !SETTINGS.bionicReadingEnabled;
       reindexCurrentSection();
       break;
-    case InkMODSettings::LONG_MENU_TOGGLE_BOOKMARK:
+    case InkOptimumSettings::LONG_MENU_TOGGLE_BOOKMARK:
       onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction::BOOKMARK_TOGGLE);
       break;
-    case InkMODSettings::LONG_MENU_REFRESH_SCREEN:
+    case InkOptimumSettings::LONG_MENU_REFRESH_SCREEN:
       ReaderUtils::forceFullRefresh(pagesUntilFullRefresh);
       requestUpdate();
       break;
-    case InkMODSettings::LONG_MENU_SYNC_PROGRESS:
+    case InkOptimumSettings::LONG_MENU_SYNC_PROGRESS:
       pendingKOReaderSyncMode = static_cast<uint8_t>(KOReaderSyncActivity::Mode::INTERACTIVE);
       onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction::SYNC);
       break;
-    case InkMODSettings::LONG_MENU_QUICK_SYNC:
-    case InkMODSettings::LONG_MENU_QUICK_SYNC_LEGACY_ALT:
+    case InkOptimumSettings::LONG_MENU_QUICK_SYNC:
+    case InkOptimumSettings::LONG_MENU_QUICK_SYNC_LEGACY_ALT:
       pendingKOReaderSyncMode = static_cast<uint8_t>(KOReaderSyncActivity::Mode::AUTO);
       onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction::SYNC);
       break;
-    case InkMODSettings::LONG_MENU_MARK_FINISHED: {
+    case InkOptimumSettings::LONG_MENU_MARK_FINISHED: {
       const bool newCompleted = !stats.isCompleted;
       setBookCompleted(newCompleted);
       showCompletedFeedback(newCompleted);
     }
       requestUpdate();
       break;
-    case InkMODSettings::LONG_MENU_READING_STATS:
+    case InkOptimumSettings::LONG_MENU_READING_STATS:
       onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction::READING_STATS);
       break;
-    case InkMODSettings::LONG_MENU_SCREENSHOT:
+    case InkOptimumSettings::LONG_MENU_SCREENSHOT:
       onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction::SCREENSHOT);
       break;
-    case InkMODSettings::LONG_MENU_CYCLE_PAGE_TURN:
+    case InkOptimumSettings::LONG_MENU_CYCLE_PAGE_TURN:
       openAutoPageTurnIntervalPicker(/*ignoreInitialConfirmRelease=*/true);
       break;
-    case InkMODSettings::LONG_MENU_FILE_TRANSFER:
+    case InkOptimumSettings::LONG_MENU_FILE_TRANSFER:
       prepareForNetworkTransition("file_transfer");
       activityManager.goToFileTransfer(epub ? epub->getPath() : std::string{});
       break;
-    case InkMODSettings::LONG_MENU_CALIBRE_WIRELESS:
+    case InkOptimumSettings::LONG_MENU_CALIBRE_WIRELESS:
       prepareForNetworkTransition("calibre_wireless");
       activityManager.goToCalibreWireless(epub ? epub->getPath() : "");
       break;
-    case InkMODSettings::LONG_MENU_JOIN_NETWORK:
+    case InkOptimumSettings::LONG_MENU_JOIN_NETWORK:
       prepareForNetworkTransition("join_network");
       activityManager.goToJoinNetworkFileTransfer(epub ? epub->getPath() : "");
       break;
-    case InkMODSettings::LONG_MENU_CREATE_HOTSPOT:
+    case InkOptimumSettings::LONG_MENU_CREATE_HOTSPOT:
       prepareForNetworkTransition("create_hotspot");
       activityManager.goToHotspotFileTransfer(epub ? epub->getPath() : "");
       break;
-    case InkMODSettings::LONG_MENU_TOGGLE_TILT_PAGE_TURN:
+    case InkOptimumSettings::LONG_MENU_TOGGLE_TILT_PAGE_TURN:
       if (halTiltSensor.isAvailable()) {
-        SETTINGS.tiltPageTurn = SETTINGS.tiltPageTurn == InkMODSettings::TILT_OFF ? InkMODSettings::TILT_ON
-                                                                                      : InkMODSettings::TILT_OFF;
+        SETTINGS.tiltPageTurn = SETTINGS.tiltPageTurn == InkOptimumSettings::TILT_OFF ? InkOptimumSettings::TILT_ON
+                                                                                      : InkOptimumSettings::TILT_OFF;
         SETTINGS.saveToFile();
         halTiltSensor.clearPendingEvents();
-        showTiltPageTurnFeedback(SETTINGS.tiltPageTurn != InkMODSettings::TILT_OFF);
+        showTiltPageTurnFeedback(SETTINGS.tiltPageTurn != InkOptimumSettings::TILT_OFF);
         requestUpdate();
       }
       break;
-    case InkMODSettings::LONG_MENU_ROTATE_FLIP:
+    case InkOptimumSettings::LONG_MENU_ROTATE_FLIP:
       applyOrientation(ReaderUtils::flippedOrientation(SETTINGS.orientation));
       break;
-    case InkMODSettings::LONG_MENU_TOGGLE_DARK_MODE:
+    case InkOptimumSettings::LONG_MENU_TOGGLE_DARK_MODE:
       if (BoardConfig::isX4Pro()) {
         NightScheduleRuntime::toggle();
         renderer.promoteNextRefresh(HalDisplay::FULL_REFRESH);
@@ -3536,10 +3536,10 @@ void EpubReaderActivity::executeReaderQuickAction(InkMODSettings::LONG_PRESS_MEN
       SETTINGS.saveToFile();
       requestUpdate();
       break;
-    case InkMODSettings::LONG_MENU_FOOTNOTES:
+    case InkOptimumSettings::LONG_MENU_FOOTNOTES:
       executeFootnoteQuickAction();
       break;
-    case InkMODSettings::LONG_MENU_FILE_BROWSER:
+    case InkOptimumSettings::LONG_MENU_FILE_BROWSER:
       // FB2-derived books are opened from a converted package.epub living
       // inside an FB2 cache dir (see HomeActivity::openSearchResultPath())
       // - epub->getPath() points at that package, not at the user's actual
@@ -3550,13 +3550,13 @@ void EpubReaderActivity::executeReaderQuickAction(InkMODSettings::LONG_PRESS_MEN
       // real (non-FB2) EPUB.
       activityManager.goToFileBrowser(epub ? Fb2::resolveOriginalPath(epub->getPath()) : "");
       break;
-    case InkMODSettings::LONG_MENU_DICTIONARY_LOOKUP:
+    case InkOptimumSettings::LONG_MENU_DICTIONARY_LOOKUP:
       onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction::DICTIONARY);
       break;
-    case InkMODSettings::LONG_MENU_CREATE_CLIPPING:
+    case InkOptimumSettings::LONG_MENU_CREATE_CLIPPING:
       onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction::CREATE_CLIPPING);
       break;
-    case InkMODSettings::LONG_MENU_OFF:
+    case InkOptimumSettings::LONG_MENU_OFF:
     default:
       break;
   }
@@ -3628,75 +3628,75 @@ void EpubReaderActivity::executeFootnoteQuickAction() {
 
 
 bool EpubReaderActivity::handleShortcutAction(const uint8_t rawAction) {
-  const auto action = static_cast<InkMODSettings::SHORT_PWRBTN>(rawAction);
+  const auto action = static_cast<InkOptimumSettings::SHORT_PWRBTN>(rawAction);
   switch (action) {
-    case InkMODSettings::SHORT_PWRBTN::OPEN_READER_MENU:
+    case InkOptimumSettings::SHORT_PWRBTN::OPEN_READER_MENU:
       readerMenuRequested = true;
       return true;
-    case InkMODSettings::SHORT_PWRBTN::PAGE_TURN:
+    case InkOptimumSettings::SHORT_PWRBTN::PAGE_TURN:
       if (!section) {
         requestUpdate();
         return true;
       }
       pageTurn(true, "home");
       return true;
-    case InkMODSettings::SHORT_PWRBTN::REINFORCE_SCREEN:
+    case InkOptimumSettings::SHORT_PWRBTN::REINFORCE_SCREEN:
       ReaderUtils::forceBwReinforcement(pagesUntilFullRefresh);
       requestUpdate();
       return true;
-    case InkMODSettings::SHORT_PWRBTN::TOGGLE_FONT:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_CHANGE_FONT);
+    case InkOptimumSettings::SHORT_PWRBTN::TOGGLE_FONT:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_CHANGE_FONT);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::TOGGLE_GUIDE_DOTS:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_TOGGLE_GUIDE_DOTS);
+    case InkOptimumSettings::SHORT_PWRBTN::TOGGLE_GUIDE_DOTS:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_TOGGLE_GUIDE_DOTS);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::TOGGLE_BIONIC_READING:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_TOGGLE_BIONIC);
+    case InkOptimumSettings::SHORT_PWRBTN::TOGGLE_BIONIC_READING:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_TOGGLE_BIONIC);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::TOGGLE_BOOKMARK:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_TOGGLE_BOOKMARK);
+    case InkOptimumSettings::SHORT_PWRBTN::TOGGLE_BOOKMARK:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_TOGGLE_BOOKMARK);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::MARK_FINISHED:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_MARK_FINISHED);
+    case InkOptimumSettings::SHORT_PWRBTN::MARK_FINISHED:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_MARK_FINISHED);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::READING_STATS:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_READING_STATS);
+    case InkOptimumSettings::SHORT_PWRBTN::READING_STATS:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_READING_STATS);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::SCREENSHOT:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_SCREENSHOT);
+    case InkOptimumSettings::SHORT_PWRBTN::SCREENSHOT:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_SCREENSHOT);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::CYCLE_PAGE_TURN:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_CYCLE_PAGE_TURN);
+    case InkOptimumSettings::SHORT_PWRBTN::CYCLE_PAGE_TURN:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_CYCLE_PAGE_TURN);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::FILE_TRANSFER:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_FILE_TRANSFER);
+    case InkOptimumSettings::SHORT_PWRBTN::FILE_TRANSFER:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_FILE_TRANSFER);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::CALIBRE_WIRELESS:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_CALIBRE_WIRELESS);
+    case InkOptimumSettings::SHORT_PWRBTN::CALIBRE_WIRELESS:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_CALIBRE_WIRELESS);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::JOIN_NETWORK:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_JOIN_NETWORK);
+    case InkOptimumSettings::SHORT_PWRBTN::JOIN_NETWORK:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_JOIN_NETWORK);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::CREATE_HOTSPOT:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_CREATE_HOTSPOT);
+    case InkOptimumSettings::SHORT_PWRBTN::CREATE_HOTSPOT:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_CREATE_HOTSPOT);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::TOGGLE_TILT_PAGE_TURN:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_TOGGLE_TILT_PAGE_TURN);
+    case InkOptimumSettings::SHORT_PWRBTN::TOGGLE_TILT_PAGE_TURN:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_TOGGLE_TILT_PAGE_TURN);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::TOGGLE_DARK_MODE:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_TOGGLE_DARK_MODE);
+    case InkOptimumSettings::SHORT_PWRBTN::TOGGLE_DARK_MODE:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_TOGGLE_DARK_MODE);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::FOOTNOTES:
+    case InkOptimumSettings::SHORT_PWRBTN::FOOTNOTES:
       executeFootnoteQuickAction();
       return true;
-    case InkMODSettings::SHORT_PWRBTN::FILE_BROWSER:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_FILE_BROWSER);
+    case InkOptimumSettings::SHORT_PWRBTN::FILE_BROWSER:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_FILE_BROWSER);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::DICTIONARY_LOOKUP:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_DICTIONARY_LOOKUP);
+    case InkOptimumSettings::SHORT_PWRBTN::DICTIONARY_LOOKUP:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_DICTIONARY_LOOKUP);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::CREATE_CLIPPING:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_CREATE_CLIPPING);
+    case InkOptimumSettings::SHORT_PWRBTN::CREATE_CLIPPING:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_CREATE_CLIPPING);
       return true;
     default:
       return false;
@@ -3710,14 +3710,14 @@ bool EpubReaderActivity::executeShortPowerButtonAction() {
   // action (or Ignore); global short actions (sleep, refresh...) fire at once
   // elsewhere and cannot be delayed from here, so double press is off then.
   constexpr uint32_t kDoublePressWindowMs = 320;
-  const auto shortAction = static_cast<InkMODSettings::SHORT_PWRBTN>(SETTINGS.shortPwrBtn);
-  const bool doubleEnabled = SETTINGS.doublePwrBtn != InkMODSettings::SHORT_PWRBTN::IGNORE &&
-                             shortAction != InkMODSettings::SHORT_PWRBTN::PAGE_TURN &&
+  const auto shortAction = static_cast<InkOptimumSettings::SHORT_PWRBTN>(SETTINGS.shortPwrBtn);
+  const bool doubleEnabled = SETTINGS.doublePwrBtn != InkOptimumSettings::SHORT_PWRBTN::IGNORE &&
+                             shortAction != InkOptimumSettings::SHORT_PWRBTN::PAGE_TURN &&
                              !isPowerButtonActionAvailableOutsideReader(shortAction);
   const uint32_t now = millis();
   if (pendingPowerTap && (!doubleEnabled || now - pendingPowerTapMs > kDoublePressWindowMs)) {
     pendingPowerTap = false;
-    if (shortAction != InkMODSettings::SHORT_PWRBTN::IGNORE && handleShortcutAction(SETTINGS.shortPwrBtn)) {
+    if (shortAction != InkOptimumSettings::SHORT_PWRBTN::IGNORE && handleShortcutAction(SETTINGS.shortPwrBtn)) {
       return true;
     }
   }
@@ -3730,10 +3730,10 @@ bool EpubReaderActivity::executeShortPowerButtonAction() {
   if (doubleEnabled) {
     if (pendingPowerTap) {
       pendingPowerTap = false;
-      const auto doubleAction = static_cast<InkMODSettings::SHORT_PWRBTN>(SETTINGS.doublePwrBtn);
-      if (doubleAction == InkMODSettings::SHORT_PWRBTN::SLEEP ||
-          doubleAction == InkMODSettings::SHORT_PWRBTN::QUICK_RESUME_SLEEP) {
-        requestDeferredHomeSleep(doubleAction == InkMODSettings::SHORT_PWRBTN::QUICK_RESUME_SLEEP);
+      const auto doubleAction = static_cast<InkOptimumSettings::SHORT_PWRBTN>(SETTINGS.doublePwrBtn);
+      if (doubleAction == InkOptimumSettings::SHORT_PWRBTN::SLEEP ||
+          doubleAction == InkOptimumSettings::SHORT_PWRBTN::QUICK_RESUME_SLEEP) {
+        requestDeferredHomeSleep(doubleAction == InkOptimumSettings::SHORT_PWRBTN::QUICK_RESUME_SLEEP);
         return true;
       }
       return handleShortcutAction(SETTINGS.doublePwrBtn) || handleGlobalShortcutAction(doubleAction);
@@ -3744,65 +3744,65 @@ bool EpubReaderActivity::executeShortPowerButtonAction() {
   }
 
   switch (SETTINGS.shortPwrBtn) {
-    case InkMODSettings::SHORT_PWRBTN::OPEN_READER_MENU:
+    case InkOptimumSettings::SHORT_PWRBTN::OPEN_READER_MENU:
       readerMenuRequested = true;
       return true;
-    case InkMODSettings::SHORT_PWRBTN::TOGGLE_FONT:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_CHANGE_FONT);
+    case InkOptimumSettings::SHORT_PWRBTN::TOGGLE_FONT:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_CHANGE_FONT);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::TOGGLE_GUIDE_DOTS:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_TOGGLE_GUIDE_DOTS);
+    case InkOptimumSettings::SHORT_PWRBTN::TOGGLE_GUIDE_DOTS:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_TOGGLE_GUIDE_DOTS);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::TOGGLE_BIONIC_READING:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_TOGGLE_BIONIC);
+    case InkOptimumSettings::SHORT_PWRBTN::TOGGLE_BIONIC_READING:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_TOGGLE_BIONIC);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::TOGGLE_BOOKMARK:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_TOGGLE_BOOKMARK);
+    case InkOptimumSettings::SHORT_PWRBTN::TOGGLE_BOOKMARK:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_TOGGLE_BOOKMARK);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::SYNC_PROGRESS:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_SYNC_PROGRESS);
+    case InkOptimumSettings::SHORT_PWRBTN::SYNC_PROGRESS:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_SYNC_PROGRESS);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::MARK_FINISHED:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_MARK_FINISHED);
+    case InkOptimumSettings::SHORT_PWRBTN::MARK_FINISHED:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_MARK_FINISHED);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::READING_STATS:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_READING_STATS);
+    case InkOptimumSettings::SHORT_PWRBTN::READING_STATS:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_READING_STATS);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::SCREENSHOT:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_SCREENSHOT);
+    case InkOptimumSettings::SHORT_PWRBTN::SCREENSHOT:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_SCREENSHOT);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::CYCLE_PAGE_TURN:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_CYCLE_PAGE_TURN);
+    case InkOptimumSettings::SHORT_PWRBTN::CYCLE_PAGE_TURN:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_CYCLE_PAGE_TURN);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::FILE_TRANSFER:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_FILE_TRANSFER);
+    case InkOptimumSettings::SHORT_PWRBTN::FILE_TRANSFER:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_FILE_TRANSFER);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::CALIBRE_WIRELESS:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_CALIBRE_WIRELESS);
+    case InkOptimumSettings::SHORT_PWRBTN::CALIBRE_WIRELESS:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_CALIBRE_WIRELESS);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::JOIN_NETWORK:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_JOIN_NETWORK);
+    case InkOptimumSettings::SHORT_PWRBTN::JOIN_NETWORK:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_JOIN_NETWORK);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::CREATE_HOTSPOT:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_CREATE_HOTSPOT);
+    case InkOptimumSettings::SHORT_PWRBTN::CREATE_HOTSPOT:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_CREATE_HOTSPOT);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::TOGGLE_TILT_PAGE_TURN:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_TOGGLE_TILT_PAGE_TURN);
+    case InkOptimumSettings::SHORT_PWRBTN::TOGGLE_TILT_PAGE_TURN:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_TOGGLE_TILT_PAGE_TURN);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::TOGGLE_DARK_MODE:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_TOGGLE_DARK_MODE);
+    case InkOptimumSettings::SHORT_PWRBTN::TOGGLE_DARK_MODE:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_TOGGLE_DARK_MODE);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::FOOTNOTES:
+    case InkOptimumSettings::SHORT_PWRBTN::FOOTNOTES:
       executeFootnoteQuickAction();
       return true;
-    case InkMODSettings::SHORT_PWRBTN::FILE_BROWSER:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_FILE_BROWSER);
+    case InkOptimumSettings::SHORT_PWRBTN::FILE_BROWSER:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_FILE_BROWSER);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::DICTIONARY_LOOKUP:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_DICTIONARY_LOOKUP);
+    case InkOptimumSettings::SHORT_PWRBTN::DICTIONARY_LOOKUP:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_DICTIONARY_LOOKUP);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::CREATE_CLIPPING:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_CREATE_CLIPPING);
+    case InkOptimumSettings::SHORT_PWRBTN::CREATE_CLIPPING:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_CREATE_CLIPPING);
       return true;
     default:
       return false;
@@ -3829,67 +3829,67 @@ bool EpubReaderActivity::consumeLongPowerButtonHold() {
 }
 
 bool EpubReaderActivity::executeLongPowerButtonAction() {
-  if (SETTINGS.longPwrBtn == InkMODSettings::SHORT_PWRBTN::PAGE_TURN || !consumeLongPowerButtonHold()) {
+  if (SETTINGS.longPwrBtn == InkOptimumSettings::SHORT_PWRBTN::PAGE_TURN || !consumeLongPowerButtonHold()) {
     return false;
   }
 
   switch (SETTINGS.longPwrBtn) {
-    case InkMODSettings::SHORT_PWRBTN::TOGGLE_FONT:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_CHANGE_FONT);
+    case InkOptimumSettings::SHORT_PWRBTN::TOGGLE_FONT:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_CHANGE_FONT);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::TOGGLE_GUIDE_DOTS:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_TOGGLE_GUIDE_DOTS);
+    case InkOptimumSettings::SHORT_PWRBTN::TOGGLE_GUIDE_DOTS:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_TOGGLE_GUIDE_DOTS);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::TOGGLE_BIONIC_READING:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_TOGGLE_BIONIC);
+    case InkOptimumSettings::SHORT_PWRBTN::TOGGLE_BIONIC_READING:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_TOGGLE_BIONIC);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::TOGGLE_BOOKMARK:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_TOGGLE_BOOKMARK);
+    case InkOptimumSettings::SHORT_PWRBTN::TOGGLE_BOOKMARK:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_TOGGLE_BOOKMARK);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::SYNC_PROGRESS:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_SYNC_PROGRESS);
+    case InkOptimumSettings::SHORT_PWRBTN::SYNC_PROGRESS:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_SYNC_PROGRESS);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::MARK_FINISHED:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_MARK_FINISHED);
+    case InkOptimumSettings::SHORT_PWRBTN::MARK_FINISHED:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_MARK_FINISHED);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::READING_STATS:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_READING_STATS);
+    case InkOptimumSettings::SHORT_PWRBTN::READING_STATS:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_READING_STATS);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::SCREENSHOT:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_SCREENSHOT);
+    case InkOptimumSettings::SHORT_PWRBTN::SCREENSHOT:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_SCREENSHOT);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::CYCLE_PAGE_TURN:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_CYCLE_PAGE_TURN);
+    case InkOptimumSettings::SHORT_PWRBTN::CYCLE_PAGE_TURN:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_CYCLE_PAGE_TURN);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::FILE_TRANSFER:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_FILE_TRANSFER);
+    case InkOptimumSettings::SHORT_PWRBTN::FILE_TRANSFER:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_FILE_TRANSFER);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::CALIBRE_WIRELESS:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_CALIBRE_WIRELESS);
+    case InkOptimumSettings::SHORT_PWRBTN::CALIBRE_WIRELESS:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_CALIBRE_WIRELESS);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::JOIN_NETWORK:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_JOIN_NETWORK);
+    case InkOptimumSettings::SHORT_PWRBTN::JOIN_NETWORK:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_JOIN_NETWORK);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::CREATE_HOTSPOT:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_CREATE_HOTSPOT);
+    case InkOptimumSettings::SHORT_PWRBTN::CREATE_HOTSPOT:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_CREATE_HOTSPOT);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::TOGGLE_TILT_PAGE_TURN:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_TOGGLE_TILT_PAGE_TURN);
+    case InkOptimumSettings::SHORT_PWRBTN::TOGGLE_TILT_PAGE_TURN:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_TOGGLE_TILT_PAGE_TURN);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::TOGGLE_DARK_MODE:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_TOGGLE_DARK_MODE);
+    case InkOptimumSettings::SHORT_PWRBTN::TOGGLE_DARK_MODE:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_TOGGLE_DARK_MODE);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::FOOTNOTES:
+    case InkOptimumSettings::SHORT_PWRBTN::FOOTNOTES:
       executeFootnoteQuickAction();
       return true;
-    case InkMODSettings::SHORT_PWRBTN::FILE_BROWSER:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_FILE_BROWSER);
+    case InkOptimumSettings::SHORT_PWRBTN::FILE_BROWSER:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_FILE_BROWSER);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::DICTIONARY_LOOKUP:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_DICTIONARY_LOOKUP);
+    case InkOptimumSettings::SHORT_PWRBTN::DICTIONARY_LOOKUP:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_DICTIONARY_LOOKUP);
       return true;
-    case InkMODSettings::SHORT_PWRBTN::CREATE_CLIPPING:
-      executeReaderQuickAction(InkMODSettings::LONG_MENU_CREATE_CLIPPING);
+    case InkOptimumSettings::SHORT_PWRBTN::CREATE_CLIPPING:
+      executeReaderQuickAction(InkOptimumSettings::LONG_MENU_CREATE_CLIPPING);
       return true;
     default:
       return false;
@@ -3897,15 +3897,15 @@ bool EpubReaderActivity::executeLongPowerButtonAction() {
 }
 
 void EpubReaderActivity::executeLongPressMenuAction() {
-  if (SETTINGS.longPressMenuAction == InkMODSettings::LONG_MENU_SYNC_PROGRESS ||
-      SETTINGS.longPressMenuAction == InkMODSettings::LONG_MENU_QUICK_SYNC ||
-      SETTINGS.longPressMenuAction == InkMODSettings::LONG_MENU_QUICK_SYNC_LEGACY_ALT) {
+  if (SETTINGS.longPressMenuAction == InkOptimumSettings::LONG_MENU_SYNC_PROGRESS ||
+      SETTINGS.longPressMenuAction == InkOptimumSettings::LONG_MENU_QUICK_SYNC ||
+      SETTINGS.longPressMenuAction == InkOptimumSettings::LONG_MENU_QUICK_SYNC_LEGACY_ALT) {
     // Start immediately when the hold threshold is reached. The release belongs
     // to the old reader screen, not to the newly opened sync activity.
     mappedInput.suppressNextConfirmRelease();
     BootLog::step("SYNC", "long-press Menu threshold reached; starting progress sync");
   }
-  executeReaderQuickAction(static_cast<InkMODSettings::LONG_PRESS_MENU_ACTION>(SETTINGS.longPressMenuAction));
+  executeReaderQuickAction(static_cast<InkOptimumSettings::LONG_PRESS_MENU_ACTION>(SETTINGS.longPressMenuAction));
 }
 
 void EpubReaderActivity::offerNextBook() {
@@ -5463,7 +5463,7 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
   if (pageHasImages && !BoardConfig::isX4Pro()) {
     if (gpio.deviceIsX3() &&
         (ReaderUtils::isFullRefreshForced(pagesUntilFullRefresh) ||
-         (SETTINGS.refreshAction == InkMODSettings::REFRESH_ACTION_FULL &&
+         (SETTINGS.refreshAction == InkOptimumSettings::REFRESH_ACTION_FULL &&
           ReaderUtils::isRefreshActionDue(pagesUntilFullRefresh)))) {
       // Force a visible flash on the exact image page where full refresh is
       // requested, rather than delaying it until the following page.
@@ -5474,13 +5474,13 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
       // A manual no-flash request must also work on pages containing images.
       ReaderUtils::displayX3MaximumNoFlash(renderer, true);
     } else if (gpio.deviceIsX3() &&
-               SETTINGS.refreshAction == InkMODSettings::REFRESH_ACTION_MAXIMUM) {
+               SETTINGS.refreshAction == InkOptimumSettings::REFRESH_ACTION_MAXIMUM) {
       ReaderUtils::displayX3MaximumNoFlash(renderer, true);
     } else if (gpio.deviceIsX3() &&
-               SETTINGS.refreshAction == InkMODSettings::REFRESH_ACTION_BW_REINFORCEMENT) {
+               SETTINGS.refreshAction == InkOptimumSettings::REFRESH_ACTION_BW_REINFORCEMENT) {
       ReaderUtils::displayX3DoubleNoFlash(renderer, true);
     } else if (gpio.deviceIsX3() &&
-               SETTINGS.refreshAction == InkMODSettings::REFRESH_ACTION_ECO) {
+               SETTINGS.refreshAction == InkOptimumSettings::REFRESH_ACTION_ECO) {
       renderer.displayGrayscaleBaseIntermediate(HalDisplay::FAST_REFRESH);
     } else {
     // Image pages with scheduled flash retain the existing optimized path. Both passes
@@ -5776,7 +5776,7 @@ void EpubReaderActivity::renderStatusBar() const {
 
   int textYOffset = 0;
 
-  const bool titleShown = SETTINGS.statusBarTitle != InkMODSettings::STATUS_BAR_TITLE::HIDE_TITLE;
+  const bool titleShown = SETTINGS.statusBarTitle != InkOptimumSettings::STATUS_BAR_TITLE::HIDE_TITLE;
   const auto note = linkNoteTitle.draw(titleShown, bleturner::linkNote());
   if (note == bleturner::LinkNote::Connected) {
     const auto peer = bleturner::linked();
@@ -5798,7 +5798,7 @@ void EpubReaderActivity::renderStatusBar() const {
       textYOffset += UITheme::getInstance().getMetrics().statusBarVerticalMargin;
     }
 
-  } else if (SETTINGS.statusBarTitle == InkMODSettings::STATUS_BAR_TITLE::CHAPTER_TITLE) {
+  } else if (SETTINGS.statusBarTitle == InkOptimumSettings::STATUS_BAR_TITLE::CHAPTER_TITLE) {
     if (!suppressCurrentChapterTitle) {
       title = tr(STR_UNNAMED);
       int tocIndex = currentEpubTocIndex;
@@ -5809,7 +5809,7 @@ void EpubReaderActivity::renderStatusBar() const {
       }
     }
 
-  } else if (SETTINGS.statusBarTitle == InkMODSettings::STATUS_BAR_TITLE::SECTION_TITLE) {
+  } else if (SETTINGS.statusBarTitle == InkOptimumSettings::STATUS_BAR_TITLE::SECTION_TITLE) {
     // Parent heading of the current chapter in the TOC ("Gospel of Luke" instead of the whole Bible).
     // Without a nesting in the file, the current chapter title is shown (Paperio 2.3.4).
     if (!suppressCurrentChapterTitle) {
@@ -5828,7 +5828,7 @@ void EpubReaderActivity::renderStatusBar() const {
         }
       }
     }
-  } else if (SETTINGS.statusBarTitle == InkMODSettings::STATUS_BAR_TITLE::BOOK_TITLE) {
+  } else if (SETTINGS.statusBarTitle == InkOptimumSettings::STATUS_BAR_TITLE::BOOK_TITLE) {
     title = epub->getTitle();
   }
 
@@ -6022,7 +6022,7 @@ void EpubReaderActivity::restoreSavedPosition() {
   requestUpdate();
 }
 bool EpubReaderActivity::drawCurrentPageToBuffer(const std::string& filePath, GfxRenderer& renderer) {
-  auto epub = std::make_shared<Epub>(filePath, "/.inkmod");
+  auto epub = std::make_shared<Epub>(filePath, "/.inkopt");
   // Load CSS when embeddedStyle is enabled, as createSectionFile may need it to rebuild the cache.
   if (!epub->load(true, SETTINGS.embeddedStyle == 0)) {
     LOG_DBG("SLP", "EPUB: failed to load %s", filePath.c_str());
@@ -6179,7 +6179,7 @@ void EpubReaderActivity::captureSleepSyncSnapshot() {
   if (snap.document.size() != 32) return;
   const int page = section ? section->currentPage : nextPageNumber;
   const int total = section ? section->pageCount : cachedChapterTotalPageCount;
-  InkMODPosition pos = {currentSpineIndex, page, total};
+  InkOptimumPosition pos = {currentSpineIndex, page, total};
   if (section && page >= 0 && page < section->pageCount) {
     const uint16_t paragraphPage = page > 0 ? static_cast<uint16_t>(page - 1) : static_cast<uint16_t>(page);
     if (const auto p = section->getParagraphIndexForPage(paragraphPage)) {

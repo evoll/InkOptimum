@@ -16,7 +16,7 @@ struct FileInfo {
   bool isDirectory;
 };
 
-class InkMODWebServer {
+class InkOptimumWebServer {
  public:
   struct WsUploadStatus {
     bool inProgress = false;
@@ -62,8 +62,8 @@ class InkMODWebServer {
     }
   } upload, bookCacheUpload, fb2PackageUpload, wrappedEpubUpload{false};
 
-  InkMODWebServer();
-  ~InkMODWebServer();
+  InkOptimumWebServer();
+  ~InkOptimumWebServer();
 
   // Start the web server (call after WiFi is connected)
   void begin();

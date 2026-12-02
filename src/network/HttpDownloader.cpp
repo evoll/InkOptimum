@@ -29,7 +29,7 @@ struct RequestProfile {
 RequestProfile gProfile;
 
 std::string effectiveUserAgent() {
-  return gProfile.userAgent.empty() ? std::string("inkMOD-ESP32-") + INKMOD_VERSION : gProfile.userAgent;
+  return gProfile.userAgent.empty() ? std::string("InkOptimum-ESP32-") + INKOPTIMUM_VERSION : gProfile.userAgent;
 }
 // E-paper refreshes are slow (~500 ms on X4). Updating every 250 ms stalls
 // the HTTP read loop, increases the chance of server-side disconnects, and
@@ -193,7 +193,7 @@ HttpDownloader::DownloadError runGetWolfSslLowMemory(const std::string& url, Sin
   // The X4 has no PSRAM.  Some servers present a certificate chain large enough
   // that system mbedTLS fails while parsing X.509 with -0x2880
   // (MBEDTLS_ERR_X509_ALLOC_FAILED), even though ~50 KB total heap is free.
-  // SecureNet/wolfSSL is already part of inkMOD specifically for low-memory TLS
+  // SecureNet/wolfSSL is already part of InkOptimum specifically for low-memory TLS
   // and has a much smaller contiguous-allocation requirement.  Use it only as a
   // zero-byte fallback for public book payloads.  Credentials are deliberately
   // not accepted by this fallback so we never send OPDS passwords over an
@@ -951,7 +951,7 @@ HttpDownloader::DownloadError HttpDownloader::downloadToFile(const std::string& 
   // A zero-byte HTTPS failure with a healthy Wi-Fi link is commonly the C3
   // X.509 allocation failure (-0x2880) seen on iKnigi.  mbedTLS needs a larger
   // contiguous block than the browser can leave after Wi-Fi is up.  Fall back
-  // to inkMOD's already-linked low-memory wolfSSL transport.  Never do this for
+  // to InkOptimum's already-linked low-memory wolfSSL transport.  Never do this for
   // credentialed URLs because SecureNet currently has no CA bundle verifier.
   if (result == HTTP_ERROR && sink.downloaded == sink.resumeOffset &&
       publicHttps && !lowContiguousHeap) {

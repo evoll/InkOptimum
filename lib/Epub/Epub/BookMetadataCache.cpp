@@ -13,7 +13,7 @@
 
 namespace {
 constexpr uint32_t BOOK_CACHE_MAGIC = 0x425843FF;  // bytes: 0xFF, "CXB"
-constexpr uint8_t BOOK_CACHE_VERSION = 8;  // v8: TOC titles stored without soft hyphens
+constexpr uint8_t BOOK_CACHE_VERSION = 9;  // v9: FB2 helper classes renamed inkmod-fb2-* -> inkopt-fb2-*; v8: TOC titles without soft hyphens
 constexpr char bookBinFile[] = "/book.bin";
 constexpr char tmpBookBinFile[] = "/book.bin.tmp";
 constexpr char bakBookBinFile[] = "/book.bin.bak";

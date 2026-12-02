@@ -6,7 +6,7 @@
 #include <cstring>
 
 #include "I18nKeys.h"
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "MappedInputManager.h"
 #include "SdCardFontSystem.h"
 

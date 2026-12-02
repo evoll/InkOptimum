@@ -7,8 +7,8 @@
 #include <cstdio>
 #include <iterator>
 
-#include "InkMODSettings.h"
-#include "InkMODState.h"
+#include "InkOptimumSettings.h"
+#include "InkOptimumState.h"
 #include "MappedInputManager.h"
 #include "SettingsList.h"
 #include "activities/home/AlertActivity.h"

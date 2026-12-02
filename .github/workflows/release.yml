@@ -58,14 +58,14 @@ jobs:
       - name: Embed release version in firmware
         run: |
           sed -i -E 's/^version = .*/version = ${{ steps.version.outputs.version }}/' platformio.ini
-          sed -i -E 's/^inkmod_version = .*/inkmod_version = ${{ steps.version.outputs.version }}/' platformio.ini
+          sed -i -E 's/^inkopt_version = .*/inkopt_version = ${{ steps.version.outputs.version }}/' platformio.ini
 
       - name: Validate release tree
         run: python scripts/release_check.py
 
       - name: Build X3/X4 release firmware
         env:
-          INKMOD_RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          INKOPTIMUM_RELEASE_VERSION: ${{ steps.version.outputs.version }}
           # Enrollment gate of the FreeInk LCP service (see docs/LCP.md). Without the secret the build
           # still works and only loses service-backed LCP.
           FREEINK_LCP_RELEASE_KEY: ${{ secrets.FREEINK_LCP_RELEASE_KEY }}
@@ -77,7 +77,7 @@ jobs:
 
       - name: Build X4 Pro release firmware
         env:
-          INKMOD_RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          INKOPTIMUM_RELEASE_VERSION: ${{ steps.version.outputs.version }}
           # Enrollment gate of the FreeInk LCP service (see docs/LCP.md). Without the secret the build
           # still works and only loses service-backed LCP.
           FREEINK_LCP_RELEASE_KEY: ${{ secrets.FREEINK_LCP_RELEASE_KEY }}
@@ -89,7 +89,7 @@ jobs:
 
       - name: Build X4 Classic release firmware
         env:
-          INKMOD_RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          INKOPTIMUM_RELEASE_VERSION: ${{ steps.version.outputs.version }}
           # Enrollment gate of the FreeInk LCP service (see docs/LCP.md). Without the secret the build
           # still works and only loses service-backed LCP.
           FREEINK_LCP_RELEASE_KEY: ${{ secrets.FREEINK_LCP_RELEASE_KEY }}
@@ -129,7 +129,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: "v${{ steps.version.outputs.version }}"
-          name: "inkMOD v${{ steps.version.outputs.version }}"
+          name: "InkOptimum v${{ steps.version.outputs.version }}"
           generate_release_notes: false
           body_path: ".github/release-notes/v${{ steps.version.outputs.version }}.md"
           files: |

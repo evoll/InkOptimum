@@ -4,8 +4,8 @@
 #include <string>
 #include <vector>
 
-// Creates a compact reading-state backup in /.inkmod-stats-backup/ containing:
-//   - /.inkmod/global_stats.bin
+// Creates a compact reading-state backup in /.inkopt-stats-backup/ containing:
+//   - /.inkopt/global_stats.bin
 //   - every per-book stats.bin
 //   - every per-book progress.bin
 // The historical function name is kept to avoid touching callers.
@@ -19,5 +19,5 @@ std::vector<std::string> listGlobalStatsBackups();
 // they never contained per-book stats/progress.
 bool restoreGlobalStatsFromBackup(const char* fileName);
 
-// Deletes exactly one validated backup file from /.inkmod-stats-backup/.
+// Deletes exactly one validated backup file from /.inkopt-stats-backup/.
 bool deleteGlobalStatsBackup(const char* fileName);

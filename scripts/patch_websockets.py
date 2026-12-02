@@ -35,7 +35,7 @@ def patch_websockets(env):
 
 
 def _apply_flush_guard_fix(filepath):
-    marker = "// InkMOD patch: use clear() on ESP32 Arduino >= 3"
+    marker = "// InkOptimum patch: use clear() on ESP32 Arduino >= 3"
     with open(filepath, "r") as f:
         content = f.read()
 

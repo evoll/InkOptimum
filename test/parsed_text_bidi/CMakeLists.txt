@@ -37,6 +37,6 @@ target_compile_definitions(ParsedTextBidiTest PRIVATE
   HYPHENATION_RESOURCES_DIR="${REPO_ROOT}/test/hyphenation_eval/resources"
 )
 
-target_link_libraries(ParsedTextBidiTest PRIVATE inkmod_test_common wh_minibidi_c GTest::gtest_main)
+target_link_libraries(ParsedTextBidiTest PRIVATE inkopt_test_common wh_minibidi_c GTest::gtest_main)
 
 gtest_discover_tests(ParsedTextBidiTest)

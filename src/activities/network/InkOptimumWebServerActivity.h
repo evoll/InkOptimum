@@ -7,7 +7,7 @@
 
 #include "NetworkModeSelectionActivity.h"
 #include "activities/Activity.h"
-#include "network/InkMODWebServer.h"
+#include "network/InkOptimumWebServer.h"
 
 // Web server activity states
 enum class WebServerActivityState {
@@ -19,16 +19,16 @@ enum class WebServerActivityState {
 };
 
 /**
- * InkMODWebServerActivity is the entry point for file transfer functionality.
+ * InkOptimumWebServerActivity is the entry point for file transfer functionality.
  * It:
  * - First presents a choice between "Join a Network" (STA), "Connect to Calibre", and "Create Hotspot" (AP)
  * - For STA mode: Launches WifiSelectionActivity to connect to an existing network
  * - For AP mode: Creates an Access Point that clients can connect to
- * - Starts the InkMODWebServer when connected
+ * - Starts the InkOptimumWebServer when connected
  * - Handles client requests in its loop() function
  * - Cleans up the server and shuts down WiFi on exit
  */
-class InkMODWebServerActivity final : public Activity {
+class InkOptimumWebServerActivity final : public Activity {
   WebServerActivityState state = WebServerActivityState::MODE_SELECTION;
   std::string returnBookPath;
   bool hasInitialNetworkMode = false;
@@ -39,7 +39,7 @@ class InkMODWebServerActivity final : public Activity {
   bool isApMode = false;
 
   // Web server - owned by this activity
-  std::unique_ptr<InkMODWebServer> webServer;
+  std::unique_ptr<InkOptimumWebServer> webServer;
 
   // Server status
   std::string connectedIP;
@@ -67,12 +67,12 @@ class InkMODWebServerActivity final : public Activity {
   void exitToOrigin();
 
  public:
-  explicit InkMODWebServerActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
+  explicit InkOptimumWebServerActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
                                        std::string returnBookPath = {})
-      : Activity("InkMODWebServer", renderer, mappedInput), returnBookPath(std::move(returnBookPath)) {}
-  InkMODWebServerActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, NetworkMode initialNetworkMode,
+      : Activity("InkOptimumWebServer", renderer, mappedInput), returnBookPath(std::move(returnBookPath)) {}
+  InkOptimumWebServerActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, NetworkMode initialNetworkMode,
                               std::string returnBookPath = {})
-      : Activity("InkMODWebServer", renderer, mappedInput),
+      : Activity("InkOptimumWebServer", renderer, mappedInput),
         returnBookPath(std::move(returnBookPath)),
         hasInitialNetworkMode(true),
         initialNetworkMode(initialNetworkMode) {}

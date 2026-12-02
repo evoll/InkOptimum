@@ -8,7 +8,7 @@
 
 #include <algorithm>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 
 namespace ReadingSessionLog {
 namespace {

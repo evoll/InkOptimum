@@ -40,7 +40,7 @@
 
 #include "VectorFontSupport.h"
 
-#if INKMOD_VECTOR_FONTS
+#if INKOPTIMUM_VECTOR_FONTS
 
 #include <FontPsram.h>
 #include <FtFont.h>
@@ -160,4 +160,4 @@ class TtfEpdFont {
   bool loaded_ = false;
 };
 
-#endif  // INKMOD_VECTOR_FONTS
+#endif  // INKOPTIMUM_VECTOR_FONTS

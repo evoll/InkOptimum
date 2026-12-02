@@ -26,15 +26,15 @@ OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback, void*, s
 #include "network/WifiPowerSaveGuard.h"
 
 namespace {
-#ifndef INKMOD_OTA_RELEASE_URL
-#define INKMOD_OTA_RELEASE_URL "https://api.github.com/repos/alpzoloto-sudo/inkmod/releases/latest"
+#ifndef INKOPTIMUM_OTA_RELEASE_URL
+#define INKOPTIMUM_OTA_RELEASE_URL "https://api.github.com/repos/evoll/InkOptimum/releases/latest"
 #endif
 
-constexpr char latestReleaseUrl[] = INKMOD_OTA_RELEASE_URL;
+constexpr char latestReleaseUrl[] = INKOPTIMUM_OTA_RELEASE_URL;
 
-#ifdef INKMOD_FIRMWARE_VARIANT
-constexpr char firmwareAssetStem[] = "firmware-" INKMOD_FIRMWARE_VARIANT;
-constexpr char firmwareAssetName[] = "firmware-" INKMOD_FIRMWARE_VARIANT ".bin";
+#ifdef INKOPTIMUM_FIRMWARE_VARIANT
+constexpr char firmwareAssetStem[] = "firmware-" INKOPTIMUM_FIRMWARE_VARIANT;
+constexpr char firmwareAssetName[] = "firmware-" INKOPTIMUM_FIRMWARE_VARIANT ".bin";
 #else
 constexpr char firmwareAssetStem[] = "firmware";
 constexpr char firmwareAssetName[] = "firmware.bin";
@@ -165,12 +165,12 @@ extern esp_err_t esp_crt_bundle_attach(void* conf);
 }
 
 esp_err_t http_client_set_header_cb(esp_http_client_handle_t http_client) {
-  return esp_http_client_set_header(http_client, "User-Agent", "inkMOD-ESP32-" INKMOD_VERSION);
+  return esp_http_client_set_header(http_client, "User-Agent", "InkOptimum-ESP32-" INKOPTIMUM_VERSION);
 }
 
 size_t totalBytesReceived = 0;
 
-constexpr const char* OTA_STAGING_PATH = "/.inkmod/ota-update.bin";
+constexpr const char* OTA_STAGING_PATH = "/.inkopt/ota-update.bin";
 
 bool parseSha256Digest(const std::string& digest, uint8_t expected[32]) {
   constexpr const char* prefix = "sha256:";
@@ -265,7 +265,7 @@ OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
 
   ReleaseJsonParser releaseParser(isMatchingFirmwareAssetName);
   totalBytesReceived = 0;
-  LOG_DBG("OTA", "Checking for update (current: %s)", INKMOD_VERSION);
+  LOG_DBG("OTA", "Checking for update (current: %s)", INKOPTIMUM_VERSION);
 
 #if defined(CONFIG_IDF_TARGET_ESP32C3) && defined(FREEINK_NET_WOLFSSL)
   // X3/X4: use wolfSSL for the GitHub release API. The ESP-IDF certificate
@@ -278,7 +278,7 @@ OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
   http.setAllowRedirectDowngrade(false);
   http.setReuse(false);
   http.setPreferTls12(true);
-  http.setUserAgent(std::string("inkMOD-ESP32-") + INKMOD_VERSION);
+  http.setUserAgent(std::string("InkOptimum-ESP32-") + INKOPTIMUM_VERSION);
   http.addHeader("Accept", "application/vnd.github+json");
   http.addHeader("Accept-Encoding", "identity");
 
@@ -319,7 +319,7 @@ OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
     return INTERNAL_UPDATE_ERROR;
   }
 
-  esp_err = esp_http_client_set_header(client_handle, "User-Agent", "inkMOD-ESP32-" INKMOD_VERSION);
+  esp_err = esp_http_client_set_header(client_handle, "User-Agent", "InkOptimum-ESP32-" INKOPTIMUM_VERSION);
   if (esp_err != ESP_OK) {
     LOG_ERR("OTA", "esp_http_client_set_header Failed : %s", esp_err_to_name(esp_err));
     esp_http_client_cleanup(client_handle);
@@ -372,12 +372,12 @@ OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
 }
 
 bool OtaUpdater::isUpdateNewer() const {
-  if (!updateAvailable || latestVersion.empty() || latestVersion == INKMOD_VERSION) {
+  if (!updateAvailable || latestVersion.empty() || latestVersion == INKOPTIMUM_VERSION) {
     return false;
   }
 
-  const int comparison = compareVersions(latestVersion.c_str(), INKMOD_VERSION);
-  LOG_DBG("OTA", "Version comparison latest=%s current=%s result=%d", latestVersion.c_str(), INKMOD_VERSION,
+  const int comparison = compareVersions(latestVersion.c_str(), INKOPTIMUM_VERSION);
+  LOG_DBG("OTA", "Version comparison latest=%s current=%s result=%d", latestVersion.c_str(), INKOPTIMUM_VERSION,
           comparison);
   return comparison > 0;
 }
@@ -446,7 +446,7 @@ OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgres
 
   const auto installViaAuthenticatedStaging = [&]() -> OtaUpdaterError {
     // GitHub's release CDN occasionally moves to a certificate chain that the
-    // ESP-IDF bundle in older inkMOD releases cannot verify. The release JSON
+    // ESP-IDF bundle in older InkOptimum releases cannot verify. The release JSON
     // itself comes from api.github.com over verified TLS and includes GitHub's
     // SHA256 digest for each asset. We can therefore use the existing low-memory
     // wolfSSL downloader as a transport fallback, but only when that authenticated
@@ -457,7 +457,7 @@ OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgres
       return HTTP_ERROR;
     }
 
-    Storage.mkdir("/.inkmod");
+    Storage.mkdir("/.inkopt");
     if (Storage.exists(OTA_STAGING_PATH)) Storage.remove(OTA_STAGING_PATH);
 
     totalSize = otaSize > 0 ? otaSize * 2 : 0;
@@ -539,7 +539,7 @@ OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgres
     // With a signing key configured the digest only proves the download is intact (GitHub publishes it): the
     // image must also carry a valid signature by that key before it is flashed.
     if (firmware_signing::required()) {
-      constexpr char kSigPath[] = "/.inkmod/ota.sig";
+      constexpr char kSigPath[] = "/.inkopt/ota.sig";
       Storage.remove(kSigPath);
       bool signatureOk = false;
       if (!otaSigUrl.empty()) {

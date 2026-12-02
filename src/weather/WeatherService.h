@@ -13,7 +13,7 @@ class WeatherService {
  public:
   static WeatherService& getInstance() { return instance; }
 
-  // Settings (stored in /.inkmod/weather.cfg).
+  // Settings (stored in /.inkopt/weather.cfg).
   void loadSettings();
   bool saveSettings() const;
   weather::Settings& settings() { return cfg; }

@@ -10,7 +10,7 @@
 #include <variant>
 #include <vector>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "MappedInputManager.h"
 #include "activities/util/OptionSelectionActivity.h"
 #include "components/UITheme.h"
@@ -50,9 +50,9 @@ const StrId menuNames[ITEM_COUNT] = {
 constexpr int PROGRESS_BAR_ITEMS = 3;
 const StrId progressBarNames[PROGRESS_BAR_ITEMS] = {StrId::STR_HIDE, StrId::STR_BOOK, StrId::STR_CHAPTER};
 const uint8_t progressBarRawValues[PROGRESS_BAR_ITEMS] = {
-    InkMODSettings::STATUS_BAR_PROGRESS_BAR::HIDE_PROGRESS,
-    InkMODSettings::STATUS_BAR_PROGRESS_BAR::BOOK_PROGRESS,
-    InkMODSettings::STATUS_BAR_PROGRESS_BAR::CHAPTER_PROGRESS,
+    InkOptimumSettings::STATUS_BAR_PROGRESS_BAR::HIDE_PROGRESS,
+    InkOptimumSettings::STATUS_BAR_PROGRESS_BAR::BOOK_PROGRESS,
+    InkOptimumSettings::STATUS_BAR_PROGRESS_BAR::CHAPTER_PROGRESS,
 };
 
 constexpr int PROGRESS_BAR_THICKNESS_ITEMS = 3;
@@ -65,10 +65,10 @@ const StrId textSizeNames[TEXT_SIZE_ITEMS] = {StrId::STR_SMALL, StrId::STR_MEDIU
 constexpr int TITLE_ITEMS = 4;
 const StrId titleNames[TITLE_ITEMS] = {StrId::STR_HIDE, StrId::STR_BOOK, StrId::STR_CHAPTER, StrId::STR_SECTION_TITLE};
 const uint8_t titleRawValues[TITLE_ITEMS] = {
-    InkMODSettings::STATUS_BAR_TITLE::HIDE_TITLE,
-    InkMODSettings::STATUS_BAR_TITLE::BOOK_TITLE,
-    InkMODSettings::STATUS_BAR_TITLE::CHAPTER_TITLE,
-    InkMODSettings::STATUS_BAR_TITLE::SECTION_TITLE,
+    InkOptimumSettings::STATUS_BAR_TITLE::HIDE_TITLE,
+    InkOptimumSettings::STATUS_BAR_TITLE::BOOK_TITLE,
+    InkOptimumSettings::STATUS_BAR_TITLE::CHAPTER_TITLE,
+    InkOptimumSettings::STATUS_BAR_TITLE::SECTION_TITLE,
 };
 
 constexpr int TIME_LEFT_ITEMS = 3;
@@ -245,25 +245,25 @@ void StatusBarSettingsActivity::onEnter() {
 
   // Clamp statusBarProgressBar and statusBarTitle in case of corrupt/migrated data
   if (SETTINGS.statusBarProgressBar >= PROGRESS_BAR_ITEMS) {
-    SETTINGS.statusBarProgressBar = InkMODSettings::STATUS_BAR_PROGRESS_BAR::HIDE_PROGRESS;
+    SETTINGS.statusBarProgressBar = InkOptimumSettings::STATUS_BAR_PROGRESS_BAR::HIDE_PROGRESS;
   }
 
   if (SETTINGS.statusBarProgressBarThickness >= PROGRESS_BAR_THICKNESS_ITEMS) {
-    SETTINGS.statusBarProgressBarThickness = InkMODSettings::STATUS_BAR_PROGRESS_BAR_THICKNESS::PROGRESS_BAR_NORMAL;
+    SETTINGS.statusBarProgressBarThickness = InkOptimumSettings::STATUS_BAR_PROGRESS_BAR_THICKNESS::PROGRESS_BAR_NORMAL;
   }
 
   if (SETTINGS.statusBarTextSize >= TEXT_SIZE_ITEMS) SETTINGS.statusBarTextSize = 0;
 
   if (SETTINGS.statusBarTitle >= TITLE_ITEMS) {
-    SETTINGS.statusBarTitle = InkMODSettings::STATUS_BAR_TITLE::HIDE_TITLE;
+    SETTINGS.statusBarTitle = InkOptimumSettings::STATUS_BAR_TITLE::HIDE_TITLE;
   }
 
   if (SETTINGS.statusBarTimeLeft >= TIME_LEFT_ITEMS) {
-    SETTINGS.statusBarTimeLeft = InkMODSettings::STATUS_BAR_TIME_LEFT::TIME_LEFT_HIDE;
+    SETTINGS.statusBarTimeLeft = InkOptimumSettings::STATUS_BAR_TIME_LEFT::TIME_LEFT_HIDE;
   }
 
   if (SETTINGS.xtcStatusBarMode >= XTC_STATUS_BAR_ITEMS) {
-    SETTINGS.xtcStatusBarMode = InkMODSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_HIDE;
+    SETTINGS.xtcStatusBarMode = InkOptimumSettings::XTC_STATUS_BAR_MODE::XTC_STATUS_BAR_HIDE;
   }
 
   requestUpdate();
@@ -423,11 +423,11 @@ void StatusBarSettingsActivity::render(RenderLock&&) {
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4, true);
 
   std::string title;
-  if (SETTINGS.statusBarTitle == InkMODSettings::STATUS_BAR_TITLE::BOOK_TITLE) {
+  if (SETTINGS.statusBarTitle == InkOptimumSettings::STATUS_BAR_TITLE::BOOK_TITLE) {
     title = tr(STR_EXAMPLE_BOOK);
-  } else if (SETTINGS.statusBarTitle == InkMODSettings::STATUS_BAR_TITLE::CHAPTER_TITLE) {
+  } else if (SETTINGS.statusBarTitle == InkOptimumSettings::STATUS_BAR_TITLE::CHAPTER_TITLE) {
     title = tr(STR_EXAMPLE_CHAPTER);
-  } else if (SETTINGS.statusBarTitle == InkMODSettings::STATUS_BAR_TITLE::SECTION_TITLE) {
+  } else if (SETTINGS.statusBarTitle == InkOptimumSettings::STATUS_BAR_TITLE::SECTION_TITLE) {
     title = tr(STR_EXAMPLE_SECTION);
   }
 
@@ -437,7 +437,7 @@ void StatusBarSettingsActivity::render(RenderLock&&) {
 
   const char* timeLeftPreview = nullptr;
   char timeLeftPreviewBuf[24];
-  if (SETTINGS.statusBarTimeLeft == InkMODSettings::STATUS_BAR_TIME_LEFT::TIME_LEFT_CHAPTER) {
+  if (SETTINGS.statusBarTimeLeft == InkOptimumSettings::STATUS_BAR_TIME_LEFT::TIME_LEFT_CHAPTER) {
     // Preview values only, not read from any real progress data - "1h20m"/
     // "3h40m" worth of reading, formatted the same way the real time-left
     // label is (tr(STR_UNIT_HOUR_SHORT)/STR_UNIT_MIN_SHORT), so the preview
@@ -446,7 +446,7 @@ void StatusBarSettingsActivity::render(RenderLock&&) {
     snprintf(timeLeftPreviewBuf, sizeof(timeLeftPreviewBuf), "1%s 20 %s", tr(STR_UNIT_HOUR_SHORT),
              tr(STR_UNIT_MIN_SHORT));
     timeLeftPreview = timeLeftPreviewBuf;
-  } else if (SETTINGS.statusBarTimeLeft == InkMODSettings::STATUS_BAR_TIME_LEFT::TIME_LEFT_BOOK) {
+  } else if (SETTINGS.statusBarTimeLeft == InkOptimumSettings::STATUS_BAR_TIME_LEFT::TIME_LEFT_BOOK) {
     snprintf(timeLeftPreviewBuf, sizeof(timeLeftPreviewBuf), "3%s 40 %s", tr(STR_UNIT_HOUR_SHORT),
              tr(STR_UNIT_MIN_SHORT));
     timeLeftPreview = timeLeftPreviewBuf;

@@ -315,7 +315,7 @@ let allSettings = [];
       lastConnected +
       '<div class="setting-row">' +
         '<span class="setting-name">' + escapeHtml(t('settings.opds_user_agent')) + '</span>' +
-        '<span class="setting-control"><input type="text" id="opds-ua-' + id + '" maxlength="120" placeholder="inkMOD-ESP32" value="' + escapeHtml(srv.userAgent || '') + '">' +
+        '<span class="setting-control"><input type="text" id="opds-ua-' + id + '" maxlength="120" placeholder="InkOptimum-ESP32" value="' + escapeHtml(srv.userAgent || '') + '">' +
           '<button type="button" class="btn-small" onclick="document.getElementById(\'opds-ua-' + id + '\').value=\'KOReader/2024.11 (https://koreader.rocks/)\'">KOReader</button></span>' +
       '</div>' +
       '<div class="setting-row">' +

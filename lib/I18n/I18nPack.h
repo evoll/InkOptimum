@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 
-// UI language pack stored on the SD card: /.inkmod/languages/<code>.lang
+// UI language pack stored on the SD card: /.inkopt/languages/<code>.lang
 // Built by scripts/make_language_pack.py from a translation yaml, against the exact
 // key order of the firmware it is meant for (checked through I18N_KEY_HASH).
 //

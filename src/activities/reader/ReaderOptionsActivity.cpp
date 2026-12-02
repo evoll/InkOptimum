@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <iterator>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "MappedInputManager.h"
 #include "SdCardFontSystem.h"
 #include "SettingsList.h"
@@ -42,7 +42,7 @@ uint8_t enumRawValueForDisplayIndex(const SettingInfo& setting, uint8_t displayI
 }
 
 std::string formatSettingValue(const SettingInfo& setting) {
-  if (setting.valuePtr == &InkMODSettings::lineHeightPercent) {
+  if (setting.valuePtr == &InkOptimumSettings::lineHeightPercent) {
     return std::to_string(SETTINGS.*(setting.valuePtr)) + "%";
   }
   return std::to_string(SETTINGS.*(setting.valuePtr));
@@ -267,11 +267,11 @@ void ReaderOptionsActivity::toggleCurrentSetting() {
     const uint8_t cur = setting.valueGetter();
     setting.valueSetter((cur + 1) % totalValues);
   } else if (setting.type == SettingType::VALUE && setting.valuePtr != nullptr) {
-    if (setting.valuePtr == &InkMODSettings::lineHeightPercent) {
+    if (setting.valuePtr == &InkOptimumSettings::lineHeightPercent) {
       openLineHeightPicker();
       return;
     }
-    if (setting.valuePtr == &InkMODSettings::screenMargin) {
+    if (setting.valuePtr == &InkOptimumSettings::screenMargin) {
       openScreenMarginPicker(setting);
       return;
     }
@@ -297,12 +297,12 @@ void ReaderOptionsActivity::openLineHeightPicker() {
   startActivityForResult(
       std::make_unique<IntervalSelectionActivity>(
           renderer, mappedInput, "ReaderOptionsLineHeightInterval", StrId::STR_LINE_SPACING,
-          StrId::STR_PERCENT_STEP_HINT, SETTINGS.lineHeightPercent, InkMODSettings::MIN_LINE_HEIGHT_PERCENT,
-          InkMODSettings::MAX_LINE_HEIGHT_PERCENT, 1, 10, StrId::STR_NONE_OPT, /*readerActivity=*/true,
+          StrId::STR_PERCENT_STEP_HINT, SETTINGS.lineHeightPercent, InkOptimumSettings::MIN_LINE_HEIGHT_PERCENT,
+          InkOptimumSettings::MAX_LINE_HEIGHT_PERCENT, 1, 10, StrId::STR_NONE_OPT, /*readerActivity=*/true,
           /*allowPowerAsConfirm=*/true, /*ignoreInitialConfirmRelease=*/false, /*showPercentValue=*/true),
       [this](const ActivityResult& result) {
         if (!result.isCancelled) {
-          SETTINGS.lineHeightPercent = InkMODSettings::clampedLineHeightPercent(
+          SETTINGS.lineHeightPercent = InkOptimumSettings::clampedLineHeightPercent(
               static_cast<uint8_t>(std::get<IntervalResult>(result.data).value));
           SETTINGS.saveToFile();
         }
@@ -436,9 +436,9 @@ void ReaderOptionsActivity::render(RenderLock&&) {
                                 (*currentSettings)[selectedIndex].nameId == StrId::STR_FONT_FAMILY ||
                                 currentSettingUsesOptionMenu((*currentSettings)[selectedIndex]));
   const bool selectedLineHeight = selectedIndex >= 0 && selectedIndex < settingsCount &&
-                                  (*currentSettings)[selectedIndex].valuePtr == &InkMODSettings::lineHeightPercent;
+                                  (*currentSettings)[selectedIndex].valuePtr == &InkOptimumSettings::lineHeightPercent;
   const bool selectedScreenMargin = selectedIndex >= 0 && selectedIndex < settingsCount &&
-                                    (*currentSettings)[selectedIndex].valuePtr == &InkMODSettings::screenMargin;
+                                    (*currentSettings)[selectedIndex].valuePtr == &InkOptimumSettings::screenMargin;
   const auto labels = mappedInput.mapLabels(
       tr(STR_BACK), (currentIsAction || selectedLineHeight || selectedScreenMargin) ? tr(STR_SELECT) : tr(STR_TOGGLE),
       tr(STR_DIR_UP), tr(STR_DIR_DOWN));

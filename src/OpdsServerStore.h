@@ -67,7 +67,7 @@ class OpdsServerStore {
   bool hasServers() const { return !servers.empty(); }
 
   /**
-   * Migrate from legacy single-server settings in InkMODSettings.
+   * Migrate from legacy single-server settings in InkOptimumSettings.
    * Called once during first load if no opds.json exists.
    */
   bool migrateFromSettings();

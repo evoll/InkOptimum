@@ -74,10 +74,10 @@ TEST(PluginManifest, AnEventsOnlyManifestIsNotACatalog) {
 
 TEST(PluginManifest, RefusesPathsOutsideThePluginSpace) {
   DeviceManifest m;
-  EXPECT_FALSE(parseDeviceManifest(R"({"browse":{"url":"u"},"download":{"dest_dir":"/.inkmod/wifi.json"}})",
+  EXPECT_FALSE(parseDeviceManifest(R"({"browse":{"url":"u"},"download":{"dest_dir":"/.inkopt/wifi.json"}})",
                                    "/plugins/x", m));
   EXPECT_FALSE(parseDeviceManifest(R"({"browse":{"url":"u"},"download":{"dest_dir":"../x"}})", "/plugins/x", m));
-  ASSERT_TRUE(parseDeviceManifest(R"({"browse":{"url":"u"},"token":{"file":"../../.inkmod/wifi.json"}})",
+  ASSERT_TRUE(parseDeviceManifest(R"({"browse":{"url":"u"},"token":{"file":"../../.inkopt/wifi.json"}})",
                                   "/plugins/x", m));
   EXPECT_TRUE(m.tokenFile.empty());  // refused, not followed
   EXPECT_FALSE(parseDeviceManifest("not json", "/plugins/x", m));
@@ -96,7 +96,7 @@ TEST(PluginItems, ResolvesDottedPathsWithArrayIndexes) {
 TEST(PluginItems, CompatibilityRules) {
   EXPECT_TRUE(entryCompatible("", 0, ""));
   EXPECT_TRUE(entryCompatible("crosspoint", 0, ""));
-  EXPECT_TRUE(entryCompatible("other, inkmod", 0, ""));
+  EXPECT_TRUE(entryCompatible("other, inkopt", 0, ""));
   EXPECT_FALSE(entryCompatible("other", 0, ""));
   EXPECT_FALSE(entryCompatible("", identity::PLUGIN_API + 1, ""));
   EXPECT_TRUE(entryCompatible("", 0, "catalog.lists, catalog.notices"));
@@ -193,7 +193,7 @@ TEST(PluginManifest, ParsesAuthAndSidecar) {
              "poll": {"url": "https://h/poll", "body": "{\"d\":\"{device_code}\"}"},
              "token_path": "tok"}
   })";
-  ASSERT_TRUE(plugincat::parseDeviceManifest(json, "/.inkmod/plugins/x", m));
+  ASSERT_TRUE(plugincat::parseDeviceManifest(json, "/.inkopt/plugins/x", m));
   EXPECT_EQ(m.auth.type, plugincat::Auth::Type::DeviceCode);
   EXPECT_EQ(m.auth.tokenPath, "tok");
   EXPECT_EQ(m.auth.codePath, "user_code");
@@ -201,7 +201,7 @@ TEST(PluginManifest, ParsesAuthAndSidecar) {
   EXPECT_EQ(m.sidecarPath, "{dest}.meta.json");
 
   const char* broken = R"({"browse":{"url":"https://h/c"},"auth":{"type":"device_code","request":{"url":"u"}}})";
-  ASSERT_TRUE(plugincat::parseDeviceManifest(broken, "/.inkmod/plugins/x", m));
+  ASSERT_TRUE(plugincat::parseDeviceManifest(broken, "/.inkopt/plugins/x", m));
   EXPECT_EQ(m.auth.type, plugincat::Auth::Type::None);  // device_code without a poll request is unusable
 }
 
@@ -311,12 +311,12 @@ TEST(PluginManifest, ParsesAnXmlCatalog) {
   const char* json = R"({"browse":{"format":"xml","url":"https://h/dav/","method":"PROPFIND","item":"response",
     "container_element":"collection","skip_self":true,"resolve_urls":true,"extensions":["EPUB","pdf"],
     "fields":{"title":"displayname","url":"href"}}})";
-  ASSERT_TRUE(plugincat::parseDeviceManifest(json, "/.inkmod/plugins/x", m));
+  ASSERT_TRUE(plugincat::parseDeviceManifest(json, "/.inkopt/plugins/x", m));
   EXPECT_TRUE(m.xml);
   EXPECT_EQ(m.xmlItem, "response");
   EXPECT_EQ(m.xmlExtensions, (std::vector<std::string>{".epub", ".pdf"}));
   EXPECT_EQ(m.browse.method, "PROPFIND");
-  EXPECT_FALSE(plugincat::parseDeviceManifest(R"({"browse":{"format":"xml","url":"https://h"}})", "/.inkmod/plugins/x", m));
+  EXPECT_FALSE(plugincat::parseDeviceManifest(R"({"browse":{"format":"xml","url":"https://h"}})", "/.inkopt/plugins/x", m));
 }
 
 TEST(PluginDetails, HtmlToText) {
@@ -347,7 +347,7 @@ TEST(PluginItems, DetailsFields) {
   ASSERT_TRUE(parseDeviceManifest(
       R"({"browse":{"url":"https://h/c","items":"items","fields":{"title":"t","description":"d",
           "detail_author":"da","repository":"repo","details_url":"du","details_format":"df"}}})",
-      "/.inkmod/plugins/x", m));
+      "/.inkopt/plugins/x", m));
   JsonDocument doc;
   ASSERT_FALSE(deserializeJson(doc, R"({"items":[{"t":"A","d":"desc","da":"Me","repo":"r","du":"https://h/d","df":"html","junk":1}]})"));
   std::vector<Item> out;

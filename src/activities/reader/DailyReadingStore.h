@@ -6,7 +6,7 @@
 
 #include "ReadingStatsUtils.h"
 
-// Per-day reading seconds on the SD card (/.inkmod/daily_seconds.bin). Written once per reading session, together
+// Per-day reading seconds on the SD card (/.inkopt/daily_seconds.bin). Written once per reading session, together
 // with the other statistics; a missing or damaged file simply starts empty.
 namespace DailyReadingStore {
 DailyReadingSeconds load();

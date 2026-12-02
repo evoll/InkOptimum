@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <iterator>
 
-namespace InkMODHumor {
+namespace InkOptimumHumor {
 
 enum class Moment : uint8_t {
   EmptyFolder,
@@ -124,7 +124,7 @@ inline const char* phrase(const Moment moment, const uint32_t seed = 0) {
   const char* const* values = nullptr;
   size_t count = 0;
 
-#define INKMOD_HUMOR_PICK(base) \
+#define INKOPTIMUM_HUMOR_PICK(base) \
   do { \
     switch (I18N.getLanguage()) { \
       case Language::RU: values = base##_RU; count = std::size(base##_RU); break; \
@@ -133,17 +133,17 @@ inline const char* phrase(const Moment moment, const uint32_t seed = 0) {
   } while (false)
 
   switch (moment) {
-    case Moment::EmptyFolder: INKMOD_HUMOR_PICK(EMPTY_FOLDER); break;
-    case Moment::NoBookmarks: INKMOD_HUMOR_PICK(NO_BOOKMARKS); break;
-    case Moment::NoFootnotes: INKMOD_HUMOR_PICK(NO_FOOTNOTES); break;
-    case Moment::EmptyTextFile: INKMOD_HUMOR_PICK(EMPTY_TXT); break;
-    case Moment::EmptyCatalog: INKMOD_HUMOR_PICK(EMPTY_CATALOG); break;
-    case Moment::CacheCleared: INKMOD_HUMOR_PICK(CACHE_CLEARED); break;
-    case Moment::CacheFailed: INKMOD_HUMOR_PICK(CACHE_FAILED); break;
-    case Moment::NoWifi: INKMOD_HUMOR_PICK(NO_WIFI); break;
-    case Moment::ClockSyncFailed: INKMOD_HUMOR_PICK(CLOCK_FAILED); break;
+    case Moment::EmptyFolder: INKOPTIMUM_HUMOR_PICK(EMPTY_FOLDER); break;
+    case Moment::NoBookmarks: INKOPTIMUM_HUMOR_PICK(NO_BOOKMARKS); break;
+    case Moment::NoFootnotes: INKOPTIMUM_HUMOR_PICK(NO_FOOTNOTES); break;
+    case Moment::EmptyTextFile: INKOPTIMUM_HUMOR_PICK(EMPTY_TXT); break;
+    case Moment::EmptyCatalog: INKOPTIMUM_HUMOR_PICK(EMPTY_CATALOG); break;
+    case Moment::CacheCleared: INKOPTIMUM_HUMOR_PICK(CACHE_CLEARED); break;
+    case Moment::CacheFailed: INKOPTIMUM_HUMOR_PICK(CACHE_FAILED); break;
+    case Moment::NoWifi: INKOPTIMUM_HUMOR_PICK(NO_WIFI); break;
+    case Moment::ClockSyncFailed: INKOPTIMUM_HUMOR_PICK(CLOCK_FAILED); break;
   }
-#undef INKMOD_HUMOR_PICK
+#undef INKOPTIMUM_HUMOR_PICK
 
   return count == 0 ? "" : values[seed % count];
 }
@@ -179,4 +179,4 @@ inline void drawBounded(GfxRenderer& renderer, const Moment moment, const int x,
   }
 }
 
-}  // namespace InkMODHumor
+}  // namespace InkOptimumHumor

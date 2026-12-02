@@ -11,7 +11,7 @@ target_include_directories(DifferentialRoundingTest PRIVATE
 )
 
 target_link_libraries(DifferentialRoundingTest PRIVATE
-  inkmod_test_common
+  inkopt_test_common
   GTest::gtest_main
 )
 

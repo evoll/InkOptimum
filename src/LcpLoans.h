@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-// Index of LCP books this reader holds a key for (/.inkmod/lcp_loans.json), so the loans screen does not
+// Index of LCP books this reader holds a key for (/.inkopt/lcp_loans.json), so the loans screen does not
 // have to scan the card. Entries are added when a key is stored and dropped when the book or key is gone.
 namespace lcploans {
 

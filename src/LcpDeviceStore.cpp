@@ -25,7 +25,7 @@ namespace lcpdevice {
 
 namespace {
 
-constexpr char DEVICE_FILE[] = "/.inkmod/lcp_device.json";
+constexpr char DEVICE_FILE[] = "/.inkopt/lcp_device.json";
 
 struct Identity {
   std::string deviceId;
@@ -60,7 +60,7 @@ bool saveIdentity() {
   doc["priv_obf"] = obfuscation::obfuscateToBase64(id.privHex);
   String out;
   serializeJson(doc, out);
-  Storage.mkdir("/.inkmod");
+  Storage.mkdir("/.inkopt");
   return Storage.writeFile(DEVICE_FILE, out);
 }
 
@@ -158,7 +158,7 @@ bool unwrapContentKey(const std::string& epkB64, const std::string& ivB64, const
 }  // namespace lcpdevice
 
 namespace {
-constexpr char PASSPHRASE_FILE[] = "/.inkmod/lcp_passphrases.json";
+constexpr char PASSPHRASE_FILE[] = "/.inkopt/lcp_passphrases.json";
 constexpr size_t MAX_HASH_CHARS = 64;  // a hex SHA-256; anything longer is a malformed file
 }  // namespace
 
@@ -200,7 +200,7 @@ bool LcpPassphraseStore::saveToFile() const {
   }
   String out;
   serializeJson(doc, out);
-  Storage.mkdir("/.inkmod");
+  Storage.mkdir("/.inkopt");
   return Storage.writeFile(PASSPHRASE_FILE, out);
 }
 

@@ -1,7 +1,7 @@
 #pragma once
 // SD-card book index for the Library screen. Scans folders without opening books;
 // titles/authors come from the file name, upgraded by the recent-books store.
-// The index is cached in /.inkmod/library.idx so the screen opens instantly.
+// The index is cached in /.inkopt/library.idx so the screen opens instantly.
 #include <Library.h>
 
 #include <string>

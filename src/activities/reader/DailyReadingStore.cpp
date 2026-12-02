@@ -7,8 +7,8 @@
 #include <vector>
 
 namespace {
-constexpr char DAILY_PATH[] = "/.inkmod/daily_seconds.bin";
-constexpr char DAILY_TMP_PATH[] = "/.inkmod/daily_seconds.bin.tmp";
+constexpr char DAILY_PATH[] = "/.inkopt/daily_seconds.bin";
+constexpr char DAILY_TMP_PATH[] = "/.inkopt/daily_seconds.bin.tmp";
 }  // namespace
 
 DailyReadingSeconds DailyReadingStore::load() {

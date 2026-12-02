@@ -1,7 +1,7 @@
 /**
  * Xtc.h
  *
- * Main XTC ebook class for InkMOD Reader
+ * Main XTC ebook class for InkOptimum Reader
  * Provides EPUB-like interface for XTC file handling
  */
 

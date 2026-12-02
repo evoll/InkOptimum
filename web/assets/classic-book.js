@@ -1,10 +1,10 @@
-// inkMOD Classic Book — shared browser-side normalization for EPUB optimization
+// InkOptimum Classic Book — shared browser-side normalization for EPUB optimization
 // and FB2 -> EPUB preparation. The device renderer has the same profile, so a
 // book looks the same whether it was prepared in the browser or copied to SD.
 (() => {
   if (typeof JSZip === 'undefined') return;
 
-  const MARKER = '/* inkMOD Classic Book v1 */';
+  const MARKER = '/* InkOptimum Classic Book v1 */';
   const CSS = `${MARKER}
 /* Compact printed-book prose */
 p, .paragraph {
@@ -146,7 +146,7 @@ stanza:last-child, .stanza:last-child { margin-bottom: 0 !important; }
     });
   }
 
-  window.inkmodApplyClassicBookStyle = applyClassicBookStyle;
+  window.inkoptApplyClassicBookStyle = applyClassicBookStyle;
 
   // Normal EPUB optimization. The returned File later becomes the exact cache
   // source, so optimization and browser cache preparation see the same book.

@@ -1,5 +1,5 @@
 #pragma once
-// Named KOReader-sync server profiles persisted in /.inkmod/koreader_profiles.json.
+// Named KOReader-sync server profiles persisted in /.inkopt/koreader_profiles.json.
 // Applying a profile copies it into KOREADER_STORE, so the sync code stays unchanged.
 #include <SyncProfile.h>
 

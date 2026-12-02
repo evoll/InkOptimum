@@ -1,4 +1,4 @@
-#include "InkMODWebServerActivity.h"
+#include "InkOptimumWebServerActivity.h"
 #include "network/CompanionApi.h"
 #include "util/TaskWatchdog.h"
 
@@ -28,9 +28,9 @@
 
 namespace {
 // AP Mode configuration
-constexpr const char* AP_SSID = "InkMOD-Reader";
+constexpr const char* AP_SSID = "InkOptimum-Reader";
 constexpr const char* AP_PASSWORD = nullptr;  // Open network for ease of use
-constexpr const char* AP_HOSTNAME = "inkmod";
+constexpr const char* AP_HOSTNAME = "inkopt";
 constexpr uint8_t AP_CHANNEL = 1;
 constexpr uint8_t AP_MAX_CONNECTIONS = 4;
 constexpr int QR_CODE_WIDTH = 198;
@@ -69,7 +69,7 @@ int barsForRssi(int rssi, int currentBars) {
 }
 }  // namespace
 
-void InkMODWebServerActivity::onEnter() {
+void InkOptimumWebServerActivity::onEnter() {
   Activity::onEnter();
   sdFontSystem.releaseLoadedFont(renderer);
 
@@ -101,7 +101,7 @@ void InkMODWebServerActivity::onEnter() {
                          });
 }
 
-void InkMODWebServerActivity::onExit() {
+void InkOptimumWebServerActivity::onExit() {
   Activity::onExit();
 
   LOG_DBG("WEBACT", "Free heap at onExit start: %d bytes", ESP.getFreeHeap());
@@ -140,7 +140,7 @@ void InkMODWebServerActivity::onExit() {
   LOG_DBG("WEBACT", "Free heap at onExit end: %d bytes", ESP.getFreeHeap());
 }
 
-void InkMODWebServerActivity::onNetworkModeSelected(const NetworkMode mode) {
+void InkOptimumWebServerActivity::onNetworkModeSelected(const NetworkMode mode) {
   const char* modeName = "Join Network";
   if (mode == NetworkMode::CONNECT_CALIBRE) {
     modeName = "Connect to Calibre";
@@ -215,7 +215,7 @@ void InkMODWebServerActivity::onNetworkModeSelected(const NetworkMode mode) {
   }
 }
 
-void InkMODWebServerActivity::onWifiSelectionComplete(const bool connected) {
+void InkOptimumWebServerActivity::onWifiSelectionComplete(const bool connected) {
   LOG_DBG("WEBACT", "WifiSelectionActivity completed, connected=%d", connected);
 
   if (connected) {
@@ -242,7 +242,7 @@ void InkMODWebServerActivity::onWifiSelectionComplete(const bool connected) {
   }
 }
 
-void InkMODWebServerActivity::startAccessPoint() {
+void InkOptimumWebServerActivity::startAccessPoint() {
   LOG_DBG("WEBACT", "Starting Access Point mode...");
   LOG_DBG("WEBACT", "Free heap before AP start: %d bytes", ESP.getFreeHeap());
 
@@ -295,11 +295,11 @@ void InkMODWebServerActivity::startAccessPoint() {
   startWebServer();
 }
 
-void InkMODWebServerActivity::startWebServer() {
+void InkOptimumWebServerActivity::startWebServer() {
   LOG_DBG("WEBACT", "Starting web server...");
 
   // Create the web server instance
-  webServer.reset(new InkMODWebServer());
+  webServer.reset(new InkOptimumWebServer());
   webServer->begin();
 
   if (webServer->isRunning()) {
@@ -318,7 +318,7 @@ void InkMODWebServerActivity::startWebServer() {
   }
 }
 
-void InkMODWebServerActivity::exitToOrigin() {
+void InkOptimumWebServerActivity::exitToOrigin() {
   if (returnBookPath.empty()) {
     onGoHome();
     return;
@@ -327,7 +327,7 @@ void InkMODWebServerActivity::exitToOrigin() {
   activityManager.goToReader(returnBookPath, true);
 }
 
-void InkMODWebServerActivity::stopWebServer() {
+void InkOptimumWebServerActivity::stopWebServer() {
   if (webServer && webServer->isRunning()) {
     LOG_DBG("WEBACT", "Stopping web server...");
     webServer->stop();
@@ -336,7 +336,7 @@ void InkMODWebServerActivity::stopWebServer() {
   webServer.reset();
 }
 
-void InkMODWebServerActivity::loop() {
+void InkOptimumWebServerActivity::loop() {
   // Handle different states
   if (state == WebServerActivityState::SERVER_RUNNING) {
     {  // companion pairing: repaint when the code appears or expires
@@ -439,7 +439,7 @@ void InkMODWebServerActivity::loop() {
   }
 }
 
-void InkMODWebServerActivity::render(RenderLock&&) {
+void InkOptimumWebServerActivity::render(RenderLock&&) {
   // Only render our own UI when server is running
   // Subactivities handle their own rendering
   if (state == WebServerActivityState::SERVER_RUNNING || state == WebServerActivityState::AP_STARTING) {
@@ -464,7 +464,7 @@ void InkMODWebServerActivity::render(RenderLock&&) {
   }
 }
 
-void InkMODWebServerActivity::renderServerRunning() const {
+void InkOptimumWebServerActivity::renderServerRunning() const {
   const auto& metrics = UITheme::getInstance().getMetrics();
   const auto pageWidth = renderer.getScreenWidth();
 
@@ -557,7 +557,7 @@ void InkMODWebServerActivity::renderServerRunning() const {
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 }
 
-void InkMODWebServerActivity::renderWifiIndicator(int subHeaderTop) const {
+void InkOptimumWebServerActivity::renderWifiIndicator(int subHeaderTop) const {
   constexpr int BAR_COUNT = 4;
   constexpr int BAR_WIDTH = 4;
   constexpr int BAR_GAP = 2;

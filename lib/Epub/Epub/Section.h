@@ -25,7 +25,7 @@ class Section {
   // record format. This forces one clean repagination after layout-semantics
   // fixes (notably Paragraph spacing=None preserving structural title/subtitle
   // spacing) without changing TextBlock/Page serialization or requiring the
-  // user to clear .inkmod manually.
+  // user to clear .inkopt manually.
   static constexpr const char* LAYOUT_CACHE_GENERATION = "_layout66";
 
   bool writeSectionFileHeader(int fontId, float lineCompression, uint8_t extraParagraphSpacing, bool forceParagraphIndents,

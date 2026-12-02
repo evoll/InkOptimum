@@ -13,9 +13,9 @@
 
 namespace {
 constexpr uint8_t RECENT_BOOKS_FILE_VERSION = 3;
-constexpr char RECENT_BOOKS_FILE_BIN[] = "/.inkmod/recent.bin";
-constexpr char RECENT_BOOKS_FILE_JSON[] = "/.inkmod/recent.json";
-constexpr char RECENT_BOOKS_FILE_BAK[] = "/.inkmod/recent.bin.bak";
+constexpr char RECENT_BOOKS_FILE_BIN[] = "/.inkopt/recent.bin";
+constexpr char RECENT_BOOKS_FILE_JSON[] = "/.inkopt/recent.json";
+constexpr char RECENT_BOOKS_FILE_BAK[] = "/.inkopt/recent.bin.bak";
 constexpr int MAX_RECENT_BOOKS = 50;
 constexpr char MY_CLIPPINGS_FILE[] = "My Clippings.txt";
 
@@ -133,7 +133,7 @@ bool RecentBooksStore::pruneMissing() {
 }
 
 bool RecentBooksStore::saveToFile() const {
-  Storage.mkdir("/.inkmod");
+  Storage.mkdir("/.inkopt");
   return JsonSettingsIO::saveRecentBooks(*this, RECENT_BOOKS_FILE_JSON);
 }
 
@@ -146,11 +146,11 @@ RecentBook RecentBooksStore::getDataFromBook(std::string path) const {
   if (isMyClippingsExportPath(path)) return RecentBook{path, "", "", ""};
 
   if (FsHelpers::hasEpubExtension(lastBookFileName)) {
-    Epub epub(path, "/.inkmod");
+    Epub epub(path, "/.inkopt");
     epub.load(false, true);
     return RecentBook{path, epub.getTitle(), epub.getAuthor(), epub.getThumbBmpPath()};
   } else if (FsHelpers::hasXtcExtension(lastBookFileName)) {
-    Xtc xtc(path, "/.inkmod");
+    Xtc xtc(path, "/.inkopt");
     if (xtc.load()) return RecentBook{path, xtc.getTitle(), xtc.getAuthor(), xtc.getThumbBmpPath()};
   } else if (FsHelpers::hasTxtExtension(lastBookFileName) || FsHelpers::hasMarkdownExtension(lastBookFileName)) {
     return RecentBook{path, lastBookFileName, "", ""};

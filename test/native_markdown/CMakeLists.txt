@@ -13,7 +13,7 @@ target_include_directories(NativeMarkdownTest PRIVATE
 )
 
 target_link_libraries(NativeMarkdownTest PRIVATE
-  inkmod_test_common
+  inkopt_test_common
   GTest::gtest_main
 )
 

@@ -3,7 +3,7 @@
 
   make_language_pack.py --yaml german.yaml --keys lib/I18n/I18nKeys.h --output de.lang
 
-Copy the result to the SD card as /.inkmod/languages/<code>.lang.
+Copy the result to the SD card as /.inkopt/languages/<code>.lang.
 The yaml has the same format as lib/I18n/translations/*.yaml (`_language_name: "Deutsch"`
 and `STR_KEY: "text"` lines). Missing keys fall back to English on the device.
 The pack only works with the firmware whose I18nKeys.h it was built against (key hash).

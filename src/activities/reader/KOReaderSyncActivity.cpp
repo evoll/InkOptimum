@@ -16,7 +16,7 @@
 #include <climits>
 #include <cstdlib>
 
-#include "InkMODSettings.h"
+#include "InkOptimumSettings.h"
 #include "Epub/Section.h"
 #include "EpubReaderUtils.h"
 #include "Fb2.h"
@@ -110,7 +110,7 @@ void KOReaderSyncActivity::ensureEpubLoaded() {
   if (!epub) {
     BootLog::step("SYNC", "ensureEpubLoaded: epub is null, loading");
     LOG_DBG("KOSync", "Loading epub for progress mapping (heap: %u)", (unsigned)ESP.getFreeHeap());
-    epub = std::make_shared<Epub>(epubPath, "/.inkmod");
+    epub = std::make_shared<Epub>(epubPath, "/.inkopt");
     epub->setupCacheDir();
     // Load metadata only (no CSS needed for progress mapping, don't rebuild if cache is missing).
     if (!epub->load(false, true)) {
@@ -124,7 +124,7 @@ void KOReaderSyncActivity::ensureEpubLoaded() {
   }
 }
 
-void KOReaderSyncActivity::saveProgressAndReturn(const InkMODPosition& position) {
+void KOReaderSyncActivity::saveProgressAndReturn(const InkOptimumPosition& position) {
   // epub is guaranteed non-null here: ensureEpubLoaded() was called in performSync() before
   // SHOWING_RESULT state is entered, and this method is only called from that state.
   assert(epub);
@@ -291,19 +291,19 @@ void KOReaderSyncActivity::performSync() {
   bool usedRichFb2Position = false;
   if (fb2BackedRemote) {
     // KOReader/CREngine DocFragment[N] addresses the Nth section of the ORIGINAL
-    // FB2. inkMOD may have split that section into several virtual spines, so
+    // FB2. InkOptimum may have split that section into several virtual spines, so
     // never treat N as a synthetic spine index.
-    remotePosition = ProgressMapper::toInkMODFb2(epub, koPos, epub->getCachePath(), currentSpineIndex,
+    remotePosition = ProgressMapper::toInkOptimumFb2(epub, koPos, epub->getCachePath(), currentSpineIndex,
                                                  totalPagesInSpine);
   } else {
-    remotePosition = ProgressMapper::toInkMOD(epub, koPos, currentSpineIndex, totalPagesInSpine);
+    remotePosition = ProgressMapper::toInkOptimum(epub, koPos, currentSpineIndex, totalPagesInSpine);
   }
 
-  // inkMOD -> inkMOD on CrossPoint Sync: prefer the rich position captured
+  // InkOptimum -> InkOptimum on CrossPoint Sync: prefer the rich position captured
   // alongside the normal KOSync XPath when it points into the same logical
   // FB2 source section.  The canonical XPath remains the portable fallback
   // for KOReader/other clients, while this preserves exact virtual-spine/page
-  // placement between inkMOD devices and avoids paragraph-layout drift.
+  // placement between InkOptimum devices and avoids paragraph-layout drift.
   if (fb2BackedRemote && remoteProgress.position.has_value()) {
     const auto& rich = *remoteProgress.position;
     if (rich.spineIndex < epub->getSpineItemsCount()) {
@@ -332,7 +332,7 @@ void KOReaderSyncActivity::performSync() {
         }
         usedRichFb2Position = true;
         LOG_INF("KOSync",
-                "FB2 rich inkMOD position: sourceSection=%d spine=%u page=%u/%u -> local page=%d/%d",
+                "FB2 rich InkOptimum position: sourceSection=%d spine=%u page=%u/%u -> local page=%d/%d",
                 mappedOrdinal, rich.spineIndex, rich.pageNumber + 1, rich.totalPages,
                 remotePosition.pageNumber + 1, remotePosition.totalPages);
       } else {
@@ -592,7 +592,7 @@ void KOReaderSyncActivity::performUpload() {
   // jumping to the beginning). Publish a native-FB2-compatible shallow XPointer.
   const std::string originalPath = Fb2::resolveOriginalPath(epubPath);
   if (fb2BackedBook) {
-    InkMODPosition fb2Pos{};
+    InkOptimumPosition fb2Pos{};
     fb2Pos.spineIndex = currentSpineIndex;
     fb2Pos.pageNumber = currentPage;
     fb2Pos.totalPages = totalPagesInSpine;
@@ -621,7 +621,7 @@ void KOReaderSyncActivity::performUpload() {
       LOG_DBG("KOSync", "FB2 source-section mapping unavailable for spine %d; using ordinal %d",
               currentSpineIndex, originalSectionOrdinal);
     }
-    // Convert the paragraph inside inkMOD's virtual slice to a paragraph
+    // Convert the paragraph inside InkOptimum's virtual slice to a paragraph
     // ordinal inside the original FB2 source section. This makes chapter +
     // paragraph the primary coordinate; whole-book percentage is retained in
     // the sync record only for old-client compatibility/fallback.
@@ -662,7 +662,7 @@ void KOReaderSyncActivity::performUpload() {
   }
 
   // CrossPoint Sync can optionally use title/author metadata to match books
-  // to linked services. FB2 works here too: inkMOD exposes FB2 as the same
+  // to linked services. FB2 works here too: InkOptimum exposes FB2 as the same
   // synthetic Epub/book model, so getTitle()/getAuthor() return the original
   // FB2 metadata rather than synthetic package names.
   if (KOREADER_STORE.getSendMetadata()) {

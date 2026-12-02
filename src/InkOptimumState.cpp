@@ -1,4 +1,4 @@
-#include "InkMODState.h"
+#include "InkOptimumState.h"
 
 #include <HalStorage.h>
 #include <JsonSettingsIO.h>
@@ -9,14 +9,14 @@
 
 namespace {
 constexpr uint8_t STATE_FILE_VERSION = 5;
-constexpr char STATE_FILE_BIN[] = "/.inkmod/state.bin";
-constexpr char STATE_FILE_JSON[] = "/.inkmod/state.json";
-constexpr char STATE_FILE_BAK[] = "/.inkmod/state.bin.bak";
+constexpr char STATE_FILE_BIN[] = "/.inkopt/state.bin";
+constexpr char STATE_FILE_JSON[] = "/.inkopt/state.json";
+constexpr char STATE_FILE_BAK[] = "/.inkopt/state.bin.bak";
 }  // namespace
 
-InkMODState InkMODState::instance;
+InkOptimumState InkOptimumState::instance;
 
-bool InkMODState::isRecentSleep(uint16_t idx, uint8_t checkCount) const {
+bool InkOptimumState::isRecentSleep(uint16_t idx, uint8_t checkCount) const {
   const uint8_t effectiveCount = std::min(checkCount, recentSleepFill);
   for (uint8_t i = 0; i < effectiveCount; i++) {
     const uint8_t slot = (recentSleepPos + SLEEP_RECENT_COUNT - 1 - i) % SLEEP_RECENT_COUNT;
@@ -25,24 +25,24 @@ bool InkMODState::isRecentSleep(uint16_t idx, uint8_t checkCount) const {
   return false;
 }
 
-void InkMODState::pushRecentSleep(uint16_t idx) {
+void InkOptimumState::pushRecentSleep(uint16_t idx) {
   recentSleepImages[recentSleepPos] = idx;
   recentSleepPos = (recentSleepPos + 1) % SLEEP_RECENT_COUNT;
   if (recentSleepFill < SLEEP_RECENT_COUNT) recentSleepFill++;
 }
 
-void InkMODState::clearRecentSleepHistory() {
+void InkOptimumState::clearRecentSleepHistory() {
   std::fill_n(recentSleepImages, SLEEP_RECENT_COUNT, static_cast<uint16_t>(0));
   recentSleepPos = 0;
   recentSleepFill = 0;
 }
 
-bool InkMODState::saveToFile() const {
-  Storage.mkdir("/.inkmod");
+bool InkOptimumState::saveToFile() const {
+  Storage.mkdir("/.inkopt");
   return JsonSettingsIO::saveState(*this, STATE_FILE_JSON);
 }
 
-bool InkMODState::loadFromFile() {
+bool InkOptimumState::loadFromFile() {
   // readFile() already performs the open, so probing with exists() first only
   // doubles the FAT lookup during every normal boot.
   String json = Storage.readFile(STATE_FILE_JSON);
@@ -65,7 +65,7 @@ bool InkMODState::loadFromFile() {
   return false;
 }
 
-bool InkMODState::loadFromBinaryFile() {
+bool InkOptimumState::loadFromBinaryFile() {
   HalFile inputFile;
   if (!Storage.openFileForRead("CPS", STATE_FILE_BIN, inputFile)) {
     return false;

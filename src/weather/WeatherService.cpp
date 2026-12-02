@@ -11,9 +11,9 @@
 WeatherService WeatherService::instance;
 
 namespace {
-constexpr char DIR[] = "/.inkmod";
-constexpr char SETTINGS_FILE[] = "/.inkmod/weather.cfg";
-constexpr char CACHE_FILE[] = "/.inkmod/weather_cache.txt";
+constexpr char DIR[] = "/.inkopt";
+constexpr char SETTINGS_FILE[] = "/.inkopt/weather.cfg";
+constexpr char CACHE_FILE[] = "/.inkopt/weather_cache.txt";
 // A forecast response is ~10 KB; anything larger is not ours.
 constexpr size_t MAX_RESPONSE_BYTES = 48 * 1024;
 }  // namespace

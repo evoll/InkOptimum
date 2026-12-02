@@ -1,7 +1,7 @@
 #pragma once
 
 // What "Import from another firmware" may copy from /.crosspoint (the data directory of CrossPoint, CrossInk,
-// Paperio-Reader and witchhunt-reader, which share its file names) into /.inkmod. Pure rules, no storage access,
+// Paperio-Reader and witchhunt-reader, which share its file names) into /.inkopt. Pure rules, no storage access,
 // so they are unit-tested on the host. Nothing here ever overwrites: a file we already have wins.
 
 #include <cstddef>
@@ -10,7 +10,7 @@
 namespace legacy_import {
 
 inline constexpr const char* SOURCE_ROOT = "/.crosspoint";
-inline constexpr const char* TARGET_ROOT = "/.inkmod";
+inline constexpr const char* TARGET_ROOT = "/.inkopt";
 
 // A file in the data root. `alt` is another file of ours that holds the same data (an older storage format); when
 // either exists the import skips the entry.

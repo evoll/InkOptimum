@@ -32,15 +32,15 @@
 - `/api/crypto` (hash, random, AES-CBC, RSA, PKCS#12 primitives; `api.crypto` on the plugin page) and `/api/book-key` (`api.bookKey`): a content key stored as `<book>.key`, wrapped to this device (AES-256-GCM under a key derived from an NVS secret, `lib/DeviceSecret`, `lib/Epub/BookKey`). The EPUB reader opens content-protected books through `ContentProtection` (decrypt-on-read, nothing decrypted is written to SD) and enforces the loan date against `lib/TrustedTime`, a monotonic clock floor kept in NVS and snapped by SNTP on every Wi-Fi join; a book with a due date and no trustworthy clock does not open. `/api/status.pluginCapabilities` now reports the same catalog capability list as CrossPoint.
 - New home theme **Grid** (Settings > Display > Theme): a bordered "continue reading" card (cover, title, author, total time, average session, percent, progress bar) above a 2×3 grid of rounded buttons (Browse Files, Search, Recent Books, Library, Apps, Settings), with touch hit-testing on the same geometry (`src/components/themes/grid`).
 - **Apps** screen (`src/activities/apps`): lists the installed built-in apps (Weather, Reading stats, Bookmarks, OPDS, File transfer) and, when Plugins is on, the SD plugins; a plugin opens its catalog or README. Plugins are still enabled in Settings > System > Plugins.
-- CrossPoint compatibility: the firmware identifies as family `crosspoint` (`inkmod` entries stay visible) and advertises `catalog.item_details`; catalog item Details page (`details_url`, `details_format`, `detail_author`, `repository`; bounded to 24 KiB, never blocks install/update; shown before install/update in version-tracked catalogs); `{md5}` in sidecars; event handler `toast` and `connect` (Wi-Fi is brought up at sleep entry only, battery ≥20 %, ≤10 s); plugin lists show the events each plugin receives; `reader.session` counts dwells of 2..1800 s and skips pages reached by reverse turns and jumps.
+- CrossPoint compatibility: the firmware identifies as family `crosspoint` (`inkopt` entries stay visible) and advertises `catalog.item_details`; catalog item Details page (`details_url`, `details_format`, `detail_author`, `repository`; bounded to 24 KiB, never blocks install/update; shown before install/update in version-tracked catalogs); `{md5}` in sidecars; event handler `toast` and `connect` (Wi-Fi is brought up at sleep entry only, battery ≥20 %, ≤10 s); plugin lists show the events each plugin receives; `reader.session` counts dwells of 2..1800 s and skips pages reached by reverse turns and jumps.
 - Firmware signatures are enforced when a key is configured (`src/network/FirmwareSigningKey.h`, all zeros = off, behaviour unchanged): OTA downloads `<asset>.sig` from the release and checks it against the staged image before flashing (and never streams straight into the partition), and the update-from-SD screen needs `<image>.sig` beside the file. The emergency trigger files stay unsigned on purpose, so recovery still works.
 - Plugin events (`lib/PluginEvents`, `src/util/PluginEventBus`): `reader.open`, `reader.exit`, `reader.session`, `book.downloaded` and `sleep.enter` are queued per plugin on the card and delivered through the `request`/`download` handlers of `device.json` when Wi-Fi is up (on connect and on the way into sleep). `/api/fetch` downloads in resumable segments.
 - Plugin catalogs on the device (`device.json`, CrossPoint-compatible): browse JSON catalogs with lists, notices and paging, Installed/Update badges by version, compatibility filtering, token and config files, single-file and multi-file bundle downloads staged as `.new`/`.part` and swapped in only when complete (`lib/PluginCatalog`, `src/activities/plugins/PluginCatalogActivity`). Also XML catalogs (WebDAV/Atom/any list with folders), sign-in (silent password and on-screen device code with QR, token re-issue after 401), the download sidecar and a `dest_dir` override from the config file.
 - Web plugins: page `/plugins` hosts each `plugin.js` with `api.relay/fetchToSd/writeFile/mkdir/registerAction`; endpoints `/api/plugins`, `/plugin`, `/api/relay`, `/api/fetch`, `/api/plugin-fs`, the job queue `/api/plugin-jobs*` (`lib/PluginJobs`) and the headless runner `/plugins-run`; `/api/status` reports `firmwareFamily`, `pluginApi` and `pluginCapabilities`. Everything answers 403 while Plugins is off.
 - `tools/plugin-hub`: a stdlib-only Python server and a static catalog generator for hosting your own plugins, a sample plugin and a ready catalog plugin for the card; structure and hosting guide in `docs/plugin-hub.md`.
-- Server certificate trust (Settings > System): trust on first use (default, pins the SHA-256 of the server certificate), strict (your CA in `/.inkmod/ca.pem`, chain and host name checked) or off; "Forget server certificates". Applies to KOReader sync and plugin traffic. Needs `-DKEEP_PEER_CERT` in wolfSSL for pinning (`lib/TlsPolicy`, `lib/TlsTrust`).
+- Server certificate trust (Settings > System): trust on first use (default, pins the SHA-256 of the server certificate), strict (your CA in `/.inkopt/ca.pem`, chain and host name checked) or off; "Forget server certificates". Applies to KOReader sync and plugin traffic. Needs `-DKEEP_PEER_CERT` in wolfSSL for pinning (`lib/TlsPolicy`, `lib/TlsTrust`).
 - Background preparation of the next chapter: on the last two pages of a chapter, while the reader is idle, the next chapter's page cache is built so the chapter change shows no loading popup. Any button press cancels it at the next 1 KiB parser step. Skipped for FB2, for chapters with images (they need the frame buffer), and when the heap is not in the normal range; the unpacked chapter source stays cached either way.
-- SD-card plugins, first stage (CrossPoint-compatible layout; `docs/sd-plugins.md`): **Settings > System > Plugins** switches them on, **Home > Plugins** lists the plugin folders found under `/.inkmod/plugins`, `/.crosspoint/plugins`, `/plugins` and `/.plugins`, and a plugin's `README.md` opens as paged text. A card that already holds plugins is switched on once automatically.
+- SD-card plugins, first stage (CrossPoint-compatible layout; `docs/sd-plugins.md`): **Settings > System > Plugins** switches them on, **Home > Plugins** lists the plugin folders found under `/.inkopt/plugins`, `/.crosspoint/plugins`, `/plugins` and `/.plugins`, and a plugin's `README.md` opens as paged text. A card that already holds plugins is switched on once automatically.
 - Interface languages 中文, 日本語 and 한국어 (about 330 of the most visible strings each; the rest falls back to English). The built-in interface fonts have no ideographs, so CJK interface text takes its glyphs from the SD reading font (`.cpfont`): pick a font with CJK coverage to see it. Glyphs are read from the card once per screen and remembered until the font cache is cleared.
 - Ruby (furigana, pinyin): `<ruby>/<rt>` annotations are drawn at half size above their base text; `<rp>` and `<rtc>` are dropped. A group is never split across lines, the base is widened when the reading is wider, and lines with ruby get extra height. Chapter caches are rebuilt (section format 71).
 - CJK paragraphs now wrap without hyphenation: every ideograph, kana and fullwidth sign is its own break opportunity (Korean keeps word spaces), no space is inserted between CJK characters, and justification spreads the slack between characters. The layout engine has a native test suite (`test/parsed_text`).
@@ -170,7 +170,7 @@
 - Added safe factory-calibration based display revision selection for Xteink X3/X4 without probing the E-Ink bus before display initialization.
 - Added full X3 UC8279 revision routing through the dedicated `XteinkX3Uc8279` hardware profile while keeping original X3 units on UC8253.
 - Added known X4 UC8179/UC8279 revision selection with fail-safe fallback to SSD1677 when factory calibration is missing or unknown.
-- Added emergency SD-card firmware recovery: place a compatible firmware image named `inkmod-recovery.bin` in the root of the SD card and restart the reader. Successful recovery renames it to `inkmod-recovery.applied.bin` to prevent a reflash loop.
+- Added emergency SD-card firmware recovery: place a compatible firmware image named for your board (`inkopt-recovery-x3x4.bin`, `inkopt-recovery-x4c.bin` or `inkopt-recovery-x4pro.bin`) in the root of the SD card and restart the reader. Successful recovery renames it to `<name>.applied.bin` to prevent a reflash loop.
 - Added a dedicated `RECOVERY.md` guide and versioned 1.1.5 release notes.
 
 ### Changed
@@ -335,7 +335,7 @@
 - Float reservations now continue past figure captions, so following text no longer draws through right-aligned illustrations.
 - EPUB poetry and typographic compositions now preserve per-line inline offsets, including the curved layout of "Mouse's Tale".
 - The reader now uses the supplied Bookerly and Roboto SD-card font pack. Bookerly is the default, and the size menu shows every size present in the selected family.
-- Rebranded the firmware and web portal as inkMOD, with a new boot, sleep-screen, and web logo.
+- Rebranded the firmware and web portal as InkOptimum, with a new boot, sleep-screen, and web logo.
 - EPUB and FB2 readers no longer pre-index the next chapter while you are still reading, avoiding unexpected work when leaving image-heavy books.
 - Plain `.zip` files are now identified by their contents when opened, so EPUB and FB2 books no longer need `.epub`, `.fb2`, or `.fb2.zip` in their filename.
 - Large EPUB, FB2, and image uploads now enable browser-side optimization by default, keeping image preparation off the reader.
@@ -354,7 +354,7 @@
 - Search results no longer incorrectly label the first result as the selected value.
 - Changing the reader clock between top and bottom now repaginates the chapter, preventing text from overlapping the status bar.
 - File search now ignores Russian and Ukrainian letter case and starts its keyboard in the interface language.
-- Reset Reader Data now clears every `.inkmod` entry except `wifi.json` and `inkmod-settings.json`.
+- Reset Reader Data now clears every `.inkopt` entry except `wifi.json` and `inkopt-settings.json`.
 - OTA releases now embed their GitHub release tags to prevent repetitive update prompts.
 - The search keyboard now reserves an additional gutter around the X3/X4 side-button column and wraps its help text inside that safe area; Lyra's selected-value pill has a visible right inset.
 - Large keyboard keys no longer draw their small alternate symbols over the main glyph. Empty subtitle callbacks no longer turn simple system lists into tall two-line rows.
@@ -477,7 +477,7 @@
 - Added safe factory-calibration based display revision selection for Xteink X3/X4 without probing the E-Ink bus before display initialization.
 - Added full X3 UC8279 revision routing through the dedicated `XteinkX3Uc8279` hardware profile while keeping original X3 units on UC8253.
 - Added known X4 UC8179/UC8279 revision selection with fail-safe fallback to SSD1677 when factory calibration is missing or unknown.
-- Added emergency SD-card firmware recovery: place a compatible firmware image named `inkmod-recovery.bin` in the root of the SD card and restart the reader. Successful recovery renames it to `inkmod-recovery.applied.bin` to prevent a reflash loop.
+- Added emergency SD-card firmware recovery: place a compatible firmware image named for your board (`inkopt-recovery-x3x4.bin`, `inkopt-recovery-x4c.bin` or `inkopt-recovery-x4pro.bin`) in the root of the SD card and restart the reader. Successful recovery renames it to `<name>.applied.bin` to prevent a reflash loop.
 - Added a dedicated `RECOVERY.md` guide and versioned 1.1.5 release notes.
 
 ### Changed
@@ -642,7 +642,7 @@
 - Float reservations now continue past figure captions, so following text no longer draws through right-aligned illustrations.
 - EPUB poetry and typographic compositions now preserve per-line inline offsets, including the curved layout of "Mouse's Tale".
 - The reader now uses the supplied Bookerly and Roboto SD-card font pack. Bookerly is the default, and the size menu shows every size present in the selected family.
-- Rebranded the firmware and web portal as inkMOD, with a new boot, sleep-screen, and web logo.
+- Rebranded the firmware and web portal as InkOptimum, with a new boot, sleep-screen, and web logo.
 - EPUB and FB2 readers no longer pre-index the next chapter while you are still reading, avoiding unexpected work when leaving image-heavy books.
 - Plain `.zip` files are now identified by their contents when opened, so EPUB and FB2 books no longer need `.epub`, `.fb2`, or `.fb2.zip` in their filename.
 - Large EPUB, FB2, and image uploads now enable browser-side optimization by default, keeping image preparation off the reader.
@@ -661,7 +661,7 @@
 - Search results no longer incorrectly label the first result as the selected value.
 - Changing the reader clock between top and bottom now repaginates the chapter, preventing text from overlapping the status bar.
 - File search now ignores Russian and Ukrainian letter case and starts its keyboard in the interface language.
-- Reset Reader Data now clears every `.inkmod` entry except `wifi.json` and `inkmod-settings.json`.
+- Reset Reader Data now clears every `.inkopt` entry except `wifi.json` and `inkopt-settings.json`.
 - OTA releases now embed their GitHub release tags to prevent repetitive update prompts.
 - The search keyboard now reserves an additional gutter around the X3/X4 side-button column and wraps its help text inside that safe area; Lyra's selected-value pill has a visible right inset.
 - Large keyboard keys no longer draw their small alternate symbols over the main glyph. Empty subtitle callbacks no longer turn simple system lists into tall two-line rows.

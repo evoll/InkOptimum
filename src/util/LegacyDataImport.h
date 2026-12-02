@@ -2,7 +2,7 @@
 
 // "Import from another firmware": copies what CrossPoint, CrossInk, Paperio-Reader and witchhunt-reader keep in
 // /.crosspoint (saved Wi-Fi networks, KOReader/OPDS/LCP accounts, recent books, all-time statistics, bookmarks,
-// clippings, and every book's reading position and statistics) into /.inkmod. Existing files are never overwritten,
+// clippings, and every book's reading position and statistics) into /.inkopt. Existing files are never overwritten,
 // so running it again, or on a device that is already in use, is safe. Rules live in lib/LegacyImport.
 namespace LegacyDataImport {
 

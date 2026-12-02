@@ -97,7 +97,7 @@ inline void drawWordHighlight(GfxRenderer& renderer, const Page& page, const Wor
   renderer.drawText(fontId, x, y, word.c_str(), !foregroundBlack, style);
 }
 
-// Saved highlight in the user's chosen style (InkMODSettings::HIGHLIGHT_STYLE).
+// Saved highlight in the user's chosen style (InkOptimumSettings::HIGHLIGHT_STYLE).
 //  Marker: light-grey band under unchanged black text. Underline: 2 px line under the word.
 //  Inverse: the original solid box with the word cut out in the background colour.
 inline void drawSavedWordHighlight(GfxRenderer& renderer, const Page& page, const WordRef& ref, int fontId,

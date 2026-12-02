@@ -12,5 +12,5 @@ add_executable(xtapp_test
   ${REPO_ROOT}/lib/XtApp/XtAppJson.cpp
   ${REPO_ROOT}/lib/XtApp/XtAppUtil.cpp)
 target_include_directories(xtapp_test PRIVATE ${REPO_ROOT}/lib/XtApp)
-target_link_libraries(xtapp_test PRIVATE xtapp_lua inkmod_test_common GTest::gtest_main)
+target_link_libraries(xtapp_test PRIVATE xtapp_lua inkopt_test_common GTest::gtest_main)
 gtest_discover_tests(xtapp_test)

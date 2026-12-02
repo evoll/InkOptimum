@@ -5,7 +5,7 @@
 
 #include "SerializedHyphenationTrie.h"
 
-// Hyphenation pack stored on the SD card: /.inkmod/hyphenation/hyph-<primary tag>.trie
+// Hyphenation pack stored on the SD card: /.inkopt/hyphenation/hyph-<primary tag>.trie
 //
 //   bytes 0..3   magic "IHYP"
 //   byte  4      script: 0 = Latin, 1 = Cyrillic

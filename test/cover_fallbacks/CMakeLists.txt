@@ -12,7 +12,7 @@ target_include_directories(cover_fallbacks_test PRIVATE
 
 target_link_libraries(cover_fallbacks_test PRIVATE
   GTest::gtest_main
-  inkmod_test_common
+  inkopt_test_common
 )
 
 gtest_discover_tests(cover_fallbacks_test)

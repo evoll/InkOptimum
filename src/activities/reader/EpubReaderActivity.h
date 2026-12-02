@@ -114,8 +114,8 @@ class EpubReaderActivity final : public Activity {
   // The long-press handlers arm these flags and execute sync on release.
   bool pendingLongMenuSyncOnRelease = false;
   bool pendingLongBackSyncOnRelease = false;
-  InkMODSettings::LONG_PRESS_MENU_ACTION pendingLongMenuSyncAction = InkMODSettings::LONG_MENU_SYNC_PROGRESS;
-  InkMODSettings::LONG_PRESS_MENU_ACTION pendingLongBackSyncAction = InkMODSettings::LONG_MENU_SYNC_PROGRESS;
+  InkOptimumSettings::LONG_PRESS_MENU_ACTION pendingLongMenuSyncAction = InkOptimumSettings::LONG_MENU_SYNC_PROGRESS;
+  InkOptimumSettings::LONG_PRESS_MENU_ACTION pendingLongBackSyncAction = InkOptimumSettings::LONG_MENU_SYNC_PROGRESS;
   uint8_t pendingKOReaderSyncMode = 0;  // 0=interactive, 1=automatic newest-position sync
   bool longPowerButtonHandled = false;
   bool sideButtonLongPressHandled = false;
@@ -208,7 +208,7 @@ class EpubReaderActivity final : public Activity {
   // Jump to a percentage of the book (0-100), mapping it to spine and page.
   void jumpToPercent(int percent);
   void reindexCurrentSection();
-  void executeReaderQuickAction(InkMODSettings::LONG_PRESS_MENU_ACTION action);
+  void executeReaderQuickAction(InkOptimumSettings::LONG_PRESS_MENU_ACTION action);
   void executeFootnoteQuickAction();
   bool consumeLongPowerButtonRelease();
   bool consumeLongPowerButtonHold();
@@ -311,8 +311,8 @@ class EpubReaderActivity final : public Activity {
       const bool specialLongPress =
           longPress &&
           (turn.fromSideBtn
-               ? SETTINGS.sideButtonLongPress != InkMODSettings::SIDE_LONG_PRESS::SIDE_LONG_OFF
-               : SETTINGS.longPressButtonBehavior != InkMODSettings::LONG_PRESS_BUTTON_BEHAVIOR::OFF);
+               ? SETTINGS.sideButtonLongPress != InkOptimumSettings::SIDE_LONG_PRESS::SIDE_LONG_OFF
+               : SETTINGS.longPressButtonBehavior != InkOptimumSettings::LONG_PRESS_BUTTON_BEHAVIOR::OFF);
 
       if (triggered && !specialLongPress && now != lastPageTurnTime) {
         coalescedPageDelta.fetch_add(turn.next ? 1 : -1, std::memory_order_relaxed);

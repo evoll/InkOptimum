@@ -15,7 +15,7 @@
 #include "fontIds.h"
 
 namespace {
-constexpr const char* HOSTNAME = "inkmod";
+constexpr const char* HOSTNAME = "inkopt";
 }  // namespace
 
 void CalibreConnectActivity::onEnter() {
@@ -83,7 +83,7 @@ void CalibreConnectActivity::startWebServer() {
     LOG_DBG("CAL", "mDNS started: http://%s.local/", HOSTNAME);
   }
 
-  webServer.reset(new InkMODWebServer());
+  webServer.reset(new InkOptimumWebServer());
   webServer->begin();
 
   if (webServer->isRunning()) {
