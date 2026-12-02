@@ -720,7 +720,7 @@ Project repository:
 
 Community, releases, discussion and support:
 
-**Telegram: @inkmodx4**
+**Telegram: @InkOptimum**
 
 Installation instructions, community experience and device-specific guides are also available in the InkOptimum / Xteink discussion on **4PDA**.
 

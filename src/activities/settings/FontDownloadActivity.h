@@ -23,9 +23,15 @@ struct Rect;
 // sync with .github/workflows/release-fonts.yml and cpfont_version.py.
 #define FONT_MANIFEST_URL_STRINGIFY_INNER(x) #x
 #define FONT_MANIFEST_URL_STRINGIFY(x) FONT_MANIFEST_URL_STRINGIFY_INNER(x)
-#define FONT_MANIFEST_URL                                                                    \
-  "http://inkmod-fonts.s3.us-east-1.amazonaws.com/sd-fonts-m" FONT_MANIFEST_URL_STRINGIFY( \
-      FONTS_MANIFEST_VERSION) "-b" FONT_MANIFEST_URL_STRINGIFY(CPFONT_VERSION) "/fonts.json"
+#define FONT_MANIFEST_PATH_SUFFIX \
+  "/sd-fonts-m" FONT_MANIFEST_URL_STRINGIFY(FONTS_MANIFEST_VERSION) "-b" FONT_MANIFEST_URL_STRINGIFY(CPFONT_VERSION) "/fonts.json"
+// InkOptimum's own bucket (see docs/FONTS_HOSTING.md) is tried first ...
+#define FONT_MANIFEST_URL "http://inkoptimum-fonts.s3.us-east-1.amazonaws.com" FONT_MANIFEST_PATH_SUFFIX
+#endif
+// ... and the bucket of the firmware this one descends from stays as a fallback, so the catalogue keeps working
+// until the new bucket is filled (or if it is ever unreachable).
+#ifndef FONT_MANIFEST_URL_FALLBACK
+#define FONT_MANIFEST_URL_FALLBACK "http://inkmod-fonts.s3.us-east-1.amazonaws.com" FONT_MANIFEST_PATH_SUFFIX
 #endif
 
 class FontDownloadActivity : public Activity {

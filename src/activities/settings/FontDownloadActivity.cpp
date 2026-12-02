@@ -193,15 +193,20 @@ bool FontDownloadActivity::fetchAndParseManifest() {
 
   Storage.remove(MANIFEST_TMP);
   HttpDownloader::DownloadError result = HttpDownloader::HTTP_ERROR;
-  for (int attempt = 1; attempt <= FONT_MANIFEST_MAX_ATTEMPTS; ++attempt) {
-    if (attempt > 1) {
-      LOG_DBG("FONT", "Retrying font manifest download (%d/%d)", attempt, FONT_MANIFEST_MAX_ATTEMPTS);
-      delay(FONT_DOWNLOAD_RETRY_DELAY_MS);
+  // Own bucket first, then the legacy one; each gets the full number of attempts.
+  for (const char* manifestUrl : {FONT_MANIFEST_URL, FONT_MANIFEST_URL_FALLBACK}) {
+    for (int attempt = 1; attempt <= FONT_MANIFEST_MAX_ATTEMPTS; ++attempt) {
+      if (attempt > 1) {
+        LOG_DBG("FONT", "Retrying font manifest download (%d/%d)", attempt, FONT_MANIFEST_MAX_ATTEMPTS);
+        delay(FONT_DOWNLOAD_RETRY_DELAY_MS);
+      }
+      result = HttpDownloader::downloadToFile(manifestUrl, MANIFEST_TMP);
+      if (result == HttpDownloader::OK) break;
+      LOG_ERR("FONT", "Font manifest download attempt failed (%s, %d/%d, error=%d)", manifestUrl, attempt,
+              FONT_MANIFEST_MAX_ATTEMPTS, result);
+      Storage.remove(MANIFEST_TMP);
     }
-    result = HttpDownloader::downloadToFile(FONT_MANIFEST_URL, MANIFEST_TMP);
     if (result == HttpDownloader::OK) break;
-    LOG_ERR("FONT", "Font manifest download attempt failed (%d/%d, error=%d)", attempt, FONT_MANIFEST_MAX_ATTEMPTS,
-            result);
   }
   if (result != HttpDownloader::OK) {
     LOG_ERR("FONT", "Failed to fetch manifest from %s", FONT_MANIFEST_URL);

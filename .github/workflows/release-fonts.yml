@@ -1,0 +1,40 @@
+name: Release SD fonts
+
+# Builds the .cpfont files and fonts.json from lib/EpdFont/scripts/sd-fonts.yaml and publishes them to the
+# InkOptimum font bucket (public-read, plain HTTP is used by the firmware). Needs the repository secrets
+# AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY and the bucket described in docs/FONTS_HOSTING.md.
+on:
+  workflow_dispatch:
+
+env:
+  BUCKET: inkoptimum-fonts
+  REGION: us-east-1
+
+jobs:
+  fonts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install -r lib/EpdFont/scripts/requirements.txt
+      - name: Build fonts and manifest
+        working-directory: lib/EpdFont/scripts
+        run: |
+          eval "$(python3 - <<'PY'
+          import cpfont_version as v
+          print(f'M={v.FONTS_MANIFEST_VERSION}; B={v.CPFONT_VERSION}')
+          PY
+          )"
+          PREFIX="sd-fonts-m${M}-b${B}"
+          echo "PREFIX=$PREFIX" >> "$GITHUB_ENV"
+          python3 build-sd-fonts.py --clean --manifest \
+            --base-url "http://${BUCKET}.s3.${REGION}.amazonaws.com/${PREFIX}/" --output-dir "../../../dist/${PREFIX}"
+      - name: Upload
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ${{ env.REGION }}
+        run: aws s3 sync "dist/${PREFIX}" "s3://${BUCKET}/${PREFIX}/" --delete --cache-control "max-age=300"

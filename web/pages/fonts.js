@@ -920,8 +920,13 @@ function formatSize(bytes) {
     setStatus(t('fonts.catalog_loading'));
     try {
       const info = await (await fetch('/api/fonts/catalog')).json();
-      const res = await fetch(info.manifestUrl);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      let res = null, lastErr = null;
+      for (const u of [info.manifestUrl, info.manifestUrlFallback]) {
+        if (!u) continue;
+        try { res = await fetch(u); if (res.ok) break; lastErr = new Error('HTTP ' + res.status); } catch (e) { lastErr = e; }
+        res = null;
+      }
+      if (!res) throw lastErr || new Error('no catalogue URL');
       const m = await res.json();
       if (m.version !== info.manifestVersion) throw new Error(t('fonts.catalog_version'));
       catalog = {baseUrl: m.baseUrl || '', families: (m.families || []).map(f => ({

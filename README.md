@@ -191,7 +191,7 @@ assets/        project artwork
 
 InkOptimum is free and open source. Financial support is optional and never unlocks firmware functionality.
 
-- [![Telegram](https://img.shields.io/badge/Join%20InkOptimum%20on%20Telegram-2CA5E0?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/inkmodx4)
+- [![Telegram](https://img.shields.io/badge/Join%20InkOptimum%20on%20Telegram-2CA5E0?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/InkOptimum)
 - [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/V7S125SA30)
 
 Installation instructions and community experience are also maintained in the InkOptimum/Xteink discussion on 4PDA.

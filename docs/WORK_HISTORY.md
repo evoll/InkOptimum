@@ -530,3 +530,11 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 
 - `test/release_json_parser/ReleaseJsonParserTest.cpp`: sample GitHub release JSON used `inkmod-reader/inkmod-reader`; it is only fixture data (no network), now `inkopt-reader/inkopt-reader`. Suite 1085/1085.
 - Not changed, real external resources: font downloads `uxjulia/inkmod-fonts` (GitHub raw, `lib/EpdFont/scripts/sd-fonts.yaml`) and the S3 manifest `inkmod-fonts.s3...` (`FontDownloadActivity.h`); upstream issue link in a comment (`BookMetadataCache.cpp`); Telegram `inkmodx4`; ko-fi; old issue links in release notes. Renaming the font URLs needs our own host with the same layout.
+
+## 2026-12-02 (62) — own font hosting (with legacy fallback), Telegram @InkOptimum
+
+- Telegram: `t.me/inkmodx4` / `@inkmodx4` → `t.me/InkOptimum` / `@InkOptimum` (support screen, web home + i18n, README, USER_GUIDE). ko-fi link untouched.
+- Fonts catalogue: primary manifest `http://inkoptimum-fonts.s3.us-east-1.amazonaws.com/sd-fonts-m1-b4/fonts.json` (`FONT_MANIFEST_URL`), fallback the legacy `inkmod-fonts` bucket (`FONT_MANIFEST_URL_FALLBACK`); the device tries each with the usual retries, the web page gets `manifestUrlFallback` from `/api/fonts/catalog` and tries both. `lib/EpdFont/scripts/sd-fonts.yaml` sources now `evoll/InkOptimum-fonts` (13 URLs).
+- New `.github/workflows/release-fonts.yml` (build + `aws s3 sync`) and `docs/FONTS_HOSTING.md` (one-time setup: GitHub repo with source fonts, public S3 bucket, AWS secrets).
+- Not doable here: creating the repo/bucket, copying the fonts (the sandbox cannot reach the legacy bucket; the old raw GitHub path for NotoSans returned 404). Until they exist the fallback keeps the catalogue working; `build-sd-fonts.py` cannot fetch the 13 sources until the repo is filled.
+- Builds 0 errors (see flash lines in the build logs), native suite as before.

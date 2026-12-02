@@ -348,6 +348,7 @@ void InkOptimumWebServer::handleDeleteClipping() {
 void InkOptimumWebServer::handleFontCatalog() const {
   JsonDocument doc;
   doc["manifestUrl"] = FONT_MANIFEST_URL;
+  doc["manifestUrlFallback"] = FONT_MANIFEST_URL_FALLBACK;
   doc["manifestVersion"] = FONTS_MANIFEST_VERSION;
   doc["sizeRange"] = SETTINGS.sdFontSizeRange;
   sendJson(server.get(), 200, doc);

@@ -11,7 +11,7 @@
 #include "util/QrUtils.h"
 
 namespace {
-constexpr char SUPPORT_URL[] = "https://t.me/inkmodx4";
+constexpr char SUPPORT_URL[] = "https://t.me/InkOptimum";
 }
 
 void SupportInkOptimumActivity::onEnter() {
@@ -58,7 +58,7 @@ void SupportInkOptimumActivity::render(RenderLock&&) {
 
   const int channelY = qrBounds.y + qrBounds.height + 8;
   if (channelY + renderer.getLineHeight(UI_10_FONT_ID) < contentBottom) {
-    renderer.drawCenteredText(UI_10_FONT_ID, channelY, "@inkmodx4", true, EpdFontFamily::BOLD);
+    renderer.drawCenteredText(UI_10_FONT_ID, channelY, "@InkOptimum", true, EpdFontFamily::BOLD);
   }
 
   const int thanksY = channelY + renderer.getLineHeight(UI_10_FONT_ID) + 5;

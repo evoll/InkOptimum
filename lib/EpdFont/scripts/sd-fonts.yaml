@@ -58,10 +58,10 @@ families:
     intervals: latin-ext,cyrillic
     sizes: [8, 9, 10, 12, 14, 16, 18, 20]
     styles:
-      regular:    {url: "https://raw.githubusercontent.com/uxjulia/inkmod-fonts/main/fonts/ChareInk7/ChareInk7-Regular.ttf"}
-      bold:       {url: "https://raw.githubusercontent.com/uxjulia/inkmod-fonts/main/fonts/ChareInk7/ChareInk7-Bold.ttf"}
-      italic:     {url: "https://raw.githubusercontent.com/uxjulia/inkmod-fonts/main/fonts/ChareInk7/ChareInk7-Italic.ttf"}
-      bolditalic: {url: "https://raw.githubusercontent.com/uxjulia/inkmod-fonts/main/fonts/ChareInk7/ChareInk7-BoldItalic.ttf"}
+      regular:    {url: "https://raw.githubusercontent.com/evoll/InkOptimum-fonts/main/fonts/ChareInk7/ChareInk7-Regular.ttf"}
+      bold:       {url: "https://raw.githubusercontent.com/evoll/InkOptimum-fonts/main/fonts/ChareInk7/ChareInk7-Bold.ttf"}
+      italic:     {url: "https://raw.githubusercontent.com/evoll/InkOptimum-fonts/main/fonts/ChareInk7/ChareInk7-Italic.ttf"}
+      bolditalic: {url: "https://raw.githubusercontent.com/evoll/InkOptimum-fonts/main/fonts/ChareInk7/ChareInk7-BoldItalic.ttf"}
 
   - name: GentiumBookPlus
     description: "Scholarly serif with wide Unicode coverage"
@@ -217,7 +217,7 @@ families:
     styles:
       regular:    {url: "https://raw.githubusercontent.com/google/fonts/main/ofl/lexenddeca/LexendDeca%5Bwght%5D.ttf", variable: {wght: 400}}
       bold:       {url: "https://raw.githubusercontent.com/google/fonts/main/ofl/lexenddeca/LexendDeca%5Bwght%5D.ttf", variable: {wght: 700}}
-      italic:     {url: "https://raw.githubusercontent.com/uxjulia/inkmod-fonts/main/fonts/LexendDeca/LexendDeca-Italic.ttf"}
+      italic:     {url: "https://raw.githubusercontent.com/evoll/InkOptimum-fonts/main/fonts/LexendDeca/LexendDeca-Italic.ttf"}
       bolditalic: {url: "https://raw.githubusercontent.com/google/fonts/main/ofl/lexenddeca/LexendDeca%5Bwght%5D.ttf", variable: {wght: 700}}
 
   - name: NotoSansExtended
@@ -226,10 +226,10 @@ families:
     intervals: latin-ext,greek,cyrillic,georgian,armenian,ethiopic
     sizes: [8, 9, 10, 12, 14, 16, 18, 20]
     styles:
-      regular:    {url: "https://raw.githubusercontent.com/uxjulia/inkmod-fonts/main/fonts/NotoSans/NotoSans-Regular.ttf"}
-      bold:       {url: "https://raw.githubusercontent.com/uxjulia/inkmod-fonts/main/fonts/NotoSans/NotoSans-Bold.ttf"}
-      italic:     {url: "https://raw.githubusercontent.com/uxjulia/inkmod-fonts/main/fonts/NotoSans/NotoSans-Italic.ttf"}
-      bolditalic: {url: "https://raw.githubusercontent.com/uxjulia/inkmod-fonts/main/fonts/NotoSans/NotoSans-BoldItalic.ttf"}
+      regular:    {url: "https://raw.githubusercontent.com/evoll/InkOptimum-fonts/main/fonts/NotoSans/NotoSans-Regular.ttf"}
+      bold:       {url: "https://raw.githubusercontent.com/evoll/InkOptimum-fonts/main/fonts/NotoSans/NotoSans-Bold.ttf"}
+      italic:     {url: "https://raw.githubusercontent.com/evoll/InkOptimum-fonts/main/fonts/NotoSans/NotoSans-Italic.ttf"}
+      bolditalic: {url: "https://raw.githubusercontent.com/evoll/InkOptimum-fonts/main/fonts/NotoSans/NotoSans-BoldItalic.ttf"}
 
   - name: SourceSans3
     description: "Adobe humanist sans-serif"
@@ -273,10 +273,10 @@ families:
     intervals: latin-ext
     sizes: [8, 9, 10, 12, 14, 16, 18, 20]
     styles:
-      regular:    {url: "https://raw.githubusercontent.com/uxjulia/inkmod-fonts/main/fonts/OpenDyslexic/OpenDyslexic-Regular.otf"}
-      bold:       {url: "https://raw.githubusercontent.com/uxjulia/inkmod-fonts/main/fonts/OpenDyslexic/OpenDyslexic-Bold.otf"}
-      italic:     {url: "https://raw.githubusercontent.com/uxjulia/inkmod-fonts/main/fonts/OpenDyslexic/OpenDyslexic-Italic.otf"}
-      bolditalic: {url: "https://raw.githubusercontent.com/uxjulia/inkmod-fonts/main/fonts/OpenDyslexic/OpenDyslexic-BoldItalic.otf"}
+      regular:    {url: "https://raw.githubusercontent.com/evoll/InkOptimum-fonts/main/fonts/OpenDyslexic/OpenDyslexic-Regular.otf"}
+      bold:       {url: "https://raw.githubusercontent.com/evoll/InkOptimum-fonts/main/fonts/OpenDyslexic/OpenDyslexic-Bold.otf"}
+      italic:     {url: "https://raw.githubusercontent.com/evoll/InkOptimum-fonts/main/fonts/OpenDyslexic/OpenDyslexic-Italic.otf"}
+      bolditalic: {url: "https://raw.githubusercontent.com/evoll/InkOptimum-fonts/main/fonts/OpenDyslexic/OpenDyslexic-BoldItalic.otf"}
 
   # ── Accessibility ──────────────────────────────────────────────────────
 
