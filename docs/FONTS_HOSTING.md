@@ -23,6 +23,12 @@ the catalogue working; once it is filled the legacy bucket is no longer touched.
 4. Run the "Release SD fonts" workflow (`.github/workflows/release-fonts.yml`). It builds everything with `build-sd-fonts.py --manifest`
    and syncs `sd-fonts-m1-b4/` to the bucket.
 
+The ready-made contents of the fonts repository, the bucket policies (public read, CORS for the web page) and a step-by-step
+deployment guide are in the separate archive `InkOptimum-fonts.zip`.
+
+`build-sd-fonts.py` also needs `lib/EpdFont/builtinFonts/source/NotoSans/NotoSans-Regular.ttf` as its fallback font; the tree does not carry it,
+so the workflow fetches it from the fonts repository (for a local build copy it there by hand).
+
 ## Bumping versions
 
 When `CPFONT_VERSION` or `FONTS_MANIFEST_VERSION` change (`cpfont_version.py` plus the copies in `SdCardFont.h` /

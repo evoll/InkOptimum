@@ -538,3 +538,9 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 - New `.github/workflows/release-fonts.yml` (build + `aws s3 sync`) and `docs/FONTS_HOSTING.md` (one-time setup: GitHub repo with source fonts, public S3 bucket, AWS secrets).
 - Not doable here: creating the repo/bucket, copying the fonts (the sandbox cannot reach the legacy bucket; the old raw GitHub path for NotoSans returned 404). Until they exist the fallback keeps the catalogue working; `build-sd-fonts.py` cannot fetch the 13 sources until the repo is filled.
 - Builds 0 errors (see flash lines in the build logs), native suite as before.
+
+## 2026-12-03 (63) — fonts repository archive, fonts inventory
+
+- Separate archive `InkOptimum-fonts.zip`: ready-to-push repository for `evoll/InkOptimum-fonts` (ChareInk7 and Lexend Deca Italic copied from CrossInk's source tree; Noto Sans from notofonts, OpenDyslexic from antijingoist/opendyslexic; all OFL; SOURCES.md, SHA256SUMS), `deploy/` (public-read bucket policy, CORS for the web page, CI-user IAM policy, `setup-bucket.sh`) and `docs/DEPLOYMENT.md` (Russian, step by step).
+- Checked the build chain locally with those sources: `build-sd-fonts.py --only OpenDyslexic,ChareInk --manifest` produced 16 .cpfont and a fonts.json. The script needs `lib/EpdFont/builtinFonts/source/NotoSans/NotoSans-Regular.ttf` as fallback font, which our tree lacks; the release-fonts workflow now downloads it from the fonts repo.
+- `docs/FONTS_INVENTORY.md`: built-in and catalogue fonts of this build and of all reference repos. Finding: Lexend Deca 14 headers are not compiled in and lack Cyrillic glyphs.

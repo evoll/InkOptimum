@@ -20,6 +20,11 @@ jobs:
           python-version: '3.12'
       - name: Install dependencies
         run: pip install -r lib/EpdFont/scripts/requirements.txt
+      - name: Fallback font for the build (Noto Sans Regular, kept in the fonts repo)
+        run: |
+          mkdir -p lib/EpdFont/builtinFonts/source/NotoSans
+          curl -fsSL -o lib/EpdFont/builtinFonts/source/NotoSans/NotoSans-Regular.ttf \
+            https://raw.githubusercontent.com/evoll/InkOptimum-fonts/main/fonts/NotoSans/NotoSans-Regular.ttf
       - name: Build fonts and manifest
         working-directory: lib/EpdFont/scripts
         run: |
