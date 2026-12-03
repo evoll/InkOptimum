@@ -253,7 +253,7 @@ class EpubReaderActivity final : public Activity {
   void handleOverlayInput();
   std::string textRowName(int row) const;
   std::string textRowValue(int row) const;
-  void applyTextRow(int row);
+  void applyTextRow(int row, int direction = 1);
   void overlayJumpToSpine(int spine, const std::string& anchor);
   void applyOrientation(uint8_t orientation);
   void executeLongPressMenuAction();

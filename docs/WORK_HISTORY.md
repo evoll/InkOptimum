@@ -561,3 +561,9 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 - Our own hub: the server already existed (`tools/plugin-hub`: `server.py`, `build_catalog.py`, `sd-plugin-pluginhub`). Added what the first install needs: `/pluginhub/<file>` (no auth, placeholder server URL replaced by the public URL) in `server.py`, and `<out>/pluginhub/` in `build_catalog.py`; docs/plugin-hub.md §1a. Tested locally (static output, HTTP 200/404 for token.json). Hosting still needs a server of yours.
 - `docs/THEMES_COMPARISON.md`: themes of InkOptimum vs inkmod, CrossPoint, CrossInk, Paperio, WitchHunt, Papyrix.
 - Builds: flash 87.8% 88.1% 88.2% , 0 errors; native 1085/1085. Not device-tested: the 7-tile Optimum home, the hub install flow and fallback between sources.
+
+## 2026-12-03 (66) — Text sheet steps both ways, cover grid default
+
+- Toolbar Text sheet: values step backwards as well (`applyTextRow(row, direction)`): touch — tap in the left third of the row steps back, elsewhere forward; buttons — Page back / Page forward step the highlighted row down / up, Confirm still steps up. Ends wrap (font size, line spacing 10% steps, alignment). A popup picker was not added: three rows with short cycles gain little from it.
+- Cover grid: the Recent screen already had a cover-grid view (Settings → Display → Recent books, `RecentBooksGridActivity`); correction to entry 65's comparison, which listed it as missing. It is now the default for fresh settings (`recentBooksView = GRID`); saved choices stay. What CrossPoint/CrossInk call the Cover Grid theme additionally puts covers on the home screen itself; not done. docs/THEMES_COMPARISON.md corrected (also: a UI text size switch exists in ours, inherited from inkmod).
+- Builds: flash 87.8% 88.1% 88.2% , 0 errors. Not device-tested.

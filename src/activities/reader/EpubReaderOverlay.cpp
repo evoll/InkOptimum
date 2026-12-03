@@ -87,27 +87,30 @@ std::string EpubReaderActivity::textRowValue(const int row) const {
   }
 }
 
-// A tap steps the value (wraps at the end) and re-lays the book out under the open sheet.
-void EpubReaderActivity::applyTextRow(const int row) {
+// A tap steps the value forward, the left third of a touch row or Page back steps it backwards; both wrap at the ends.
+// The book is re-laid out under the open sheet.
+void EpubReaderActivity::applyTextRow(const int row, const int direction) {
+  const bool forward = direction >= 0;
   bool changed = false;
   switch (row) {
     case 0:
-      if (sdFontSystem.changeReaderFontSize(/*larger=*/true)) {
+      if (sdFontSystem.changeReaderFontSize(/*larger=*/forward)) {
         changed = true;
       } else {
-        // Largest size reached: wrap back to the smallest.
-        for (int i = 0; i < 24 && sdFontSystem.changeReaderFontSize(/*larger=*/false); ++i) changed = true;
+        // End of the size range: wrap to the other end.
+        for (int i = 0; i < 24 && sdFontSystem.changeReaderFontSize(/*larger=*/!forward); ++i) changed = true;
       }
       break;
     case 1: {
-      int v = SETTINGS.lineHeightPercent + 10;
+      int v = SETTINGS.lineHeightPercent + (forward ? 10 : -10);
       if (v > InkOptimumSettings::MAX_LINE_HEIGHT_PERCENT) v = InkOptimumSettings::MIN_LINE_HEIGHT_PERCENT;
+      if (v < InkOptimumSettings::MIN_LINE_HEIGHT_PERCENT) v = InkOptimumSettings::MAX_LINE_HEIGHT_PERCENT;
       SETTINGS.lineHeightPercent = static_cast<uint8_t>(v);
       changed = true;
       break;
     }
     case 2:
-      SETTINGS.paragraphAlignment = static_cast<uint8_t>((SETTINGS.paragraphAlignment + 1) % 5);
+      SETTINGS.paragraphAlignment = static_cast<uint8_t>((SETTINGS.paragraphAlignment + (forward ? 1 : 4)) % 5);
       changed = true;
       break;
     default:
@@ -389,10 +392,10 @@ void EpubReaderActivity::handleOverlayInput() {
                     : current == Overlay::More ? static_cast<int>(moreItems.size())
                                                : epub->getTocItemsCount();
   const int pageRows = std::max(1, toolbarUi->visibleRows());
-  const auto activateRow = [this, count] {
+  const auto activateRow = [this, count](int direction = 1) {
     if (panelIndex < 0 || panelIndex >= count) return;
     if (overlay.load() == Overlay::Text) {
-      applyTextRow(panelIndex);
+      applyTextRow(panelIndex, direction);
       return;
     }
     if (overlay.load() == Overlay::More) {
@@ -452,7 +455,8 @@ void EpubReaderActivity::handleOverlayInput() {
       }
       panelIndex = routed.value;
       panelCursorShown = false;
-      activateRow();
+      // Text rows: the left third steps backwards, the rest forwards.
+      activateRow(current == Overlay::Text && routed.x < renderer.getScreenWidth() / 3 ? -1 : 1);
       return;
     default:
       break;
@@ -470,6 +474,14 @@ void EpubReaderActivity::handleOverlayInput() {
   if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
     activateRow();
     return;
+  }
+  if (current == Overlay::Text) {
+    // Page buttons step the highlighted setting down / up (Confirm steps up, as before).
+    const bool back = mappedInput.wasReleased(MappedInputManager::Button::PageBack);
+    if (back || mappedInput.wasReleased(MappedInputManager::Button::PageForward)) {
+      activateRow(back ? -1 : 1);
+      return;
+    }
   }
   if (count > 0) {
     const bool up = mappedInput.isPressed(MappedInputManager::Button::Up) ||

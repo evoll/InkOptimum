@@ -560,7 +560,7 @@ class InkOptimumSettings {
   enum UI_FONT_STYLE : uint8_t { UI_FONT_REGULAR = 0, UI_FONT_BOLD = 1, UI_FONT_STYLE_COUNT };
   uint8_t uiFontStyle = UI_FONT_REGULAR;
   // Recent Books screen layout
-  uint8_t recentBooksView = RECENT_BOOKS_LIST;
+  uint8_t recentBooksView = RECENT_BOOKS_GRID;  // cover grid by default (Optimum look); saved choices stay
   // Controls only the Search shortcut/icon on Home; search functionality
   // itself remains available and no book data is affected.
   uint8_t showHomeSearch = 1;

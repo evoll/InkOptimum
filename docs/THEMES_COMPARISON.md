@@ -17,5 +17,6 @@
 - **Common core:** every Lyra-based firmware has Classic and Lyra; the Lyra family (3 covers, carousel, tiles) is where most variation lives.
 - **Tile/grid home** exists in three forms: Optimum (menu tiles), WitchHunt Lyra Tiles (menu tiles), CrossPoint/CrossInk Cover Grid (book covers). Optimum is the only one that adds the Plugins entry to its tile set automatically.
 - **Our additions** over the pack: Optimum as default, Dashboard + Minimal (kept from inkmod), Lyra Extended wording for 3 covers.
-- **Missing in ours, present elsewhere:** Cover Grid home (CrossPoint/CrossInk), Lyra Tiles (WitchHunt; equivalent to Optimum), WitchHunt's UI font size switch and shared touch-target helpers, Papyrix-style user `.theme` files.
+- **Cover grid:** our Recent screen already has a cover-grid view (Settings → Display → Recent books: List/Grid, `RecentBooksGridActivity`, CrossInk-style) and it is the default now; what CrossPoint/CrossInk call the "Cover Grid theme" additionally puts that grid on the home screen itself, which Optimum does not (its home is the menu tiles).
+- **Missing in ours, present elsewhere:** Cover Grid as the home screen itself, Lyra Tiles (WitchHunt; equivalent to Optimum), WitchHunt's shared touch-target helpers (a system-wide UI text size switch exists in ours too, inherited from inkmod), Papyrix-style user `.theme` files.
 - **Not planned:** Papyrix's file-based themes (a different UI engine); evaluating Cover Grid for Optimum's Recent screen is the natural next step.
