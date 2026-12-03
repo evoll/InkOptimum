@@ -501,42 +501,33 @@ void BaseTheme::drawTabBar(const GfxRenderer& renderer, const Rect rect, const s
                            bool selected) const {
   constexpr int underlineHeight = 2;  // Height of selection underline
   constexpr int underlineGap = 4;     // Gap between text and underline
+  constexpr int slotInset = 4;        // Keep labels away from slot borders
+
+  if (tabs.empty()) return;
 
   const int lineHeight = renderer.getLineHeight(uiControlFontId());
+  const int tabCount = static_cast<int>(tabs.size());
 
-  int currentX = rect.x + BaseMetrics::values.contentSidePadding;
-  const int availableWidth = rect.width - BaseMetrics::values.contentSidePadding * 2;
-
-  // If the natural widths of all tab labels don't fit, cap each label to a fair share of the
-  // available width so long translated strings truncate instead of running off the tab bar.
-  const int naturalTotalWidth = std::accumulate(tabs.begin(), tabs.end(), 0, [&](const int total, const TabInfo& tab) {
-    return total + renderer.getTextWidth(UI_12_FONT_ID, tab.label,
-                                         tab.selected ? EpdFontFamily::BOLD : EpdFontFamily::REGULAR) +
-           BaseMetrics::values.tabSpacing;
-  });
-  const int perTabMaxWidth = tabs.empty() ? 0 : availableWidth / static_cast<int>(tabs.size()) -
-                                                    BaseMetrics::values.tabSpacing;
-  const bool needsTruncation = naturalTotalWidth > availableWidth && perTabMaxWidth > 0;
-
-  for (const auto& tab : tabs) {
+  // Equal-width slots across the full width: exactly the zones the touch handlers use
+  // (category = relX * count / width), so drawn labels and tap zones always coincide.
+  for (int i = 0; i < tabCount; i++) {
+    const auto& tab = tabs[i];
+    const int slotX = rect.x + (i * rect.width) / tabCount;
+    const int slotWidth = rect.x + ((i + 1) * rect.width) / tabCount - slotX;
     const auto style = tab.selected ? EpdFontFamily::BOLD : EpdFontFamily::REGULAR;
-    std::string label =
-        needsTruncation ? renderer.truncatedText(UI_12_FONT_ID, tab.label, perTabMaxWidth, style) : tab.label;
+    const std::string label =
+        renderer.truncatedText(UI_12_FONT_ID, tab.label, std::max(0, slotWidth - 2 * slotInset), style);
     const int textWidth = renderer.getTextWidth(UI_12_FONT_ID, label.c_str(), style);
+    const int textX = slotX + (slotWidth - textWidth) / 2;
 
-    // Draw underline for selected tab
     if (tab.selected) {
       if (selected) {
-        renderer.fillRect(currentX - 3, rect.y, textWidth + 6, lineHeight + underlineGap);
+        renderer.fillRect(textX - 3, rect.y, textWidth + 6, lineHeight + underlineGap);
       } else {
-        renderer.fillRect(currentX, rect.y + lineHeight + underlineGap, textWidth, underlineHeight);
+        renderer.fillRect(textX, rect.y + lineHeight + underlineGap, textWidth, underlineHeight);
       }
     }
-
-    // Draw tab label
-    renderer.drawText(UI_12_FONT_ID, currentX, rect.y, label.c_str(), !(tab.selected && selected), style);
-
-    currentX += textWidth + BaseMetrics::values.tabSpacing;
+    renderer.drawText(UI_12_FONT_ID, textX, rect.y, label.c_str(), !(tab.selected && selected), style);
   }
 }
 

@@ -282,60 +282,38 @@ void LyraTheme::drawSubHeader(const GfxRenderer& renderer, Rect rect, const char
 
 void LyraTheme::drawTabBar(const GfxRenderer& renderer, Rect rect, const std::vector<TabInfo>& tabs,
                            bool selected) const {
-  int currentX = rect.x + LyraMetrics::values.contentSidePadding;
-
   if (selected) {
     renderer.fillRectDither(rect.x, rect.y, rect.width, rect.height, Color::LightGray);
   }
+  if (tabs.empty()) return;
 
-  // Рассчитываем общую ширину всех вкладок
-  int totalWidth = 0;
-  for (const auto& tab : tabs) {
-    int textWidth = renderer.getTextWidth(UI_10_FONT_ID, tab.label, EpdFontFamily::REGULAR);
-    totalWidth += textWidth + 2 * hPaddingInSelection + LyraMetrics::values.tabSpacing;
-  }
+  // Equal slots across the whole width: the same split the touch handlers use (x * tabCount / width), so a tab's
+  // text sits inside the area that reacts to its tap. Each label is centred in its slot; a long one is truncated.
+  const int tabCount = static_cast<int>(tabs.size());
+  constexpr int kSlotInset = 2;  // keeps neighbouring selection pills from touching
+  for (int i = 0; i < tabCount; i++) {
+    const int slotX = rect.x + (i * rect.width) / tabCount;
+    const int slotWidth = rect.x + ((i + 1) * rect.width) / tabCount - slotX;
+    const auto& tab = tabs[i];
 
-  const int availableWidth = rect.width - 2 * LyraMetrics::values.contentSidePadding;
-
-  // Если вкладки не помещаются, уменьшаем отступы
-  int padding = hPaddingInSelection;
-  bool overflows = totalWidth > availableWidth;
-  if (overflows) {
-    padding = 4; // Минимальный отступ
-  }
-
-  // Если даже с минимальным отступом вкладки не помещаются, обрезаем текст каждой вкладки,
-  // чтобы длинный перевод не вылезал за пределы полосы вкладок.
-  const int minTotalWidth = std::accumulate(tabs.begin(), tabs.end(), 0, [&](const int total, const TabInfo& tab) {
-    return total + renderer.getTextWidth(UI_10_FONT_ID, tab.label, EpdFontFamily::REGULAR) + 2 * padding +
-           LyraMetrics::values.tabSpacing;
-  });
-  const int perTabMaxWidth =
-      tabs.empty() ? 0 : availableWidth / static_cast<int>(tabs.size()) - 2 * padding - LyraMetrics::values.tabSpacing;
-  const bool needsTruncation = minTotalWidth > availableWidth && perTabMaxWidth > 0;
-
-  for (const auto& tab : tabs) {
-    std::string label = needsTruncation
-                            ? renderer.truncatedText(UI_10_FONT_ID, tab.label, perTabMaxWidth, EpdFontFamily::REGULAR)
-                            : tab.label;
+    const int maxLabelWidth = std::max(0, slotWidth - 2 * kSlotInset - 2 * 4);
+    const std::string label = renderer.truncatedText(UI_10_FONT_ID, tab.label, maxLabelWidth, EpdFontFamily::REGULAR);
     const int textWidth = renderer.getTextWidth(UI_10_FONT_ID, label.c_str(), EpdFontFamily::REGULAR);
+    const int padding = std::min(hPaddingInSelection, std::max(0, (slotWidth - 2 * kSlotInset - textWidth) / 2));
+    const int pillWidth = textWidth + 2 * padding;
+    const int pillX = slotX + (slotWidth - pillWidth) / 2;
 
     if (tab.selected) {
       if (selected) {
-        renderer.fillRoundedRect(currentX, rect.y + 1, textWidth + 2 * padding, rect.height - 4,
-                                 cornerRadius, Color::Black);
+        renderer.fillRoundedRect(pillX, rect.y + 1, pillWidth, rect.height - 4, cornerRadius, Color::Black);
       } else {
-        renderer.fillRectDither(currentX, rect.y, textWidth + 2 * padding, rect.height - 3,
-                                Color::LightGray);
-        renderer.drawLine(currentX, rect.y + rect.height - 3, currentX + textWidth + 2 * padding,
-                          rect.y + rect.height - 3, 2, true);
+        renderer.fillRectDither(pillX, rect.y, pillWidth, rect.height - 3, Color::LightGray);
+        renderer.drawLine(pillX, rect.y + rect.height - 3, pillX + pillWidth, rect.y + rect.height - 3, 2, true);
       }
     }
 
-    renderer.drawText(UI_10_FONT_ID, currentX + padding, rect.y + 6, label.c_str(), !(tab.selected && selected),
+    renderer.drawText(UI_10_FONT_ID, pillX + padding, rect.y + 6, label.c_str(), !(tab.selected && selected),
                       EpdFontFamily::REGULAR);
-
-    currentX += textWidth + LyraMetrics::values.tabSpacing + 2 * padding;
   }
 
   renderer.drawLine(rect.x, rect.y + rect.height - 1, rect.x + rect.width - 1, rect.y + rect.height - 1, true);

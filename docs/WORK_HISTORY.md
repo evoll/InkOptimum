@@ -567,3 +567,11 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 - Toolbar Text sheet: values step backwards as well (`applyTextRow(row, direction)`): touch — tap in the left third of the row steps back, elsewhere forward; buttons — Page back / Page forward step the highlighted row down / up, Confirm still steps up. Ends wrap (font size, line spacing 10% steps, alignment). A popup picker was not added: three rows with short cycles gain little from it.
 - Cover grid: the Recent screen already had a cover-grid view (Settings → Display → Recent books, `RecentBooksGridActivity`); correction to entry 65's comparison, which listed it as missing. It is now the default for fresh settings (`recentBooksView = GRID`); saved choices stay. What CrossPoint/CrossInk call the Cover Grid theme additionally puts covers on the home screen itself; not done. docs/THEMES_COMPARISON.md corrected (also: a UI text size switch exists in ours, inherited from inkmod).
 - Builds: flash 87.8% 88.1% 88.2% , 0 errors. Not device-tested.
+
+## 2026-12-03 (67) — tab bar: labels spread evenly, matching the tap zones
+
+- Bug (all devices, most visible on X4 Pro): in Settings (and Library) the tab titles were drawn one after another from the left edge ("Display Reader Controls System" packed into the left half), while touch handling divides the bar into equal slots (`category = relX * count / width`). Tapping where "System" was drawn hit the "Reader/Controls" slot; "System" itself only reacted far to the right.
+- Fix: the tab bar is drawn in exactly the same equal slots as the touch zones, each label centred in its slot (truncated to the slot width if too long). `LyraTheme::drawTabBar` (also used by Optimum) — selected tab is the black pill / underline around its centred label; `BaseTheme::drawTabBar` (Classic) — same slots, underline/inverted block centred. Minimal and RoundedRaff themes already used equal slots. Touch code unchanged.
+- Callers affected: SettingsActivity (category tabs), LibraryActivity (tabs).
+- Builds: flash 87.8% 88.1% 88.2% (x4classic/x4pro/x3x4), 0 errors.
+- Not device-tested: look on all three boards, four tabs with long translations (truncation).
