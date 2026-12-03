@@ -26,6 +26,7 @@ class PluginsActivity final : public Activity {
     std::string description;
     bool hasReadme = false;
     bool hasCatalog = false;  // device.json declares browse.url
+    bool hubInstaller = false;  // the "Plugin Hub" install row (shown while no hub is on the card)
   };
 
   void loadItems();

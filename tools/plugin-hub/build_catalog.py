@@ -40,7 +40,14 @@ def main():
     for r in rows:
         shutil.copytree(os.path.join(args.dir, r["id"]), os.path.join(args.out, "plugins", r["id"]),
                         ignore=shutil.ignore_patterns("hub.json", ".*"))
-    print(f"{len(rows)} plugins, {pages} pages -> {args.out}")
+    hub_out = os.path.join(args.out, "pluginhub")
+    os.makedirs(hub_out)
+    for name in hub_core.HUB_PLUGIN_FILES:
+        data = hub_core.hub_plugin_file(name, base)
+        if data is not None:
+            with open(os.path.join(hub_out, name), "wb") as f:
+                f.write(data)
+    print(f"{len(rows)} plugins, {pages} pages -> {args.out} (+ pluginhub/ for the first install on the book)")
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@ Endpoints
   GET /catalog.json?page=N&limit=M[&list=NAME][&q=TEXT]   rows for the on-device catalog
   GET /lists.json                                          list index (browse.lists_url)
   GET /plugins/<id>/<file>                                 plugin files (what a bundle downloads)
+  GET /pluginhub/<file>                                    the Plugin Hub plugin itself (no auth; first install on the book)
   GET /health
 With HUB_TOKEN set every endpoint except /health needs "Authorization: Bearer <token>".
 """
@@ -70,6 +71,13 @@ class Hub(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         if url.path == "/health":
             return self._json({"ok": True})
+        if url.path.startswith("/pluginhub/"):
+            # The hub plugin has no secrets (the token lives in token.json on the book), so no auth: the book fetches
+            # it before it has a token. Point the reader at <public-url>/pluginhub/ via /.inkopt/pluginhub.url.
+            data = hub_core.hub_plugin_file(url.path[len("/pluginhub/"):], self._base_url())
+            if data is None:
+                return self._send(404, '{"error":"not found"}')
+            return self._send(200, data, mimetypes.guess_type(url.path)[0] or "application/octet-stream")
         if not self._authorized():
             return self._send(401, '{"error":"unauthorized"}', extra={"WWW-Authenticate": "Bearer"})
         if url.path == "/catalog.json":

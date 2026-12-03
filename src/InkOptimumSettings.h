@@ -282,7 +282,7 @@ class InkOptimumSettings {
     LYRA_CAROUSEL = 4,
     MINIMAL = 5,
     DASHBOARD = 6,
-    GRID = 7,
+    OPTIMUM = 7,
     UI_THEME_COUNT = 8
   };
 
@@ -550,7 +550,7 @@ class InkOptimumSettings {
   // Long-press page turn button behavior
   uint8_t longPressButtonBehavior = OFF;
   // UI Theme
-  uint8_t uiTheme = LYRA;
+  uint8_t uiTheme = OPTIMUM;  // default theme (existing installs keep their saved choice)
   // System-wide interface text size (accessibility) - see UI_TEXT_SIZE.
   uint8_t uiTextSize = UI_TEXT_SIZE_OFF;
   // Interface font weight, independent of the size above: regular, or bold faces for every interface text.

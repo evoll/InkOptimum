@@ -2,10 +2,10 @@
 
 #include "components/themes/lyra/LyraTheme.h"
 
-// Grid: Lyra's look with a bordered "continue reading" card (cover, title, author, reading time, percent and
+// Optimum (formerly "Grid"): Lyra's look with a bordered "continue reading" card (cover, title, author, reading time, percent and
 // progress bar) and the main menu laid out as a two-column grid of rounded icon+label buttons.
 // Everything else (lists, popups, keyboard, header, reader status bar) is inherited from Lyra.
-namespace GridMetrics {
+namespace OptimumMetrics {
 constexpr ThemeMetrics makeValues() {
   ThemeMetrics v = LyraMetrics::values;
   // Cover geometry stays Lyra's: LyraTheme::drawRecentBookCover reads LyraMetrics directly.
@@ -18,9 +18,9 @@ constexpr ThemeMetrics values = makeValues();
 
 constexpr int kColumns = 2;
 constexpr int kColumnGap = 10;
-}  // namespace GridMetrics
+}  // namespace OptimumMetrics
 
-class GridTheme : public LyraTheme {
+class OptimumTheme : public LyraTheme {
  public:
   void drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount, int selectedIndex,
                       const std::function<std::string(int index)>& buttonLabel,

@@ -44,7 +44,7 @@
 #include "activities/util/KeyboardEntryActivity.h"
 #include "activities/util/OptionSelectionActivity.h"
 #include "components/UITheme.h"
-#include "components/themes/grid/GridTheme.h"
+#include "components/themes/optimum/OptimumTheme.h"
 #include "components/themes/lyra/Lyra3CoversTheme.h"
 #include "components/themes/lyra/LyraCarouselTheme.h"
 #include "components/themes/minimal/MinimalTheme.h"
@@ -251,20 +251,24 @@ bool libraryEntryVisible() { return SETTINGS.libraryOnHome != 0; }
 // The Plugins entry follows the global Plugins setting (Settings > System).
 bool pluginsEntryVisible() { return SETTINGS.pluginsEnabled != 0; }
 
-bool isGridTheme() { return static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme) == InkOptimumSettings::UI_THEME::GRID; }
+bool isOptimumTheme() { return static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme) == InkOptimumSettings::UI_THEME::OPTIMUM; }
 
-// Grid home: a fixed 2x3 set of entries. Everything that is installed (built-in apps and plugins) lives under Apps.
+// Optimum home: a fixed 2x3 set of entries, plus Plugins (full-width last cell) when the Plugins setting is on.
+// Built-in apps live under Apps.
 void appendGridMenuItems(HomeMenuEntries& items) {
   items.push({tr(STR_BROWSE_FILES), Folder, HomeMenuAction::BrowseFiles});
   items.push({tr(STR_SEARCH_FILES), Search, HomeMenuAction::SearchFiles});
   items.push({tr(STR_MENU_RECENT_BOOKS), Recent, HomeMenuAction::RecentBooks});
   items.push({tr(STR_LIBRARY), Book, HomeMenuAction::LibraryScreen});
   items.push({tr(STR_APPS), Library, HomeMenuAction::Apps});
+  if (pluginsEntryVisible()) {
+    items.push({tr(STR_PLUGINS), Folder, HomeMenuAction::Plugins});
+  }
   items.push({tr(STR_SETTINGS_TITLE), Settings, HomeMenuAction::Settings});
 }
 
 void appendHomeMenuItems(HomeMenuEntries& items, bool hasOpdsServers, bool hasReadingStats, bool hasBookmarks) {
-  if (isGridTheme()) {
+  if (isOptimumTheme()) {
     appendGridMenuItems(items);
     return;
   }
@@ -1908,11 +1912,11 @@ void HomeActivity::loop() {
           }
         }
 
-        if (menuCount > 0 && theme == InkOptimumSettings::UI_THEME::GRID) {
+        if (menuCount > 0 && theme == InkOptimumSettings::UI_THEME::OPTIMUM) {
           // Two-column grid: hit-test with the exact geometry the theme draws.
           const int menuRectTop = metrics.homeTopPadding + metrics.homeCoverTileHeight + metrics.homeMenuTopOffset;
           const int menuHeight = std::max(0, pageHeight - metrics.buttonHintsHeight - menuRectTop);
-          const int cell = GridTheme::hitTest(Rect{0, menuRectTop, pageWidth, menuHeight}, menuCount, tx, ty);
+          const int cell = OptimumTheme::hitTest(Rect{0, menuRectTop, pageWidth, menuHeight}, menuCount, tx, ty);
           if (cell >= 0) {
             mappedInput.suppressTouchContact();
             selectorIndex = getHomeMenuSelectionOffset(recentBooks) + cell;

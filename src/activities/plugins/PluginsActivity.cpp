@@ -11,6 +11,8 @@
 
 #include "MappedInputManager.h"
 #include "PluginCatalogActivity.h"
+#include "PluginHubInstallActivity.h"
+#include "activities/util/ConfirmationActivity.h"
 #include "PluginReadmeActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
@@ -81,6 +83,14 @@ void PluginsActivity::loadItems() {
   }
   std::sort(items_.begin(), items_.end(),
             [](const Item& a, const Item& b) { return strcasecmp(a.title.c_str(), b.title.c_str()) < 0; });
+  // Like CrossPoint: until a Plugin Hub is on the card, the first row offers to download it.
+  if (!PluginHubInstallActivity::isInstalled()) {
+    Item hub;
+    hub.title = tr(STR_PLUGIN_HUB);
+    hub.description = tr(STR_PLUGIN_HUB_DESC);
+    hub.hubInstaller = true;
+    items_.insert(items_.begin(), std::move(hub));
+  }
 }
 
 void PluginsActivity::onEnter() {
@@ -99,6 +109,23 @@ void PluginsActivity::onExit() {
 void PluginsActivity::openSelected() {
   if (selected_ < 0 || selected_ >= static_cast<int>(items_.size())) return;
   const Item& item = items_[selected_];
+  if (item.hubInstaller) {
+    startActivityForResult(
+        std::make_unique<ConfirmationActivity>(renderer, mappedInput, tr(STR_PLUGIN_HUB), tr(STR_PLUGIN_HUB_DESC)),
+        [this](const ActivityResult& confirm) {
+          if (confirm.isCancelled) {
+            requestUpdate();
+            return;
+          }
+          startActivityForResult(std::make_unique<PluginHubInstallActivity>(renderer, mappedInput),
+                                 [this](const ActivityResult&) {
+                                   loadItems();  // the hub shows up as a normal entry now
+                                   selected_ = 0;
+                                   requestUpdate();
+                                 });
+        });
+    return;
+  }
   const auto action = PluginLocations::pickerAction(
       item.hasCatalog ? PluginLocations::DeviceKind::Catalog : PluginLocations::DeviceKind::None, item.hasReadme);
   if (action == PluginLocations::PickerAction::Catalog) {

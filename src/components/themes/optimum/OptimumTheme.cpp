@@ -1,4 +1,4 @@
-#include "GridTheme.h"
+#include "OptimumTheme.h"
 
 #include <GfxRenderer.h>
 
@@ -13,33 +13,37 @@ constexpr int kIconSize = 32;
 constexpr int kInnerPadding = 14;
 }  // namespace
 
-Rect GridTheme::cellRect(const Rect& rect, int buttonCount, int index) {
-  const auto& m = GridMetrics::values;
-  const int rows = std::max(1, (buttonCount + GridMetrics::kColumns - 1) / GridMetrics::kColumns);
+Rect OptimumTheme::cellRect(const Rect& rect, int buttonCount, int index) {
+  const auto& m = OptimumMetrics::values;
+  const int rows = std::max(1, (buttonCount + OptimumMetrics::kColumns - 1) / OptimumMetrics::kColumns);
   const int usableWidth = rect.width - 2 * m.contentSidePadding;
-  const int cellWidth = (usableWidth - GridMetrics::kColumnGap * (GridMetrics::kColumns - 1)) / GridMetrics::kColumns;
+  const int cellWidth = (usableWidth - OptimumMetrics::kColumnGap * (OptimumMetrics::kColumns - 1)) / OptimumMetrics::kColumns;
   // Rows share the available height but never grow beyond a comfortable touch size.
   const int fitted = (rect.height - m.menuSpacing * (rows - 1)) / rows;
   const int cellHeight = std::clamp(fitted, 40, m.menuRowHeight + 16);
-  const int col = index % GridMetrics::kColumns;
-  const int row = index / GridMetrics::kColumns;
-  return Rect{rect.x + m.contentSidePadding + col * (cellWidth + GridMetrics::kColumnGap),
+  const int col = index % OptimumMetrics::kColumns;
+  const int row = index / OptimumMetrics::kColumns;
+  // An odd last entry (the Plugins entry joins the six fixed ones) takes the whole row instead of leaving a hole.
+  if (index == buttonCount - 1 && col == 0 && buttonCount % OptimumMetrics::kColumns == 1) {
+    return Rect{rect.x + m.contentSidePadding, rect.y + row * (cellHeight + m.menuSpacing), usableWidth, cellHeight};
+  }
+  return Rect{rect.x + m.contentSidePadding + col * (cellWidth + OptimumMetrics::kColumnGap),
               rect.y + row * (cellHeight + m.menuSpacing), cellWidth, cellHeight};
 }
 
-int GridTheme::hitTest(const Rect& rect, int buttonCount, int x, int y) {
+int OptimumTheme::hitTest(const Rect& rect, int buttonCount, int x, int y) {
   for (int i = 0; i < buttonCount; ++i) {
     const Rect c = cellRect(rect, buttonCount, i);
     // The gaps count as part of the cell on the right/bottom: friendlier on e-ink touch panels.
-    if (x >= c.x && x < c.x + c.width + GridMetrics::kColumnGap && y >= c.y &&
-        y < c.y + c.height + GridMetrics::values.menuSpacing) {
+    if (x >= c.x && x < c.x + c.width + OptimumMetrics::kColumnGap && y >= c.y &&
+        y < c.y + c.height + OptimumMetrics::values.menuSpacing) {
       return i;
     }
   }
   return -1;
 }
 
-void GridTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount, int selectedIndex,
+void OptimumTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount, int selectedIndex,
                                const std::function<std::string(int index)>& buttonLabel,
                                const std::function<UIIcon(int index)>& rowIcon) const {
   for (int i = 0; i < buttonCount; ++i) {
@@ -79,17 +83,17 @@ void GridTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount
   }
 }
 
-void GridTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std::vector<RecentBook>& recentBooks,
+void OptimumTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std::vector<RecentBook>& recentBooks,
                                     int selectorIndex, bool& coverRendered, bool& coverBufferStored,
                                     bool& bufferRestored, const std::function<bool()>& storeCoverBuffer,
                                     const BookReadingStats* stats, float progressPercent) const {
   // Cover, title, author, "Total time", "Avg. session", percent and progress bar are Lyra's card;
-  // Grid frames it with a border like the reference layout. The border is drawn on every frame (it is not part
+  // Optimum frames it with a border like the reference layout. The border is drawn on every frame (it is not part
   // of the cached cover rectangle's content) so it also survives a restored cover buffer.
   LyraTheme::drawRecentBookCover(renderer, rect, recentBooks, selectorIndex, coverRendered, coverBufferStored,
                                  bufferRestored, storeCoverBuffer, stats, progressPercent);
-  const int x = GridMetrics::values.contentSidePadding;
-  const int w = rect.width - 2 * GridMetrics::values.contentSidePadding;
+  const int x = OptimumMetrics::values.contentSidePadding;
+  const int w = rect.width - 2 * OptimumMetrics::values.contentSidePadding;
   const bool selected = !recentBooks.empty() && selectorIndex == 0;
   renderer.drawRoundedRect(x, rect.y, w, rect.height, selected ? 2 : 1, kCornerRadius, true);
 }

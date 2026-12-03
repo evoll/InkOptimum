@@ -15,7 +15,7 @@
 #include "RecentBooksStore.h"
 #include "components/themes/BaseTheme.h"
 #include "components/themes/dashboard/DashboardTheme.h"
-#include "components/themes/grid/GridTheme.h"
+#include "components/themes/optimum/OptimumTheme.h"
 #include "components/themes/lyra/Lyra3CoversTheme.h"
 #include "components/themes/lyra/LyraCarouselTheme.h"
 #include "components/themes/lyra/LyraTheme.h"
@@ -101,10 +101,10 @@ void UITheme::setTheme(InkOptimumSettings::UI_THEME type) {
       currentMetrics = &DashboardMetrics::values;
       currentType = type;
       break;
-    case InkOptimumSettings::UI_THEME::GRID:
+    case InkOptimumSettings::UI_THEME::OPTIMUM:
       LOG_DBG("UI", "Using Grid theme");
-      currentTheme = std::make_unique<GridTheme>();
-      currentMetrics = &GridMetrics::values;
+      currentTheme = std::make_unique<OptimumTheme>();
+      currentMetrics = &OptimumMetrics::values;
       currentType = type;
       break;
     default:

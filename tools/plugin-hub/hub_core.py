@@ -83,3 +83,21 @@ def page(rows, page_no, limit, list_name="", query=""):
     size = limit - 1
     start = (page_no - 1) * size
     return rows[start:start + limit]
+
+
+# ---- the "Plugin Hub" plugin itself (what the book downloads on first use of Plugins) ----------------------------
+HUB_PLUGIN_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sd-plugin-pluginhub")
+HUB_PLUGIN_FILES = ("manifest.json", "device.json", "plugin.js", "README.md")  # token.json is never published
+PLACEHOLDER_URL = "https://hub.example.com"
+
+
+def hub_plugin_file(name, base_url):
+    """Bytes of one Plugin Hub plugin file with the placeholder server replaced by base_url, or None."""
+    if name not in HUB_PLUGIN_FILES:
+        return None
+    path = os.path.join(HUB_PLUGIN_DIR, name)
+    if not os.path.isfile(path):
+        return None
+    with open(path, "rb") as f:
+        data = f.read()
+    return data.replace(PLACEHOLDER_URL.encode(), base_url.rstrip("/").encode())

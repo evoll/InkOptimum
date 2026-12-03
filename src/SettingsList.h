@@ -353,15 +353,14 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
     }
     add(SettingInfo::Enum(
             StrId::STR_UI_THEME, &InkOptimumSettings::uiTheme,
-            {StrId::STR_THEME_CLASSIC, StrId::STR_THEME_MINIMAL, StrId::STR_THEME_LYRA, StrId::STR_THEME_LYRA_EXTENDED,
-             StrId::STR_THEME_LYRA_CAROUSEL, StrId::STR_THEME_ROUNDEDRAFF, StrId::STR_THEME_DASHBOARD,
-             StrId::STR_THEME_GRID},
+            {StrId::STR_THEME_OPTIMUM, StrId::STR_THEME_CLASSIC, StrId::STR_THEME_MINIMAL, StrId::STR_THEME_LYRA,
+             StrId::STR_THEME_LYRA_EXTENDED, StrId::STR_THEME_LYRA_CAROUSEL, StrId::STR_THEME_ROUNDEDRAFF,
+             StrId::STR_THEME_DASHBOARD},
             "uiTheme", StrId::STR_CAT_DISPLAY)
-            .withEnumRawValues({InkOptimumSettings::UI_THEME::CLASSIC, InkOptimumSettings::UI_THEME::MINIMAL,
-                                InkOptimumSettings::UI_THEME::LYRA, InkOptimumSettings::UI_THEME::LYRA_3_COVERS,
-                                InkOptimumSettings::UI_THEME::LYRA_CAROUSEL,
-                                InkOptimumSettings::UI_THEME::ROUNDEDRAFF, InkOptimumSettings::UI_THEME::DASHBOARD,
-                                InkOptimumSettings::UI_THEME::GRID}));
+            .withEnumRawValues({InkOptimumSettings::UI_THEME::OPTIMUM, InkOptimumSettings::UI_THEME::CLASSIC,
+                                InkOptimumSettings::UI_THEME::MINIMAL, InkOptimumSettings::UI_THEME::LYRA,
+                                InkOptimumSettings::UI_THEME::LYRA_3_COVERS, InkOptimumSettings::UI_THEME::LYRA_CAROUSEL,
+                                InkOptimumSettings::UI_THEME::ROUNDEDRAFF, InkOptimumSettings::UI_THEME::DASHBOARD}));
     // Accessibility: bumps SMALL/UI_10's font IDs up to the next built-in Inter
     // size (UI_12 is already the largest built-in size, so it doesn't change).
     // Applied live - see UiTextSize.h / SettingsActivity::toggleCurrentSetting().
@@ -1471,7 +1470,6 @@ inline std::vector<SettingInfo> buildSystemDeviceSettingsList(const std::vector<
     settings.push_back(SettingInfo::Action(StrId::STR_CLOCK_SYNC_NOW, SettingAction::ClockSync));
   }
 
-  settings.push_back(SettingInfo::Action(StrId::STR_WEATHER, SettingAction::Weather));
   settings.push_back(SettingInfo::Action(StrId::STR_DIAGNOSTICS, SettingAction::SystemDiagnostics));
   return settings;
 }

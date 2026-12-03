@@ -902,6 +902,11 @@ enum class StrId : uint16_t {
   STR_LIB_VIEW,
   STR_KO_PROFILE,
   STR_PLUGINS,
+  STR_PLUGIN_HUB,
+  STR_PLUGIN_HUB_DESC,
+  STR_PLUGIN_HUB_INSTALLING,
+  STR_PLUGIN_HUB_INSTALLED,
+  STR_PLUGIN_HUB_FAILED,
   STR_PLUGINS_NONE,
   STR_PLUGIN_WEB_ONLY,
   STR_TLS_MODE,
@@ -934,7 +939,7 @@ enum class StrId : uint16_t {
   STR_FIRMWARE_NO_CHECKSUM,
   STR_FIRMWARE_SIGNATURE_BAD,
   STR_APPS,
-  STR_THEME_GRID,
+  STR_THEME_OPTIMUM,
   STR_APP_BUILTIN,
   STR_CLOCK_NOT_SET,
   STR_CLOCK_FACE,
@@ -1090,7 +1095,7 @@ inline LangStrings getLanguageStrings(Language lang) {
 }
 
 // FNV-1a hash of the ordered StrId names (SD language pack compatibility check)
-constexpr uint32_t I18N_KEY_HASH = 0x0D6B57DFu;
+constexpr uint32_t I18N_KEY_HASH = 0xF522E426u;
 
 // Helper function to get language count
 constexpr uint8_t getLanguageCount() { return static_cast<uint8_t>(Language::_COUNT); }
