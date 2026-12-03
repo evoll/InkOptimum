@@ -6,6 +6,7 @@
 - Ukrainian localization (interface strings, web portal, Ukrainian on-screen keyboard layout, humor lines) is no longer supported. A stored `UK` language falls back to English. Ukrainian hyphenation patterns and glyph coverage for books stay.
 
 ### Added
+- **Settings as a section list** (CrossPoint 2.0 layout): the tab bar is replaced by a list of sections with icons — System, Display, Reader, Controls, Library, Connectivity — each opening its own screen; Back goes section → list → Home. Network rows (Wi-Fi, Bluetooth page turner, KOReader sync, OPDS, Plugins, TLS) are now under Connectivity; the former System → Files & cache rows are the Library section. Also removes the tab/tap-zone mismatch on X4 Pro.
 - **Bidi markup in books**: `dir` on inline elements, `<bdi>`, `<bdo dir>` and CSS `unicode-bidi`
   (`embed`, `isolate`, `bidi-override`, `isolate-override`, `plaintext`) now steer the line's bidi pass. The controls
   live beside the words (never in their text), carry across line breaks and paragraphs inside the element, and an

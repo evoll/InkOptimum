@@ -187,7 +187,6 @@ enum class StrId : uint16_t {
   STR_DEVICE_NAME,
   STR_INTERNAL_STORAGE,
   STR_SINCE_LAST_CHARGE,
-  STR_SYSTEM_FILES_CACHE,
   STR_ALL_TIME_STATS,
   STR_IDLE_TIME_THRESHOLD,
   STR_SECONDS_VALUE_FORMAT,
@@ -1066,6 +1065,7 @@ enum class StrId : uint16_t {
   STR_TOOL_TEXT,
   STR_EARLY_FIRST_PAGE,
   STR_RULED_LINES,
+  STR_CAT_CONNECTIVITY,
   // Sentinel - must be last
   _COUNT
 };
@@ -1095,7 +1095,7 @@ inline LangStrings getLanguageStrings(Language lang) {
 }
 
 // FNV-1a hash of the ordered StrId names (SD language pack compatibility check)
-constexpr uint32_t I18N_KEY_HASH = 0xF522E426u;
+constexpr uint32_t I18N_KEY_HASH = 0x92164FD0u;
 
 // Helper function to get language count
 constexpr uint8_t getLanguageCount() { return static_cast<uint8_t>(Language::_COUNT); }

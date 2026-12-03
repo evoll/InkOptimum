@@ -32,7 +32,6 @@ enum class SettingAction {
   BackupButtons,
   RestoreButtons,
   SystemDevice,
-  SystemFilesCache,
   SystemReadingStats,
   SystemGlobalStats,
   Network,
@@ -282,7 +281,9 @@ class SettingsActivity final : public Activity {
   std::vector<SettingInfo> controlsSideButtonSettings;
   std::vector<SettingInfo> systemSettings;
   std::vector<SettingInfo> systemDeviceSettings;
-  std::vector<SettingInfo> systemFilesCacheSettings;
+  std::vector<SettingInfo> librarySettings;
+  std::vector<SettingInfo> connectivitySettings;
+  std::vector<SettingInfo> rootSettings;  // the section list shown first (CrossPoint-style)
   std::vector<SettingInfo> systemReadingStatsSettings;
   std::vector<SettingInfo> systemGlobalStatsSettings;
   const std::vector<SettingInfo>* currentSettings = nullptr;
@@ -303,10 +304,15 @@ class SettingsActivity final : public Activity {
   // not also start its normal 500 ms continuous-repeat path.
   int categoryHoldButton = -1;
 
-  static constexpr int categoryCount = 4;
+  // Sections, in display order: System, Display, Reader, Controls, Library, Connectivity.
+  static constexpr int categoryCount = 6;
+  bool atRoot = true;  // true: the section list; false: the rows of selectedCategoryIndex
   static const StrId categoryNames[categoryCount];
 
   void enterCategory(int categoryIndex);
+  void openSection(int categoryIndex);
+  void moveSelection(int direction);
+  int firstSelectableIndex() const;
   void setCurrentSettingsForCategory();
   StrId activeSubmenuTitleId() const;
   void openSubmenu(SettingAction action);

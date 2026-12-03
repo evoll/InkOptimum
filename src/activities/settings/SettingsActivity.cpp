@@ -59,10 +59,29 @@
 #include "InkOptimumState.h"
 #include "network/OtaBootSwitch.h"
 
-const StrId SettingsActivity::categoryNames[categoryCount] = {StrId::STR_CAT_DISPLAY, StrId::STR_CAT_READER,
-                                                              StrId::STR_CAT_CONTROLS, StrId::STR_CAT_SYSTEM};
+const StrId SettingsActivity::categoryNames[categoryCount] = {
+    StrId::STR_CAT_SYSTEM, StrId::STR_CAT_DISPLAY, StrId::STR_CAT_READER,
+    StrId::STR_CAT_CONTROLS, StrId::STR_LIBRARY, StrId::STR_CAT_CONNECTIVITY};
 
 namespace {
+// Icons of the section list rows, indexed like categoryNames.
+UIIcon sectionIcon(const int section) {
+  switch (section) {
+    case 0:
+      return UIIcon::Settings;  // System
+    case 1:
+      return UIIcon::Image;  // Display
+    case 2:
+      return UIIcon::Book;  // Reader
+    case 3:
+      return UIIcon::Transfer;  // Controls
+    case 4:
+      return UIIcon::Library;  // Library
+    default:
+      return UIIcon::Wifi;  // Connectivity
+  }
+}
+
 constexpr int systemVersionFooterSideMargin = 20;
 constexpr int systemVersionFooterBottomInset = 15;
 constexpr int roundedRaffHeaderDateYOffset = 13;
@@ -227,7 +246,9 @@ void SettingsActivity::rebuildSettingsLists() {
   controlsSideButtonSettings.clear();
   systemSettings.clear();
   systemDeviceSettings.clear();
-  systemFilesCacheSettings.clear();
+  librarySettings.clear();
+  connectivitySettings.clear();
+  rootSettings.clear();
   systemReadingStatsSettings.clear();
   systemGlobalStatsSettings.clear();
 
@@ -244,7 +265,12 @@ void SettingsActivity::rebuildSettingsLists() {
   readerPageLayoutSettings = buildReaderPageLayoutSettingsList(allSettings);
   systemSettings = buildSystemSettingsParentList(allSettings);
   systemDeviceSettings = buildSystemDeviceSettingsList(allSettings);
-  systemFilesCacheSettings = buildSystemFilesCacheSettingsList(allSettings);
+  librarySettings = buildLibrarySettingsList(allSettings);
+  connectivitySettings = buildConnectivitySettingsList(allSettings);
+  rootSettings.reserve(categoryCount);
+  for (int i = 0; i < categoryCount; i++) {
+    rootSettings.push_back(SettingInfo::Action(categoryNames[i], SettingAction::None));
+  }
   systemReadingStatsSettings = buildSystemReadingStatsSettingsList(allSettings);
   systemGlobalStatsSettings = buildSystemGlobalStatsSettingsList(allSettings);
   controlsSettings = buildControlsSettingsParentList(allSettings);
@@ -267,15 +293,36 @@ void SettingsActivity::rebuildSettingsLists() {
 }
 
 void SettingsActivity::setCurrentSettingsForCategory() {
+  if (atRoot) {
+    currentSettings = &rootSettings;
+    settingsCount = static_cast<int>(currentSettings->size());
+    return;
+  }
   switch (selectedCategoryIndex) {
-    case 0:
+    case 0:  // System
+      switch (activeSubmenu) {
+        case SettingAction::SystemDevice:
+          currentSettings = &systemDeviceSettings;
+          break;
+        case SettingAction::SystemReadingStats:
+          currentSettings = &systemReadingStatsSettings;
+          break;
+        case SettingAction::SystemGlobalStats:
+          currentSettings = &systemGlobalStatsSettings;
+          break;
+        default:
+          currentSettings = &systemSettings;
+          break;
+      }
+      break;
+    case 1:  // Display
       currentSettings = activeSubmenu == SettingAction::DisplaySleepScreen
                             ? &displaySleepSettings
                             : activeSubmenu == SettingAction::DisplayScreenCleanup
                                   ? &displayScreenCleanupSettings
                                   : &displaySettings;
       break;
-    case 1:
+    case 2:  // Reader
       switch (activeSubmenu) {
         case SettingAction::ReaderFontOptions:
           currentSettings = &readerFontSettings;
@@ -288,7 +335,7 @@ void SettingsActivity::setCurrentSettingsForCategory() {
           break;
       }
       break;
-    case 2:
+    case 3:  // Controls
       switch (activeSubmenu) {
         case SettingAction::ControlsPowerButton:
           currentSettings = &controlsPowerSettings;
@@ -307,24 +354,11 @@ void SettingsActivity::setCurrentSettingsForCategory() {
           break;
       }
       break;
-    case 3:
-      switch (activeSubmenu) {
-        case SettingAction::SystemDevice:
-          currentSettings = &systemDeviceSettings;
-          break;
-        case SettingAction::SystemFilesCache:
-          currentSettings = &systemFilesCacheSettings;
-          break;
-        case SettingAction::SystemReadingStats:
-          currentSettings = &systemReadingStatsSettings;
-          break;
-        case SettingAction::SystemGlobalStats:
-          currentSettings = &systemGlobalStatsSettings;
-          break;
-        default:
-          currentSettings = &systemSettings;
-          break;
-      }
+    case 4:  // Library
+      currentSettings = &librarySettings;
+      break;
+    default:  // 5: Connectivity
+      currentSettings = &connectivitySettings;
       break;
   }
   settingsCount = static_cast<int>(currentSettings->size());
@@ -333,10 +367,40 @@ void SettingsActivity::setCurrentSettingsForCategory() {
 void SettingsActivity::enterCategory(int categoryIndex) {
   // Switching settings tabs must stay FAST, without even two cleanup passes.
   cleanupOnNextRender = false;
+  atRoot = false;
   selectedCategoryIndex = categoryIndex;
   activeSubmenu = SettingAction::None;
   parentSubmenu = SettingAction::None;
   setCurrentSettingsForCategory();
+}
+
+// Opens a section from the root list with the cursor on its first real row.
+void SettingsActivity::openSection(int categoryIndex) {
+  enterCategory(categoryIndex);
+  selectedSettingIndex = firstSelectableIndex();
+}
+
+int SettingsActivity::firstSelectableIndex() const {
+  int index = 1;
+  while (index <= settingsCount && ((*currentSettings)[index - 1].type == SettingType::SECTION_HEADER ||
+                                     (*currentSettings)[index - 1].type == SettingType::INFO)) {
+    index++;
+  }
+  return index <= settingsCount ? index : 1;
+}
+
+// Moves the cursor over rows 1..settingsCount (wrapping), skipping headers and info rows.
+void SettingsActivity::moveSelection(int direction) {
+  if (settingsCount <= 0) return;
+  int index = std::clamp(selectedSettingIndex, 1, settingsCount);
+  for (int guard = 0; guard < settingsCount; guard++) {
+    index += direction;
+    if (index > settingsCount) index = 1;
+    if (index < 1) index = settingsCount;
+    const auto type = (*currentSettings)[index - 1].type;
+    if (type != SettingType::SECTION_HEADER && type != SettingType::INFO) break;
+  }
+  selectedSettingIndex = index;
 }
 
 StrId SettingsActivity::activeSubmenuTitleId() const {
@@ -359,8 +423,6 @@ StrId SettingsActivity::activeSubmenuTitleId() const {
       return StrId::STR_SIDE_BUTTONS;
     case SettingAction::SystemDevice:
       return StrId::STR_SYSTEM_DEVICE;
-    case SettingAction::SystemFilesCache:
-      return StrId::STR_SYSTEM_FILES_CACHE;
     case SettingAction::SystemReadingStats:
       return StrId::STR_READING_STATS;
     case SettingAction::SystemGlobalStats:
@@ -375,12 +437,7 @@ void SettingsActivity::openSubmenu(SettingAction action) {
   parentSelectedIndex = selectedSettingIndex;
   activeSubmenu = action;
   setCurrentSettingsForCategory();
-  selectedSettingIndex = 1;
-  while (selectedSettingIndex > 0 && selectedSettingIndex <= settingsCount &&
-         ((*currentSettings)[selectedSettingIndex - 1].type == SettingType::SECTION_HEADER ||
-          (*currentSettings)[selectedSettingIndex - 1].type == SettingType::INFO)) {
-    selectedSettingIndex = ButtonNavigator::nextIndex(selectedSettingIndex, settingsCount + 1);
-  }
+  selectedSettingIndex = firstSelectableIndex();
 }
 
 void SettingsActivity::closeSubmenu() {
@@ -394,12 +451,12 @@ void SettingsActivity::closeSubmenu() {
   // the cursor on a since-removed row or a section header/info row it was
   // never meant to land on).
   selectedSettingIndex =
-      (parentSelectedIndex >= 0 && parentSelectedIndex <= settingsCount) ? parentSelectedIndex : 1;
+      (parentSelectedIndex >= 1 && parentSelectedIndex <= settingsCount) ? parentSelectedIndex : 1;
   parentSelectedIndex = 0;
-  while (selectedSettingIndex > 0 && selectedSettingIndex <= settingsCount &&
-         ((*currentSettings)[selectedSettingIndex - 1].type == SettingType::SECTION_HEADER ||
-          (*currentSettings)[selectedSettingIndex - 1].type == SettingType::INFO)) {
-    selectedSettingIndex = ButtonNavigator::nextIndex(selectedSettingIndex, settingsCount + 1);
+  if (selectedSettingIndex < 1 || selectedSettingIndex > settingsCount ||
+      (*currentSettings)[selectedSettingIndex - 1].type == SettingType::SECTION_HEADER ||
+      (*currentSettings)[selectedSettingIndex - 1].type == SettingType::INFO) {
+    selectedSettingIndex = firstSelectableIndex();
   }
 }
 
@@ -558,9 +615,10 @@ void SettingsActivity::onEnter() {
   cleanupOnNextRender = gpio.deviceIsX3() &&
       SETTINGS.refreshAction != InkOptimumSettings::REFRESH_ACTION_FULL;
 
-  // Reset selection to first category
+  // Start on the section list
+  atRoot = true;
   selectedCategoryIndex = 0;
-  selectedSettingIndex = 0;
+  selectedSettingIndex = 1;
   activeSubmenu = SettingAction::None;
   parentSubmenu = SettingAction::None;
   preserveQuickResumeTimeoutOn =
@@ -605,24 +663,9 @@ void SettingsActivity::loop() {
     if (mappedInput.wasScreenTapped(tx, ty)) {
       const auto& metrics = UITheme::getInstance().getMetrics();
       const auto safeArea = UITheme::getInstance().getScreenSafeArea(renderer, true, false);
-      const int tabTop = metrics.topPadding + metrics.headerHeight;
-      const int tabBottom = tabTop + metrics.tabBarHeight;
 
-      if (ty >= tabTop && ty < tabBottom && tx >= safeArea.x && tx < safeArea.x + safeArea.width) {
-        const int relX = tx - safeArea.x;
-        const int category = std::clamp((relX * categoryCount) / std::max(1, safeArea.width), 0, categoryCount - 1);
-        if (category != selectedCategoryIndex || activeSubmenu != SettingAction::None) {
-          mappedInput.suppressTouchContact();
-          enterCategory(category);
-          selectedSettingIndex = 0;
-          requestUpdate();
-        }
-        return;
-      }
-
-      Rect listRect{safeArea.x, metrics.topPadding + metrics.headerHeight + metrics.tabBarHeight + metrics.verticalSpacing,
-                    safeArea.width,
-                    safeArea.y + safeArea.height - (metrics.topPadding + metrics.headerHeight + metrics.tabBarHeight +
+      Rect listRect{safeArea.x, metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing, safeArea.width,
+                    safeArea.y + safeArea.height - (metrics.topPadding + metrics.headerHeight +
                                                     metrics.verticalSpacing * 2)};
       const StrId submenuTitleId = activeSubmenuTitleId();
       if (submenuTitleId != StrId::STR_NONE_OPT) {
@@ -735,24 +778,19 @@ void SettingsActivity::loop() {
   }
   if (heldCategoryButton >= 0) {
     categoryHoldButton = heldCategoryButton;
-    // Cyclic navigation: Display <- System and System -> Display.
-    // Keep it one category per hold; categoryHoldButton suppresses repeats until release.
-    const int targetCategory = (selectedCategoryIndex + categoryDelta + categoryCount) % categoryCount;
-    enterCategory(targetCategory);
-    selectedSettingIndex = 0;
-    requestUpdate();
+    // Cyclic navigation between sections (not on the section list itself).
+    // Keep it one section per hold; categoryHoldButton suppresses repeats until release.
+    if (!atRoot) {
+      const int targetCategory = (selectedCategoryIndex + categoryDelta + categoryCount) % categoryCount;
+      openSection(targetCategory);
+      requestUpdate();
+    }
     return;
   }
 
-  bool hasChangedCategory = false;
-
   // Handle actions with early return
   if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
-    if (selectedSettingIndex == 0) {
-      enterCategory((selectedCategoryIndex < categoryCount - 1) ? (selectedCategoryIndex + 1) : 0);
-      hasChangedCategory = true;
-      requestUpdate();
-    } else {
+    {
       toggleCurrentSetting();
       applyUiTextSize(renderer);
         {
@@ -775,75 +813,49 @@ void SettingsActivity::loop() {
       requestUpdate();
       return;
     }
+    if (!atRoot) {
+      // Back from a section returns to the section list with the cursor on that section.
+      const int section = selectedCategoryIndex;
+      atRoot = true;
+      setCurrentSettingsForCategory();
+      selectedSettingIndex = section + 1;
+      requestUpdate();
+      return;
+    }
     SETTINGS.saveToFile();
     onGoHome();
     return;
   }
 
-  // Handle navigation
+  // Handle navigation. Holding repeats after 500 ms and then every 500 ms, so long
+  // lists can be traversed without turning a hold into a section/page jump.
   buttonNavigator.onNextRelease([this] {
-    selectedSettingIndex = ButtonNavigator::nextIndex(selectedSettingIndex, settingsCount + 1);
-    while (selectedSettingIndex > 0 && selectedSettingIndex <= settingsCount &&
-           ((*currentSettings)[selectedSettingIndex - 1].type == SettingType::SECTION_HEADER ||
-            (*currentSettings)[selectedSettingIndex - 1].type == SettingType::INFO)) {
-      selectedSettingIndex = ButtonNavigator::nextIndex(selectedSettingIndex, settingsCount + 1);
-    }
+    moveSelection(+1);
     requestUpdate();
   });
-
   buttonNavigator.onPreviousRelease([this] {
-    selectedSettingIndex = ButtonNavigator::previousIndex(selectedSettingIndex, settingsCount + 1);
-    while (selectedSettingIndex > 0 && selectedSettingIndex <= settingsCount &&
-           ((*currentSettings)[selectedSettingIndex - 1].type == SettingType::SECTION_HEADER ||
-            (*currentSettings)[selectedSettingIndex - 1].type == SettingType::INFO)) {
-      selectedSettingIndex = ButtonNavigator::previousIndex(selectedSettingIndex, settingsCount + 1);
-    }
+    moveSelection(-1);
     requestUpdate();
   });
-
-  // Holding navigation follows the same selector path as a short press.
-  // ButtonNavigator repeats after 500 ms and then every 500 ms, so long lists
-  // can be traversed without turning a hold into a category/page jump.
   buttonNavigator.onNextContinuous([this] {
-    selectedSettingIndex = ButtonNavigator::nextIndex(selectedSettingIndex, settingsCount + 1);
-    while (selectedSettingIndex > 0 && selectedSettingIndex <= settingsCount &&
-           ((*currentSettings)[selectedSettingIndex - 1].type == SettingType::SECTION_HEADER ||
-            (*currentSettings)[selectedSettingIndex - 1].type == SettingType::INFO)) {
-      selectedSettingIndex = ButtonNavigator::nextIndex(selectedSettingIndex, settingsCount + 1);
-    }
+    moveSelection(+1);
     requestUpdate();
   });
-
   buttonNavigator.onPreviousContinuous([this] {
-    selectedSettingIndex = ButtonNavigator::previousIndex(selectedSettingIndex, settingsCount + 1);
-    while (selectedSettingIndex > 0 && selectedSettingIndex <= settingsCount &&
-           ((*currentSettings)[selectedSettingIndex - 1].type == SettingType::SECTION_HEADER ||
-            (*currentSettings)[selectedSettingIndex - 1].type == SettingType::INFO)) {
-      selectedSettingIndex = ButtonNavigator::previousIndex(selectedSettingIndex, settingsCount + 1);
-    }
+    moveSelection(-1);
     requestUpdate();
   });
-
-  if (hasChangedCategory) {
-    selectedSettingIndex = (selectedSettingIndex == 0) ? 0 : 1;
-    setCurrentSettingsForCategory();
-    // Advance past any leading section headers
-    while (selectedSettingIndex > 0 && selectedSettingIndex <= settingsCount &&
-           ((*currentSettings)[selectedSettingIndex - 1].type == SettingType::SECTION_HEADER ||
-            (*currentSettings)[selectedSettingIndex - 1].type == SettingType::INFO)) {
-      const int nextIndex = ButtonNavigator::nextIndex(selectedSettingIndex, settingsCount + 1);
-      if (nextIndex <= selectedSettingIndex) {
-        selectedSettingIndex = settingsCount;
-        break;
-      }
-      selectedSettingIndex = nextIndex;
-    }
-  }
 }
 
 void SettingsActivity::toggleCurrentSetting() {
   int selectedSetting = selectedSettingIndex - 1;
   if (selectedSetting < 0 || selectedSetting >= settingsCount) {
+    return;
+  }
+
+  if (atRoot) {
+    // Section list: open the chosen section.
+    openSection(selectedSetting);
     return;
   }
 
@@ -1190,7 +1202,6 @@ void SettingsActivity::toggleCurrentSetting() {
       case SettingAction::ControlsFrontButtons:
       case SettingAction::ControlsSideButtons:
       case SettingAction::SystemDevice:
-      case SettingAction::SystemFilesCache:
       case SettingAction::SystemReadingStats:
       case SettingAction::SystemGlobalStats:
       case SettingAction::DisplaySleepScreen:
@@ -1297,7 +1308,13 @@ void SettingsActivity::render(RenderLock&&) {
   const auto safeArea = UITheme::getInstance().getScreenSafeArea(renderer, /*hasFrontButtonHints=*/true, /*hasSideButtonHints=*/false);
 
   const Rect headerRect{safeArea.x, metrics.topPadding, safeArea.width, metrics.headerHeight};
-  GUI.drawHeader(renderer, headerRect, tr(STR_SETTINGS_TITLE));
+  // Section list: "Settings" with the firmware version on the right (as CrossPoint does);
+  // inside a section the header carries the section name.
+  if (atRoot) {
+    GUI.drawHeader(renderer, headerRect, tr(STR_SETTINGS_TITLE), INKOPTIMUM_VERSION);
+  } else {
+    GUI.drawHeader(renderer, headerRect, I18N.get(categoryNames[selectedCategoryIndex]));
+  }
 
   // X3 has a compact header across every theme. Keep the date in the same
   // status row as the clock for all X3 themes so switching themes inside
@@ -1313,18 +1330,9 @@ void SettingsActivity::render(RenderLock&&) {
     drawHeaderDateAtLineBottom(renderer, pageWidth, headerDateLineBottom);
   }
 
-  std::vector<TabInfo> tabs;
-  tabs.reserve(categoryCount);
-  for (int i = 0; i < categoryCount; i++) {
-    tabs.push_back({I18N.get(categoryNames[i]), selectedCategoryIndex == i});
-  }
-  GUI.drawTabBar(renderer, Rect{safeArea.x, metrics.topPadding + metrics.headerHeight, safeArea.width, metrics.tabBarHeight},
-                 tabs, selectedSettingIndex == 0);
-
   const auto& settings = *currentSettings;
-  Rect listRect{safeArea.x, metrics.topPadding + metrics.headerHeight + metrics.tabBarHeight + metrics.verticalSpacing,
-                safeArea.width,
-                safeArea.y + safeArea.height - (metrics.topPadding + metrics.headerHeight + metrics.tabBarHeight +
+  Rect listRect{safeArea.x, metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing, safeArea.width,
+                safeArea.y + safeArea.height - (metrics.topPadding + metrics.headerHeight +
                                                 metrics.verticalSpacing * 2)};
   const StrId submenuTitleId = activeSubmenuTitleId();
   if (submenuTitleId != StrId::STR_NONE_OPT) {
@@ -1341,8 +1349,10 @@ void SettingsActivity::render(RenderLock&&) {
   }
   GUI.drawList(
       renderer, listRect, settingsCount, selectedSettingIndex - 1,
-      [&settings](int index) { return std::string(I18N.get(settings[index].nameId)); }, nullptr, nullptr,
+      [&settings](int index) { return std::string(I18N.get(settings[index].nameId)); }, nullptr,
+      atRoot ? std::function<UIIcon(int)>([](int i) { return sectionIcon(i); }) : std::function<UIIcon(int)>(),
       [this, &settings](int i) {
+        if (atRoot) return std::string();
         const auto& setting = settings[i];
         std::string valueText = "";
         if (settingShowsNavigationCaret(setting)) {
@@ -1384,15 +1394,15 @@ void SettingsActivity::render(RenderLock&&) {
       },
       true, nullptr, [&settings](int i) { return settings[i].type == SettingType::SECTION_HEADER; });
 
-  // Draw InkOptimum version label at the bottom of the System tab
-  if (selectedCategoryIndex == 3) {
+  // InkOptimum version label at the bottom of the System section
+  if (!atRoot && selectedCategoryIndex == 0 && activeSubmenu == SettingAction::None) {
     drawSystemVersionFooter(renderer, pageWidth, pageHeight, metrics);
   }
 
   // Draw help text
   const auto confirmLabel =
-      (selectedSettingIndex == 0)
-          ? I18N.get(categoryNames[(selectedCategoryIndex + 1) % categoryCount])
+      atRoot
+          ? tr(STR_SELECT)
           : (selectedSettingIndex > 0 &&
                      (currentSettingUsesOptionMenu((*currentSettings)[selectedSettingIndex - 1]) ||
                       (*currentSettings)[selectedSettingIndex - 1].type == SettingType::SUBMENU ||

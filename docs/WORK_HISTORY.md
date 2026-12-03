@@ -575,3 +575,13 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 - Callers affected: SettingsActivity (category tabs), LibraryActivity (tabs).
 - Builds: flash 87.8% 88.1% 88.2% (x4classic/x4pro/x3x4), 0 errors.
 - Not device-tested: look on all three boards, four tabs with long translations (truncation).
+
+## 2026-12-03 (68) — Settings reorganised as a section list (CrossPoint 2.0 layout)
+
+- Request: lay Settings out like CrossPoint does on all boards (screenshots of the CrossPoint 2.0 emulator: a list of sections with icons, each section on its own screen).
+- Reference: `ext/crosspoint/src/activities/settings/SettingsListActivity.*` + `SettingsSection.h` (root list of 6 sections, each opens `SettingsActivity` for that section; version shown in the header's right slot).
+- Ours (`src/activities/settings/SettingsActivity.*`): the tab bar is gone. Opening Settings shows the **section list** — System, Display, Reader, Controls, Library, Connectivity — with icons (`UIIcon`: Settings, Image, Book, Transfer, Library, Wifi), header "Settings" + firmware version on the right. A section opens as its own screen with the section name as the header; Back goes section → list → Home; in a submenu Back goes to the section. Same drawList/touch hit-testing as before (the root list is just another list), so all themes and X4 Pro touch work unchanged; the tab-bar touch zone (the cause of entry 67's mismatch) no longer exists. Hold of front Left/Right still cycles sections from inside a section.
+- Where things moved (`src/SettingsList.h`): **System** = Device, Reading statistics, Book menu, PIN lock, Import other firmware, Check for updates, Support. **Connectivity** (new) = Wi-Fi networks, Bluetooth page turner, KOReader sync, OPDS servers, Plugins, TLS mode, Forget TLS pins. **Library** (new) = Show hidden files, Hide extension, File browser display, Remove read from recents, Move finished to read folder, Clear reading cache (the old System → "Files & cache" submenu, now a section; `SettingAction::SystemFilesCache` removed). Display, Reader, Controls unchanged. New string `STR_CAT_CONNECTIVITY` (en "Connectivity", ru "Подключения").
+- Differences from CrossPoint: our rows stay in our own submenus (Device, Reading statistics, Sleep screen, Reader font options …) instead of CrossPoint's flat per-section lists; Home-button gestures and the other Controls groups keep our structure.
+- Builds: flash 87.8% 88.1% 88.2% (x4classic/x4pro/x3x4), 0 errors; native 1085/1085.
+- Not device-tested: row icons per theme (Classic may draw none), section order cursor restore after Back, X3 cleanup refresh on section change.

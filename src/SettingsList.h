@@ -1372,24 +1372,34 @@ inline std::vector<SettingInfo> buildDisplaySleepSettingsList(const std::vector<
   return sleepSettings;
 }
 
-inline std::vector<SettingInfo> buildSystemSettingsParentList(const std::vector<SettingInfo>& allSettings) {
+// Settings root sections (CrossPoint-style): System, Display, Reader, Controls,
+// Library, Connectivity. The network rows that used to live under System are in
+// buildConnectivitySettingsList(), the file/library rows in buildLibrarySettingsList().
+inline std::vector<SettingInfo> buildSystemSettingsParentList(const std::vector<SettingInfo>& /*allSettings*/) {
   std::vector<SettingInfo> systemSettings;
-  systemSettings.reserve(12);
+  systemSettings.reserve(8);
   systemSettings.push_back(SettingInfo::Submenu(StrId::STR_SYSTEM_DEVICE, SettingAction::SystemDevice));
-  systemSettings.push_back(SettingInfo::Submenu(StrId::STR_SYSTEM_FILES_CACHE, SettingAction::SystemFilesCache));
   systemSettings.push_back(SettingInfo::Submenu(StrId::STR_READING_STATS, SettingAction::SystemReadingStats));
   systemSettings.push_back(SettingInfo::Action(StrId::STR_BOOK_MENU_SETTINGS, SettingAction::BookMenuSettings));
-  systemSettings.push_back(SettingInfo::Action(StrId::STR_WIFI_NETWORKS, SettingAction::Network));
-  systemSettings.push_back(SettingInfo::Action(StrId::STR_KOREADER_SYNC, SettingAction::KOReaderSync));
-  systemSettings.push_back(SettingInfo::Action(StrId::STR_BT_PAGE_TURNER, SettingAction::BluetoothPageTurner));
-  addSettingByName(systemSettings, allSettings, StrId::STR_PLUGINS);
-  addSettingByName(systemSettings, allSettings, StrId::STR_TLS_MODE);
   systemSettings.push_back(SettingInfo::Action(StrId::STR_PIN_LOCK, SettingAction::PinLock));
-  systemSettings.push_back(SettingInfo::Action(StrId::STR_TLS_FORGET, SettingAction::ForgetTlsPins));
-  systemSettings.push_back(SettingInfo::Action(StrId::STR_OPDS_SERVERS, SettingAction::OPDSBrowser));
+  systemSettings.push_back(SettingInfo::Action(StrId::STR_IMPORT_OTHER_FIRMWARE, SettingAction::ImportOtherFirmware));
   systemSettings.push_back(SettingInfo::Action(StrId::STR_CHECK_UPDATES, SettingAction::CheckForUpdates));
   systemSettings.push_back(SettingInfo::Action(StrId::STR_SUPPORT_INKOPTIMUM, SettingAction::SupportInkOptimum));
   return systemSettings;
+}
+
+// Connectivity: everything that talks to a network or another device.
+inline std::vector<SettingInfo> buildConnectivitySettingsList(const std::vector<SettingInfo>& allSettings) {
+  std::vector<SettingInfo> settings;
+  settings.reserve(8);
+  settings.push_back(SettingInfo::Action(StrId::STR_WIFI_NETWORKS, SettingAction::Network));
+  settings.push_back(SettingInfo::Action(StrId::STR_BT_PAGE_TURNER, SettingAction::BluetoothPageTurner));
+  settings.push_back(SettingInfo::Action(StrId::STR_KOREADER_SYNC, SettingAction::KOReaderSync));
+  settings.push_back(SettingInfo::Action(StrId::STR_OPDS_SERVERS, SettingAction::OPDSBrowser));
+  addSettingByName(settings, allSettings, StrId::STR_PLUGINS);
+  addSettingByName(settings, allSettings, StrId::STR_TLS_MODE);
+  settings.push_back(SettingInfo::Action(StrId::STR_TLS_FORGET, SettingAction::ForgetTlsPins));
+  return settings;
 }
 
 namespace StorageUsageCalc {
@@ -1474,7 +1484,7 @@ inline std::vector<SettingInfo> buildSystemDeviceSettingsList(const std::vector<
   return settings;
 }
 
-inline std::vector<SettingInfo> buildSystemFilesCacheSettingsList(const std::vector<SettingInfo>& allSettings) {
+inline std::vector<SettingInfo> buildLibrarySettingsList(const std::vector<SettingInfo>& allSettings) {
   std::vector<SettingInfo> settings;
   settings.reserve(6);
   addSettingByName(settings, allSettings, StrId::STR_SHOW_HIDDEN_FILES);
@@ -1482,7 +1492,6 @@ inline std::vector<SettingInfo> buildSystemFilesCacheSettingsList(const std::vec
   addSettingByName(settings, allSettings, StrId::STR_FILE_BROWSER_DISPLAY);
   addSettingByName(settings, allSettings, StrId::STR_REMOVE_READ_FROM_RECENTS);
   addSettingByName(settings, allSettings, StrId::STR_MOVE_FINISHED_TO_READ);
-  settings.push_back(SettingInfo::Action(StrId::STR_IMPORT_OTHER_FIRMWARE, SettingAction::ImportOtherFirmware));
   settings.push_back(SettingInfo::Action(StrId::STR_CLEAR_READING_CACHE, SettingAction::ClearCache));
   return settings;
 }
