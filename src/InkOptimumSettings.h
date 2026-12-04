@@ -396,6 +396,8 @@ class InkOptimumSettings {
   // Library screen (tabs Books/Recent/New/Authors): home entry (opt-in) and last used view (0 names, 1 details, 2 covers).
   uint8_t libraryOnHome = 0;
   uint8_t libraryView = 1;
+  // Library: read title/author from inside the books (EPUB, FB2) instead of the file name only.
+  uint8_t libraryUseMetadata = 1;
   // SD-card plugins (see util/PluginLocations.h): global gate for discovery and the Home > Plugins entry.
   // pluginsMigrated: the one-time check that keeps plugins on for a card that already holds some.
   uint8_t pluginsEnabled = 0;

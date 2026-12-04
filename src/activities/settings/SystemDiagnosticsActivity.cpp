@@ -10,6 +10,7 @@
 #include <I18n.h>
 #include <Logging.h>
 #include <MemoryBudget.h>
+#include <esp_heap_caps.h>
 #include <esp_system.h>
 #include <esp_ota_ops.h>
 
@@ -150,6 +151,9 @@ void SystemDiagnosticsActivity::onEnter() {
   const size_t renderStackFree = activityManager.getRenderTaskStackHighWaterMark();
   LOG_INF("DIAG", "Render task stack minimum free=%u B of 16384 B", static_cast<unsigned>(renderStackFree));
 #endif
+  // Heap integrity probe (prints "CORRUPT HEAP" details on the console, does not abort): tells whether the heap was
+  // already damaged when this screen opened or only after the SD scan ran.
+  LOG_INF("DIAG", "heap integrity on enter: %s", heap_caps_check_integrity_all(false) ? "ok" : "CORRUPT");
   if (!StorageUsageCalc::ready()) StorageUsageCalc::start();
   storageReadySeen = StorageUsageCalc::ready();
   requestUpdate(true);
@@ -201,40 +205,21 @@ void SystemDiagnosticsActivity::loop() {
       renderer.clearScreen();
       renderer.displayBuffer(HalDisplay::FULL_REFRESH);
       requestUpdate(true);
-    } else if (selectedAction == 3) {
+    } else {
       const bool ok = DIAGNOSTICS.createSupportFile();
       GUI.drawPopup(renderer, ok ? tr(STR_SUPPORT_SAVED) : tr(STR_ERROR_GENERAL_FAILURE));
       renderer.displayBuffer();
       delay(1200);
       requestUpdate(true);
-    } else if (selectedAction == 1) {
-      startActivityForResult(std::make_unique<SdFirmwareUpdateActivity>(renderer, mappedInput),
-                             [this](const ActivityResult&) { requestUpdate(true); });
-    } else {
-      const esp_partition_t* running = esp_ota_get_running_partition();
-      const esp_partition_t* alternate = running ? esp_ota_get_next_update_partition(running) : nullptr;
-      size_t imageSize = 0;
-      const auto validation = firmware_flash::validateImagePartition(alternate, &imageSize);
-      if (!alternate || validation != firmware_flash::Result::OK) {
-        GUI.drawPopup(renderer, tr(STR_OTHER_SLOT_INVALID)); renderer.displayBuffer(); delay(900); requestUpdate(true);
-      } else {
-        char body[112];
-        snprintf(body, sizeof(body), tr(STR_BOOT_OTHER_SLOT_CONFIRM), alternate->label,
-                 static_cast<unsigned long>(imageSize / 1024u));
-        startActivityForResult(std::make_unique<ConfirmationActivity>(renderer, mappedInput, tr(STR_BOOT_OTHER_SLOT), body),
-          [this, alternate](const ActivityResult& result) {
-            if (result.isCancelled) { requestUpdate(true); return; }
-            if (!ota_boot::switchToInstalled(alternate)) {
-              GUI.drawPopup(renderer, tr(STR_ERROR_GENERAL_FAILURE)); renderer.displayBuffer(); delay(900); requestUpdate(true); return;
-            }
-            GUI.drawPopup(renderer, tr(STR_RESTARTING_HINT)); renderer.displayBuffer(); delay(400); ESP.restart();
-          });
-      }
     }
   }
 
   const bool readyNow = StorageUsageCalc::ready();
-  if (readyNow != storageReadySeen) { storageReadySeen = readyNow; requestUpdate(true); }
+  if (readyNow != storageReadySeen) {
+    storageReadySeen = readyNow;
+    LOG_INF("DIAG", "heap integrity after SD scan: %s", heap_caps_check_integrity_all(false) ? "ok" : "CORRUPT");
+    requestUpdate(true);
+  }
 }
 
 void SystemDiagnosticsActivity::render(RenderLock&&) {
@@ -263,8 +248,7 @@ void SystemDiagnosticsActivity::render(RenderLock&&) {
     y += lineH + metrics.verticalSpacing;
   }
   y += metrics.verticalSpacing;
-  const char* actions[ACTION_COUNT] = {tr(STR_DIAG_FORCE_SCREEN_CLEAR), tr(STR_SD_FIRMWARE_UPDATE),
-                                       tr(STR_BOOT_OTHER_SLOT), tr(STR_SUPPORT_SAVE)};
+  const char* actions[ACTION_COUNT] = {tr(STR_DIAG_FORCE_SCREEN_CLEAR), tr(STR_SUPPORT_SAVE)};
   for (int i = 0; i < ACTION_COUNT && y + lineH < pageHeight - metrics.buttonHintsHeight; ++i) {
     if (i == selectedAction) renderer.fillRect(left - 4, y - 2, right - left + 8, lineH + 4, true);
     renderer.drawText(UI_10_FONT_ID, left, y, actions[i], i != selectedAction);

@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include "Library.h"
+#include "BookMeta.h"
 
 using namespace library;
 
@@ -76,4 +77,41 @@ TEST(Library, IndexLineStreaming) {
   EXPECT_EQ(sig, 42u);
   EXPECT_FALSE(parseIndexHeader("OTHER\t1", sig));
   EXPECT_FALSE(parseIndexLine("bad line", e));
+}
+
+TEST(BookMeta, OpfTitleAndAuthors) {
+  const std::string opf =
+      "<?xml version=\"1.0\"?><package><metadata xmlns:dc=\"x\"><dc:title id=\"t\">War &amp; Peace</dc:title>"
+      "<dc:creator opf:role=\"aut\">Leo  Tolstoy</dc:creator><dc:creator>Second &#x41;uthor</dc:creator>"
+      "<dc:creator>Leo Tolstoy</dc:creator></metadata><manifest><dc:creator>NOPE</dc:creator></manifest></package>";
+  std::string t, a;
+  library::meta::parseOpfMetadata(opf, t, a);
+  EXPECT_EQ(t, "War & Peace");
+  EXPECT_EQ(a, "Leo Tolstoy, Second Author");
+}
+
+TEST(BookMeta, OpfWithoutPrefix) {
+  std::string t, a;
+  library::meta::parseOpfMetadata("<metadata><title>T</title><creator>Anna</creator></metadata>", t, a);
+  EXPECT_EQ(t, "T");
+  EXPECT_EQ(a, "Anna");
+}
+
+TEST(BookMeta, Fb2Authors) {
+  const std::string fb2 =
+      "<?xml version=\"1.0\" encoding=\"windows-1251\"?><FictionBook><description><title-info><genre>x</genre>"
+      "<author><first-name>Ivan</first-name><middle-name>I.</middle-name><last-name>Ivanov</last-name></author>"
+      "<author><nickname>Nick</nickname></author><book-title>Clan</book-title></title-info></description>";
+  std::string t, a;
+  library::meta::parseFb2Metadata(fb2, t, a);
+  EXPECT_EQ(t, "Clan");
+  EXPECT_EQ(a, "Ivan I. Ivanov, Nick");
+  EXPECT_EQ(library::meta::xmlEncoding(fb2), "windows-1251");
+}
+
+TEST(BookMeta, MissingMetadataIsEmpty) {
+  std::string t = "x", a = "y";
+  library::meta::parseFb2Metadata("<FictionBook></FictionBook>", t, a);
+  EXPECT_TRUE(t.empty());
+  EXPECT_TRUE(a.empty());
 }

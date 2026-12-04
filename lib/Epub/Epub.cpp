@@ -11,6 +11,7 @@
 #include <PngToBmpConverter.h>
 #include <ReaderWork.h>
 #include <ZipFile.h>
+#include <BookMeta.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -180,6 +181,35 @@ bool Epub::findContentOpfFile(std::string* contentOpfFile) const {
 
   *contentOpfFile = std::move(containerParser.fullPath);
   return true;
+}
+
+namespace {
+// Collects the first bytes of a stream; refuses more so the reader stops early.
+class HeadCollector final : public Print {
+ public:
+  explicit HeadCollector(size_t cap) : cap(cap) { data.reserve(cap); }
+  size_t write(uint8_t b) override { return write(&b, 1); }
+  size_t write(const uint8_t* buf, size_t n) override {
+    if (data.size() >= cap) return 0;
+    const size_t take = std::min(n, cap - data.size());
+    data.append(reinterpret_cast<const char*>(buf), take);
+    return take == n ? n : 0;
+  }
+  std::string data;
+
+ private:
+  size_t cap;
+};
+}  // namespace
+
+bool Epub::readOpfMetadata(std::string& title, std::string& author) const {
+  std::string opfPath;
+  if (!findContentOpfFile(&opfPath)) return false;
+  HeadCollector head(24 * 1024);
+  readItemContentsToStream(opfPath, head, 1024);  // stops once the cap is hit; the head is what we need
+  if (head.data.empty()) return false;
+  library::meta::parseOpfMetadata(head.data, title, author);
+  return !title.empty() || !author.empty();
 }
 
 bool Epub::parseContentOpf(BookMetadataCache::BookMetadata& bookMetadata, const bool writeSpineEntries) {

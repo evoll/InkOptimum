@@ -3,7 +3,13 @@
 #include <HalStorage.h>
 #include <Logging.h>
 
+#include <Epub.h>
+#include <BookMeta.h>
+#include <Codepage.h>
+
+#include <Arduino.h>
 #include <cstring>
+#include <unordered_map>
 
 #include "InkOptimumSettings.h"
 #include "RecentBooksStore.h"
@@ -11,13 +17,52 @@
 LibraryIndex LibraryIndex::instance;
 
 namespace {
-constexpr char INDEX_FILE[] = "/.inkopt/library.idx";
+constexpr char INDEX_FILE_NAMES[] = "/.inkopt/library.idx";
+constexpr char INDEX_FILE_META[] = "/.inkopt/library_meta.idx";
+constexpr unsigned long META_BUDGET_MS = 90000;  // first scan reads books for at most this long
 constexpr int MAX_DEPTH = 5;
 constexpr size_t MAX_BOOKS = 2000;  // ~100 bytes per entry: bounded heap on the ESP32-C3
 
 bool skipName(const char* name, bool isDir) {
   if (name[0] == '.') return true;  // hidden, macOS metadata, our own /.inkopt
   if (isDir && (!strcmp(name, "System Volume Information") || !strcmp(name, "LOST.DIR"))) return true;
+  return false;
+}
+
+const char* indexFile() { return SETTINGS.libraryUseMetadata ? INDEX_FILE_META : INDEX_FILE_NAMES; }
+
+bool endsWithNoCase(const std::string& s, const char* ext) { return library::hasExtension(s, ext); }
+
+// FB2: <title-info> sits in the first kilobytes; the text is re-encoded to UTF-8 when the declaration says otherwise.
+bool readFb2Metadata(const std::string& path, std::string& title, std::string& author) {
+  FsFile f;
+  if (!Storage.openFileForRead("LIB", path, f)) return false;
+  std::string head(16 * 1024, '\0');
+  const int n = f.read(reinterpret_cast<uint8_t*>(&head[0]), head.size());
+  f.close();
+  if (n <= 0) return false;
+  head.resize(static_cast<size_t>(n));
+  library::meta::parseFb2Metadata(head, title, author);
+  const int cp = fictionbook::codepageFromName(library::meta::xmlEncoding(head));
+  if (cp != 0) {
+    auto recode = [cp](std::string& s) {
+      std::string out;
+      out.reserve(s.size() * 2);
+      for (unsigned char c : s) {
+        if (c < 0x80) out += static_cast<char>(c);
+        else fictionbook::appendUtf8CodePoint(out, fictionbook::codepageToUnicode(cp, c));
+      }
+      s = std::move(out);
+    };
+    recode(title);
+    recode(author);
+  }
+  return !title.empty() || !author.empty();
+}
+
+bool readBookMetadata(const std::string& path, std::string& title, std::string& author) {
+  if (endsWithNoCase(path, ".epub")) return Epub(path, "/.inkopt").readOpfMetadata(title, author);
+  if (endsWithNoCase(path, ".fb2")) return readFb2Metadata(path, title, author);
   return false;
 }
 }  // namespace
@@ -37,6 +82,22 @@ uint32_t LibraryIndex::rootSignature() const {
   }
   root.close();
   return sig;
+}
+
+void LibraryIndex::applyMetadata(library::Entry& e) {
+  if (!SETTINGS.libraryUseMetadata) return;
+  const auto it = previous.find(e.path);
+  if (it != previous.end() && it->second.size == e.size) {
+    e.title = it->second.title;
+    e.author = it->second.author;
+    return;
+  }
+  if (millis() - scanStartMs > META_BUDGET_MS) return;  // the rest is read on a later rescan
+  std::string title, author;
+  if (readBookMetadata(e.path, title, author)) {
+    if (!title.empty()) e.title = std::move(title);
+    if (!author.empty()) e.author = std::move(author);
+  }
 }
 
 void LibraryIndex::scanDir(const std::string& dir, int depth) {
@@ -59,6 +120,7 @@ void LibraryIndex::scanDir(const std::string& dir, int depth) {
         e.path = (dir == "/" ? "/" : dir + "/") + name;
         e.size = static_cast<uint32_t>(f.size());
         library::parseFileName(name, e.title, e.author);
+        applyMetadata(e);
         entries.push_back(std::move(e));
       }
     }
@@ -88,7 +150,7 @@ void LibraryIndex::overlayRecents() {
 void LibraryIndex::save(uint32_t signature) const {
   Storage.ensureDirectoryExists("/.inkopt");
   FsFile f;
-  if (!Storage.openFileForWrite("LIB", INDEX_FILE, f)) return;
+  if (!Storage.openFileForWrite("LIB", indexFile(), f)) return;
   const std::string header = library::indexHeader(signature);
   f.write(reinterpret_cast<const uint8_t*>(header.data()), header.size());
   for (const auto& e : entries) {
@@ -98,9 +160,9 @@ void LibraryIndex::save(uint32_t signature) const {
   f.close();
 }
 
-bool LibraryIndex::loadCache(uint32_t signature) {
+bool LibraryIndex::loadCache(uint32_t signature, bool ignoreSignature) {
   FsFile f;
-  if (!Storage.exists(INDEX_FILE) || !Storage.openFileForRead("LIB", INDEX_FILE, f)) return false;
+  if (!Storage.exists(indexFile()) || !Storage.openFileForRead("LIB", indexFile(), f)) return false;
   std::vector<library::Entry> parsed;
   std::string line;
   bool headerSeen = false;
@@ -115,7 +177,7 @@ bool LibraryIndex::loadCache(uint32_t signature) {
       }
       if (!headerSeen) {
         uint32_t sig = 0;
-        ok = library::parseIndexHeader(line, sig) && sig == signature;
+        ok = library::parseIndexHeader(line, sig) && (ignoreSignature || sig == signature);
         headerSeen = true;
       } else {
         library::Entry e;
@@ -132,16 +194,29 @@ bool LibraryIndex::loadCache(uint32_t signature) {
 
 bool LibraryIndex::ensureLoaded(bool forceRescan) {
   const uint32_t sig = rootSignature();
-  if (!forceRescan && loaded) return !entries.empty();
+  if (!forceRescan && loaded && loadedMode == SETTINGS.libraryUseMetadata) return !entries.empty();
   entries.clear();
   if (forceRescan || !loadCache(sig)) {
+    previous.clear();
+    if (SETTINGS.libraryUseMetadata && loadCache(sig, true)) {
+      // Books already read keep their metadata while their size is unchanged; only new/changed ones are opened.
+      for (auto& e : entries) {
+        std::string pt, pa;
+        library::parseFileName(e.path.substr(e.path.find_last_of('/') + 1), pt, pa);
+        if (e.title != pt || e.author != pa) previous.emplace(e.path, e);
+      }
+      entries.clear();
+    }
+    scanStartMs = millis();
     scanDir("/", 0);
+    previous.clear();
     library::sortByTitle(entries);
     save(sig);
     LOG_DBG("LIB", "Scanned %u books", static_cast<unsigned>(entries.size()));
   }
   overlayRecents();
   loaded = true;
+  loadedMode = SETTINGS.libraryUseMetadata;
   return !entries.empty();
 }
 

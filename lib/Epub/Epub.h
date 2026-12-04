@@ -58,6 +58,10 @@ class Epub {
   void migrateLegacyCachePath(const std::string& cacheDir) const;
   std::string itemPath(const std::string& itemHref) const;
   bool findContentOpfFile(std::string* contentOpfFile) const;
+ public:
+  // Title/author straight from the package document, without building the book cache.
+  bool readOpfMetadata(std::string& title, std::string& author) const;
+ private:
   bool parseContentOpf(BookMetadataCache::BookMetadata& bookMetadata, bool writeSpineEntries = true);
   // The first JPEG/PNG reference in a cover document (the guide's cover page, or an SVG wrapper
   // named as the cover image), resolved against the document's folder; empty when it holds none.

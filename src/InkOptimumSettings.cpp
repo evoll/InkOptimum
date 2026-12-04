@@ -1,5 +1,7 @@
 #include "InkOptimumSettings.h"
 
+#include <BoardConfig.h>
+
 #include <HalGPIO.h>
 #include <HalStorage.h>
 #include <JsonSettingsIO.h>
@@ -192,9 +194,9 @@ void applyLegacyFrontButtonLayout(InkOptimumSettings& settings) {
 }  // namespace
 
 const char* InkOptimumSettings::getDefaultDeviceName() {
+  if (BoardConfig::isX4Pro()) return "InkOptimum X4 Pro";
   if (gpio.deviceIsX3()) return "InkOptimum X3";
-  if (gpio.deviceIsX4()) return "InkOptimum X4";
-  return "InkOptimum";
+  return "InkOptimum X4";  // X4 and X4 Classic
 }
 
 const char* InkOptimumSettings::getEffectiveDeviceName() const {

@@ -258,7 +258,7 @@ bool isOptimumTheme() { return static_cast<InkOptimumSettings::UI_THEME>(SETTING
 void appendGridMenuItems(HomeMenuEntries& items) {
   items.push({tr(STR_BROWSE_FILES), Folder, HomeMenuAction::BrowseFiles});
   items.push({tr(STR_SEARCH_FILES), Search, HomeMenuAction::SearchFiles});
-  items.push({tr(STR_MENU_RECENT_BOOKS), Recent, HomeMenuAction::RecentBooks});
+  // Recent books is a tab of the Library, so the separate entry is not needed here.
   items.push({tr(STR_LIBRARY), Book, HomeMenuAction::LibraryScreen});
   items.push({tr(STR_APPS), Library, HomeMenuAction::Apps});
   if (pluginsEntryVisible()) {
@@ -276,7 +276,10 @@ void appendHomeMenuItems(HomeMenuEntries& items, bool hasOpdsServers, bool hasRe
   if (SETTINGS.showHomeSearch) {
     items.push({tr(STR_SEARCH_FILES), Search, HomeMenuAction::SearchFiles});
   }
-  items.push({tr(STR_MENU_RECENT_BOOKS), Recent, HomeMenuAction::RecentBooks});
+  // The Library has a Recent tab: show the separate Recent books entry only when the Library entry is off.
+  if (!libraryEntryVisible()) {
+    items.push({tr(STR_MENU_RECENT_BOOKS), Recent, HomeMenuAction::RecentBooks});
+  }
 
   if (hasOpdsServers) {
     items.push({tr(STR_OPDS_BROWSER), Library, HomeMenuAction::OpdsBrowser});
@@ -309,7 +312,10 @@ HomeMenuEntries buildHomeMenuItems(bool hasOpdsServers, bool hasReadingStats, bo
 
 HomeMenuEntries buildMinimalMenuItems(bool hasOpdsServers, bool hasReadingStats, bool hasBookmarks) {
   HomeMenuEntries items;
-  items.push({tr(STR_MENU_RECENT_BOOKS), Recent, HomeMenuAction::RecentBooks});
+  // The Library has a Recent tab: show the separate Recent books entry only when the Library entry is off.
+  if (!libraryEntryVisible()) {
+    items.push({tr(STR_MENU_RECENT_BOOKS), Recent, HomeMenuAction::RecentBooks});
+  }
   if (SETTINGS.showHomeSearch) {
     items.push({tr(STR_SEARCH_FILES), Search, HomeMenuAction::SearchFiles});
   }

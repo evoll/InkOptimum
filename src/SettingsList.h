@@ -14,6 +14,7 @@
 #include <iterator>
 #include <string>
 #include <utility>
+#include <atomic>
 #include <vector>
 
 #include "InkOptimumSettings.h"
@@ -956,6 +957,8 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
                             StrId::STR_CAT_SYSTEM));
     add(SettingInfo::Toggle(StrId::STR_LIBRARY_ON_HOME, &InkOptimumSettings::libraryOnHome, "libraryOnHome",
                             StrId::STR_CAT_SYSTEM));
+    add(SettingInfo::Toggle(StrId::STR_USE_BOOK_METADATA, &InkOptimumSettings::libraryUseMetadata,
+                            "libraryUseMetadata", StrId::STR_CAT_SYSTEM));
     add(SettingInfo::Toggle(StrId::STR_PLUGINS, &InkOptimumSettings::pluginsEnabled, "pluginsEnabled",
                             StrId::STR_CAT_SYSTEM));
     add(SettingInfo::Enum(StrId::STR_TLS_MODE, &InkOptimumSettings::tlsMode,
@@ -1409,7 +1412,7 @@ namespace StorageUsageCalc {
 // translation units, so both sides see the same started/ready/cachedUsed
 // state without needing a dedicated .cpp file just for three variables.
 inline bool& started() { static bool v = false; return v; }
-inline bool& ready() { static bool v = false; return v; }
+inline std::atomic<bool>& ready() { static std::atomic<bool> v{false}; return v; }
 inline uint64_t& cachedUsedBytes() { static uint64_t v = 0; return v; }
 
 // Called when the user selects the "Внутренняя память" row. Idempotent -
@@ -1431,7 +1434,7 @@ inline void start() {
         ready() = true;
         vTaskDelete(nullptr);
       },
-      "SdUsageScan", 4096, nullptr, 1, nullptr);
+      "SdUsageScan", 8192, nullptr, 1, nullptr);  // 4096 B was tight: SdFat + printf on this stack
 }
 
 inline std::string display() {
@@ -1467,7 +1470,7 @@ inline std::string display() {
 
 inline std::vector<SettingInfo> buildSystemDeviceSettingsList(const std::vector<SettingInfo>& allSettings) {
   std::vector<SettingInfo> settings;
-  settings.reserve(9);
+  settings.reserve(12);
   addSettingByName(settings, allSettings, StrId::STR_DEVICE_NAME);
   addSettingByName(settings, allSettings, StrId::STR_TIME_TO_SLEEP);
   settings.push_back(SettingInfo::Action(StrId::STR_LANGUAGE, SettingAction::Language));
@@ -1480,13 +1483,17 @@ inline std::vector<SettingInfo> buildSystemDeviceSettingsList(const std::vector<
     settings.push_back(SettingInfo::Action(StrId::STR_CLOCK_SYNC_NOW, SettingAction::ClockSync));
   }
 
+  // Firmware tools sit right above Diagnostics (they used to be on the Diagnostics screen).
+  settings.push_back(SettingInfo::Action(StrId::STR_SD_FIRMWARE_UPDATE, SettingAction::SdFirmwareUpdate));
+  settings.push_back(SettingInfo::Action(StrId::STR_BOOT_OTHER_SLOT, SettingAction::SwitchOtaSlot));
   settings.push_back(SettingInfo::Action(StrId::STR_DIAGNOSTICS, SettingAction::SystemDiagnostics));
   return settings;
 }
 
 inline std::vector<SettingInfo> buildLibrarySettingsList(const std::vector<SettingInfo>& allSettings) {
   std::vector<SettingInfo> settings;
-  settings.reserve(6);
+  settings.reserve(7);
+  addSettingByName(settings, allSettings, StrId::STR_USE_BOOK_METADATA);
   addSettingByName(settings, allSettings, StrId::STR_SHOW_HIDDEN_FILES);
   addSettingByName(settings, allSettings, StrId::STR_HIDE_FILE_EXTENSION);
   addSettingByName(settings, allSettings, StrId::STR_FILE_BROWSER_DISPLAY);

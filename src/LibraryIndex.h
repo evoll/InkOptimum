@@ -5,6 +5,7 @@
 #include <Library.h>
 
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 class LibraryIndex {
@@ -20,12 +21,16 @@ class LibraryIndex {
   static LibraryIndex instance;
   std::vector<library::Entry> entries;
   bool loaded = false;
+  uint8_t loadedMode = 0;
+  std::unordered_map<std::string, library::Entry> previous;  // metadata already read in an earlier scan
+  unsigned long scanStartMs = 0;
 
   uint32_t rootSignature() const;
+  void applyMetadata(library::Entry& e);
   void scanDir(const std::string& dir, int depth);
   void overlayRecents();
   void save(uint32_t signature) const;
-  bool loadCache(uint32_t signature);
+  bool loadCache(uint32_t signature, bool ignoreSignature = false);
 };
 
 #define LIBRARY_INDEX LibraryIndex::getInstance()

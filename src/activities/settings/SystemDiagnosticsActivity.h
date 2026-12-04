@@ -12,7 +12,7 @@ class SystemDiagnosticsActivity final : public Activity {
   void render(RenderLock&&) override;
  private:
   bool storageReadySeen = false;
-  int selectedAction = 0;  // 0=force clean, 1=SD update, 2=other OTA slot
+  int selectedAction = 0;  // 0=force clean, 1=save support file
   ButtonNavigator buttonNavigator;
-  static constexpr int ACTION_COUNT = 4;
+  static constexpr int ACTION_COUNT = 2;
 };
