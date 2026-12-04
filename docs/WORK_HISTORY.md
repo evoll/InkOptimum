@@ -585,3 +585,10 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 - Differences from CrossPoint: our rows stay in our own submenus (Device, Reading statistics, Sleep screen, Reader font options …) instead of CrossPoint's flat per-section lists; Home-button gestures and the other Controls groups keep our structure.
 - Builds: flash 87.8% 88.1% 88.2% (x4classic/x4pro/x3x4), 0 errors; native 1085/1085.
 - Not device-tested: row icons per theme (Classic may draw none), section order cursor restore after Back, X3 cleanup refresh on section change.
+
+## 2026-12-04 (69) — section-list icons, first boot lands on Home
+
+- Report (emulator, X4 Pro): Settings section list showed icons only for Display and Reader; first boot opened the file browser instead of Home.
+- Icons: `LyraTheme::iconForName(…, 24)` had 24 px icons only for file types. Added `src/components/icons/sectionIcons24.h` (Settings, Transfer/Controls, Library, Wifi), area-downscaled from the 32 px menu icons by `scripts/make_icons24.py` (same bit format/orientation as the other icons), mapped in Lyra (Optimum inherits).
+- First boot: probable cause — the SD card still held `/.inkmod/` state (a book "to resume" + last sleep from reader) from an earlier run; the rename migration moved it to `/.inkopt/`, the resume opened that book, and leaving it ended in the file browser (selected row was the fb2 in "/"). `LegacyDataDir::migratedThisBoot()` now makes the first boot after a migration route to Home (not for silent in-session restarts). Not reproduced here (no emulator access); the exact reader exit path is unconfirmed — the console log after boot would show it.
+- Not device-tested.

@@ -9,9 +9,11 @@
 namespace {
 
 constexpr char TAG[] = "MIG";
+bool g_migrated = false;
 
 void migrateOne(const char* legacy, const char* current) {
   if (!Storage.exists(legacy)) return;
+  g_migrated = true;
   if (!Storage.exists(current)) {
     if (Storage.rename(legacy, current)) {
       LOG_INF(TAG, "%s -> %s", legacy, current);
@@ -50,5 +52,7 @@ void migrate() {
   migrateOne("/.inkmod", "/.inkopt");
   migrateOne("/.inkmod-stats-backup", "/.inkopt-stats-backup");
 }
+
+bool migratedThisBoot() { return g_migrated; }
 
 }  // namespace LegacyDataDir

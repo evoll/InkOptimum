@@ -32,6 +32,7 @@
 #include "components/icons/library.h"
 #include "components/icons/recent.h"
 #include "components/icons/search24.h"
+#include "components/icons/sectionIcons24.h"
 #include "components/icons/search32.h"
 #include "components/icons/settings2.h"
 #include "components/icons/text24.h"
@@ -93,6 +94,14 @@ const uint8_t* LyraTheme::iconForName(UIIcon icon, uint32_t size) {
         return File24Icon;
       case UIIcon::Search:
         return Search24Icon;
+      case UIIcon::Settings:
+        return Settings24Icon;
+      case UIIcon::Transfer:
+        return Transfer24Icon;
+      case UIIcon::Library:
+        return Library24Icon;
+      case UIIcon::Wifi:
+        return Wifi24Icon;
       default:
         return nullptr;
     }

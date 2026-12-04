@@ -1236,6 +1236,9 @@ static void routeStartTarget(const BootResume resume, const uint32_t snapshotTar
   } else if (HalSystem::isRebootFromPanic()) {
     // If we rebooted from a panic, go to crash report screen to show the panic info
     activityManager.goToCrashReport();
+  } else if (LegacyDataDir::migratedThisBoot() && resume != BootResume::Silent) {
+    // First boot after the inkMod -> InkOptimum rename: the resume state came from the old firmware's folder.
+    activityManager.goHome();
   } else if (resume == BootResume::Silent && snapshotTarget == SILENT_REBOOT_TARGET_READER &&
              !APP_STATE.openEpubPath.empty()) {
     activityManager.goToReader(APP_STATE.openEpubPath);

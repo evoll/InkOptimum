@@ -6,4 +6,7 @@
 // by both firmwares) every entry the new folder lacks is moved over and nothing already there is replaced.
 namespace LegacyDataDir {
 void migrate();
+// True when this boot moved data over from /.inkmod/: the saved "book to resume" then belongs to the old firmware, so
+// the first boot lands on Home instead of resuming it.
+bool migratedThisBoot();
 }
