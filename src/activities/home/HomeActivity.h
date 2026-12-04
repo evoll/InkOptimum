@@ -40,6 +40,9 @@ class HomeActivity final : public Activity {
   bool hasBookmarks = false;
   bool hasOpdsServers = false;
   bool minimalMenuOpen = false;
+  // First Home of a boot: input in the first moments is ignored, so a stray Confirm/Power release or touch left over
+  // from starting the device (or the emulator) cannot activate the highlighted tile (Browse files).
+  unsigned long ignoreInputUntilMs = 0;
   bool minimalSuppressInitialFrontRelease = false;
   bool homeBookSwapLongPressHandled = false;
   int minimalMenuIndex = 0;

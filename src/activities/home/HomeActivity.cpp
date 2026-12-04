@@ -849,6 +849,11 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
 
 void HomeActivity::onEnter() {
   Activity::onEnter();
+  static bool firstHomeOfBoot = true;
+  if (firstHomeOfBoot) {
+    firstHomeOfBoot = false;
+    ignoreInputUntilMs = millis() + 2000;
+  }
   firstHomePaintPending = true;
 
   hasOpdsServers = OPDS_STORE.hasServers();
@@ -1326,6 +1331,12 @@ bool HomeActivity::preRenderCarouselFrames(bool showProgressPopup) {
 }
 
 void HomeActivity::loop() {
+  if (ignoreInputUntilMs != 0) {
+    if (static_cast<long>(millis() - ignoreInputUntilMs) < 0) {
+      return;  // see ignoreInputUntilMs
+    }
+    ignoreInputUntilMs = 0;
+  }
   if (isMinimalTheme()) {
     const int pressedFrontButton = mappedInput.getPressedFrontButton();
     const int releasedFrontButton = mappedInput.getReleasedFrontButton();
