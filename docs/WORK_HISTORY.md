@@ -625,3 +625,11 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 - Also: the sanity check in `SettingsActivity` (`Unexpected controls submenu counts: power=4 …`) accepted 2–3 power rows; the list has 4 → widened to 2–6, so the false ERR line is gone.
 - Open question to the user: default of `fadingFix` (1 now, CrossPoint 0).
 - Builds: flash 89.5% 89.8% 90.1% (x4classic/x4pro/x3x4), 0 errors. Not device-tested.
+
+## 2026-12-05 (74) — fadingFix default 0, refresh-caller logging
+
+- `fadingFix` ("Sunlight fading fix", powers the panel off after every refresh) now defaults to 0 like CrossPoint (was 1). Saved settings are kept. Answer to the user's "да делать".
+- Diagnostic for the "3 DRF per UI update" pattern seen in the emulator log (DRF at t, t+15 ms, t+50 ms on every list/Diagnostics update): `GfxRenderer::displayBuffer` now logs `[DSP] displayBuffer mode=… off=… ra=0x…` (caller return address; resolve with `xtensa-esp-elf-nm -n -C firmware.elf`). Cause not yet identified; next step = read these lines from the emulator console.
+- Note: `Logging.h` macros cannot be used from `lib/hal` (link error `MySerialImpl::printf`); log from `lib/GfxRenderer` or `src/`.
+- Support-file attempt log (Diagnostics → Save support file) showed no errors, only the optional missing `/.inkopt/diagnostics.cfg`; outcome shown on screen was not reported.
+- Builds: flash 89.5% 89.8% 90.1% (x4classic/x4pro/x3x4), 0 errors. Not device-tested.

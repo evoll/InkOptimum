@@ -2069,6 +2069,9 @@ void GfxRenderer::displayBuffer(const HalDisplay::RefreshMode refreshMode, const
     effective = promotedRefresh_;
     promotedRefreshPending_ = false;
   }
+  // Diagnostic: who asks for a panel refresh (ra = caller address, resolve with nm against firmware.elf).
+  LOG_INF("DSP", "displayBuffer mode=%d off=%d ra=%p", static_cast<int>(effective), (fadingFix || turnOffScreen) ? 1 : 0,
+          __builtin_return_address(0));
   display.displayBuffer(effective, fadingFix || turnOffScreen);
 }
 

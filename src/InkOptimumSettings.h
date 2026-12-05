@@ -568,7 +568,7 @@ class InkOptimumSettings {
   uint8_t showHomeSearch = 1;
   // Sunlight fading compensation. Keep the panel's analogue power rails off
   // between updates so the displayed image remains stable in bright sunlight.
-  uint8_t fadingFix = 1;
+  uint8_t fadingFix = 0;
   // Quick-return from footnotes when a footnote shortcut is active.
   uint8_t pwrBtnFootnoteBack = 1;
   // Use book's embedded CSS styles for EPUB rendering (1 = enabled, 0 = disabled)
