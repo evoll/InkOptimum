@@ -11,6 +11,7 @@
 #include "LibraryIndex.h"
 #include "MappedInputManager.h"
 #include "RecentBooksStore.h"
+#include "activities/RenderLock.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/TouchListNavigation.h"
@@ -64,11 +65,15 @@ void LibraryActivity::onEnter() {
 
 void LibraryActivity::onExit() {
   Activity::onExit();
+  RenderLock lock(*this);
   list.clear();
   authors.clear();
 }
 
 void LibraryActivity::rebuild() {
+  // The render task reads list/authors from another core; reallocating them under its feet produced garbage
+  // strings (std::length_error -> abort in LibraryActivity::render). Mutate only while holding the render lock.
+  RenderLock lock(*this);
   const auto& all = LIBRARY_INDEX.books();
   list.clear();
   authors.clear();

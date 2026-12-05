@@ -610,3 +610,9 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 - Build note: `scripts/patch_feedback_fixes.py` Minimal-menu patch updated to the new Recent-tile condition.
 - Builds: flash 87.9% 88.2% 88.3% (x4classic/x4pro/x3x4), 0 errors; native 1089/1089.
 - Not device-tested: first scan time on a big card, FB2 in cp1251, EPUB with encrypted OPF, X3 Device list length.
+
+## 2026-12-05 (72) — Library crash (render race) and serial logging in release builds
+
+- Crash report (x4classic, 1.1.10, ELF sha 29014661c matched our build): `abort()` from `std::terminate` ← `__cxa_throw` ← `std::__throw_length_error` ← `std::string(...)` inside a `LibraryActivity::render` list-row lambda (`LyraTheme::drawList` → `std::function` → `basic_string`). Stack held 0xBAAD5678 heap-poison. Cause: `LibraryActivity::rebuild()/onExit()` replaced `list`/`authors` on the main loop while the render task (other core) was reading them → dangling data → garbage string length. Fix: both now run under `RenderLock`. This is also the most likely source of the earlier "heap corruption" family of crashes in list screens; the Diagnostics crash (entry 71) is a separate, still unconfirmed report.
+- Logging: release envs had `LOG_LEVEL=-1` (no serial log), so the emulator console showed only the NVS error. Release now builds with `-DENABLE_SERIAL_LOG -DLOG_LEVEL=1` (ERR+INF, same as developer): boot/SD/RTC/display lines and the `[DIAG] heap integrity` probes appear. Cost ≈ +1.4% flash.
+- Builds: flash 89.5% 89.8% 90.1% (x4classic/x4pro/x3x4), 0 errors; native 1089/1089 (no native code touched).
