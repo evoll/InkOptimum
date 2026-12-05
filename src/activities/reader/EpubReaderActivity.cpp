@@ -5209,8 +5209,11 @@ void EpubReaderActivity::render(RenderLock&& lock) {
     overlayPageDrawn();  // an open toolbar overlay goes back on top of the freshly drawn page
     if (chapterOpenStartMs != 0) {
       auto& st = reader_timings::stats();
-      (st.sectionBuild.count != buildsAtStart ? st.chapterOpenCold : st.chapterOpenWarm)
-          .add(reader_timings::nowMs() - chapterOpenStartMs);
+      const bool cold = st.sectionBuild.count != buildsAtStart;
+      (cold ? st.chapterOpenCold : st.chapterOpenWarm).add(reader_timings::nowMs() - chapterOpenStartMs);
+      LOG_INF("ERS", "Chapter open: spine=%d %s %lu ms to first page (page draw %lu ms)", currentSpineIndex,
+              cold ? "cold" : "warm", static_cast<unsigned long>(reader_timings::nowMs() - chapterOpenStartMs),
+              static_cast<unsigned long>(millis() - start));
     }
     LOG_DBG("ERS", "Rendered page in %dms", millis() - start);
   }
@@ -5248,9 +5251,12 @@ void EpubReaderActivity::prefetchNextSection(const uint16_t viewportWidth, const
     break;
   }
   if (nextSpine < 0) return;
+  // The chapter right after this one starts being prepared in the second half of this chapter (at the latest
+  // PREFETCH_PAGES_BEFORE_END pages before its end). Starting only in the last two pages left too little time:
+  // quick page turns cancel the build and the next chapter opened cold.
+  const int prefetchLead = std::max<int>(PREFETCH_PAGES_BEFORE_END, static_cast<int>(section->pageCount) / 2);
   if (nextSpine == currentSpineIndex + 1 &&
-      (section->pageCount == 0 ||
-       section->currentPage + PREFETCH_PAGES_BEFORE_END < static_cast<int>(section->pageCount))) {
+      (section->pageCount == 0 || section->currentPage + prefetchLead < static_cast<int>(section->pageCount))) {
     return;
   }
   // Only for the full-quality layout of the selected font: that is the variant the chapter

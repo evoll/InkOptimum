@@ -545,6 +545,8 @@ bool Section::createSectionFile(const int fontId, const float lineCompression, c
   const auto sourceHtmlPath = cacheInflatedSpine ? cachedHtmlPath : tmpHtmlPath;
   const auto tmpSectionPath = filePath + ".tmp";
   const auto tmpLutPath = filePath + ".lut.tmp";
+  const uint32_t phaseT0 = millis();
+  uint32_t phaseSourceMs = 0, phaseParseStartMs = 0, phaseParseEndMs = 0;
   pageCount = 0;
   leadingFrontMatterPages = 0;
   if (layoutAbortedForLowMemory) *layoutAbortedForLowMemory = false;
@@ -659,6 +661,7 @@ bool Section::createSectionFile(const int fontId, const float lineCompression, c
     return false;
   }
 
+  phaseSourceMs = millis() - phaseT0;  // ZIP inflate (cold) or cached-source lookup
   LOG_DBG("SCT", "Prepared HTML source %s (%d bytes, free=%u, maxAlloc=%u)", sourceHtmlPath.c_str(), fileSize,
           ESP.getFreeHeap(), ESP.getMaxAllocHeap());
 
@@ -785,7 +788,9 @@ bool Section::createSectionFile(const int fontId, const float lineCompression, c
   Hyphenator::setPreferredLanguage(epub->getLanguage());
   CjkPunctuation::setBookLanguage(epub->getLanguage().c_str());
   LOG_DBG("SCT", "Parser start: spine=%d free=%u maxAlloc=%u", spineIndex, ESP.getFreeHeap(), ESP.getMaxAllocHeap());
+  phaseParseStartMs = millis() - phaseT0;  // includes CSS load / visitor setup
   success = visitor.parseAndBuildPages();
+  phaseParseEndMs = millis() - phaseT0;
   // CSS is only needed while the XHTML visitor is actively resolving styles.
   // Release it immediately after pagination so final section serialization and
   // the next spine start from a clean heap. loadFromCache() now reserves the
@@ -975,6 +980,11 @@ bool Section::createSectionFile(const int fontId, const float lineCompression, c
   if (cssParser) cssParser->clear();
   LOG_DBG("SCT", "Create section done: spine=%d pages=%u free=%u maxAlloc=%u", spineIndex, pageCount, ESP.getFreeHeap(),
           ESP.getMaxAllocHeap());
+  LOG_INF("SCT", "Section built: spine=%d pages=%u total=%lu ms (source=%lu css/setup=%lu layout=%lu finalize=%lu) cached_src=%d",
+          spineIndex, pageCount, static_cast<unsigned long>(millis() - phaseT0), static_cast<unsigned long>(phaseSourceMs),
+          static_cast<unsigned long>(phaseParseStartMs - phaseSourceMs),
+          static_cast<unsigned long>(phaseParseEndMs - phaseParseStartMs),
+          static_cast<unsigned long>(millis() - phaseT0 - phaseParseEndMs), cacheInflatedSpine && fileSize > 0 ? 1 : 0);
   return true;
 }
 
