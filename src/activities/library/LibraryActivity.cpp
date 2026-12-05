@@ -7,7 +7,16 @@
 
 #include <algorithm>
 
+#include <Arduino.h>
+
+#include <memory>
+
 #include "InkOptimumSettings.h"
+#include "activities/home/BookActions.h"
+#include "activities/home/FileBrowserActionActivity.h"
+#include "activities/shelves/ShelfFlow.h"
+#include "activities/util/ConfirmationActivity.h"
+#include "util/ShelfFile.h"
 #include "LibraryIndex.h"
 #include "MappedInputManager.h"
 #include "RecentBooksStore.h"
@@ -143,15 +152,94 @@ void LibraryActivity::cycleView() {
   requestUpdate(true);
 }
 
+void LibraryActivity::showBookMenu(const int index, const bool ignoreInitialConfirmRelease) {
+  if (index < 0 || index >= static_cast<int>(list.size())) return;
+  const library::Entry book = list[index];
+  auto items = BookActions::buildBookActionItems(book.path, /*includeRemoveFromRecents=*/false);
+  startActivityForResult(
+      std::make_unique<FileBrowserActionActivity>(renderer, mappedInput, book.title, std::move(items),
+                                                  ignoreInitialConfirmRelease),
+      [this, book](const ActivityResult& result) {
+        if (result.isCancelled) return;
+        const auto* action = std::get_if<FileBrowserActionResult>(&result.data);
+        if (!action) return;
+        const auto refresh = [this] {
+          rebuild();
+          requestUpdate(true);
+        };
+        switch (static_cast<FileBrowserAction>(action->action)) {
+          case FileBrowserAction::Delete:
+            startActivityForResult(
+                std::make_unique<ConfirmationActivity>(renderer, mappedInput, tr(STR_DELETE) + std::string("? "), book.title),
+                [this, book, refresh](const ActivityResult& confirmation) {
+                  if (confirmation.isCancelled) return;
+                  BookActions::clearFileMetadata(book.path);
+                  if (!Storage.remove(book.path.c_str())) return;
+                  ShelfFile::onPathDeleted(book.path.c_str());
+                  RECENT_BOOKS.removeByPath(book.path);
+                  LIBRARY_INDEX.removePath(book.path);
+                  refresh();
+                });
+            return;
+          case FileBrowserAction::DeleteCache:
+            startActivityForResult(
+                std::make_unique<ConfirmationActivity>(
+                    renderer, mappedInput, BookActions::confirmationHeading(StrId::STR_DELETE_CACHE), book.title),
+                [this, book, refresh](const ActivityResult& confirmation) {
+                  if (!confirmation.isCancelled && BookActions::clearBookCache(book.path)) {
+                    BookActions::drawToast(renderer, tr(STR_BOOK_CACHE_DELETED));
+                    delay(1000);
+                  }
+                  refresh();
+                });
+            return;
+          case FileBrowserAction::DeleteStats:
+            startActivityForResult(
+                std::make_unique<ConfirmationActivity>(
+                    renderer, mappedInput, BookActions::confirmationHeading(StrId::STR_DELETE_BOOK_STATS), book.title),
+                [this, book, refresh](const ActivityResult& confirmation) {
+                  if (!confirmation.isCancelled && BookActions::deleteBookStats(book.path)) {
+                    BookActions::drawToast(renderer, tr(STR_BOOK_STATS_DELETED));
+                    delay(1000);
+                  }
+                  refresh();
+                });
+            return;
+          case FileBrowserAction::AddToShelf:
+            shelf_flow::addBook(*this, renderer, mappedInput, book.path);
+            return;
+          case FileBrowserAction::ToggleCompleted: {
+            bool completed = false;
+            if (BookActions::toggleEpubCompleted(book.path, book.title, completed)) {
+              BookActions::drawToast(renderer, completed ? tr(STR_MARKED_FINISHED) : tr(STR_MARKED_UNFINISHED));
+              delay(1000);
+            }
+            refresh();
+            return;
+          }
+          default:
+            return;
+        }
+      });
+}
+
 void LibraryActivity::loop() {
   if (longPressFired) {
-    if (!mappedInput.isPressed(MappedInputManager::Button::Confirm)) longPressFired = false;
+    // Never stay stuck: the hold is over when Confirm is released, or at the latest after 2 s.
+    if (!mappedInput.isPressed(MappedInputManager::Button::Confirm) || millis() - longPressFiredAtMs > 2000) {
+      longPressFired = false;
+    }
     return;
   }
-  // Hold Confirm: cycle names -> details -> covers.
+  // Hold Confirm on a book: its action menu (as in Recent); elsewhere: cycle names -> details -> covers.
   if (mappedInput.isPressed(MappedInputManager::Button::Confirm) && mappedInput.getHeldTime() >= LONG_PRESS_MS) {
     longPressFired = true;
-    cycleView();
+    longPressFiredAtMs = millis();
+    if (!onTabBar && !showsAuthors() && !list.empty() && selector < static_cast<int>(list.size())) {
+      showBookMenu(selector, true);
+    } else {
+      cycleView();
+    }
     return;
   }
 
@@ -185,6 +273,19 @@ void LibraryActivity::loop() {
       return;
     }
     int tx = 0, ty = 0;
+    if (!showsAuthors() && view != library::View::Covers && !list.empty() && mappedInput.wasScreenLongPress(tx, ty) && tx >= listRect.x &&
+        tx < listRect.x + listRect.width && ty >= listRect.y && ty < listRect.y + listRect.height) {
+      const int rowH = std::max(metrics.listRowHeight, 56);
+      const int pageStart = (selector / std::max(1, listRect.height / rowH)) * std::max(1, listRect.height / rowH);
+      const int row = pageStart + (ty - listRect.y) / rowH;
+      if (row >= 0 && row < static_cast<int>(list.size())) {
+        selector = row;
+        onTabBar = false;
+        requestUpdate();
+        showBookMenu(row, false);
+        return;
+      }
+    }
     if (mappedInput.wasScreenTapped(tx, ty)) {
       if (ty >= metrics.topPadding + metrics.headerHeight &&
           ty < metrics.topPadding + metrics.headerHeight + metrics.tabBarHeight) {

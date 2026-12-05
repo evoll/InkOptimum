@@ -628,7 +628,9 @@ bool Section::createSectionFile(const int fontId, const float lineCompression, c
       if (!Storage.openFileForWrite("SCT", streamTargetPath, tmpHtml)) {
         continue;
       }
-      success = epub->readItemContentsToStream(localPath, tmpHtml, 1024, cancellationToken);
+      // 4 KiB output blocks: one inflate call, one cancellation check and one SD write per 4 KiB instead of per 1 KiB
+      // (the source extraction was 55 % of a cold chapter build in the emulator log).
+      success = epub->readItemContentsToStream(localPath, tmpHtml, 4096, cancellationToken);
       fileSize = tmpHtml.size();
       tmpHtml.close();
 

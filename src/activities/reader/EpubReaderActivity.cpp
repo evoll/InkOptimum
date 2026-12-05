@@ -5235,6 +5235,7 @@ void EpubReaderActivity::render(RenderLock&& lock) {
 void EpubReaderActivity::prefetchNextSection(const uint16_t viewportWidth, const uint16_t viewportHeight) {
   if (!epub || !section || epub->isFb2Package()) return;
   if (bleturner::holdsHeap()) return;  // never builds next to the radio
+  if (millis() < prefetchBackoffUntilMs) return;
   prefetchTriedSpines.erase(std::remove_if(prefetchTriedSpines.begin(), prefetchTriedSpines.end(),
                                            [&](const int s) { return s <= currentSpineIndex; }),
                             prefetchTriedSpines.end());
@@ -5302,7 +5303,10 @@ void EpubReaderActivity::prefetchNextSection(const uint16_t viewportWidth, const
     prefetchActive.store(false, std::memory_order_relaxed);
   }
   if (cancelled) {
-    // Input arrived; try again when the reader is back on the last pages.
+    // Input arrived (quick page turns cancelled it every time in the emulator log: a new attempt per page,
+    // each one re-opening the ZIP and cancelled within a few KB). Wait a few seconds before the next try.
+    prefetchBackoffUntilMs = millis() + 4000;
+    // Try again when the reader is back on the last pages.
     prefetchTriedSpines.erase(std::remove(prefetchTriedSpines.begin(), prefetchTriedSpines.end(), nextSpine),
                               prefetchTriedSpines.end());
     LOG_DBG("ERS", "Background chapter preparation cancelled by input");

@@ -36,6 +36,8 @@ class LibraryActivity final : public Activity {
   void openBook(const std::string& path);
   void switchTab(int dir);
   void cycleView();
+  void showBookMenu(int index, bool ignoreInitialConfirmRelease);
+  unsigned long longPressFiredAtMs = 0;
   bool showsAuthors() const { return tab == library::Tab::Authors && !authorOpen; }
   int itemCount() const { return showsAuthors() ? static_cast<int>(authors.size()) : static_cast<int>(list.size()); }
   int gridColumns() const { return 3; }

@@ -128,6 +128,7 @@ class EpubReaderActivity final : public Activity {
   // current page is on screen, only on the last pages of a chapter, and any button press cancels it.
   void prefetchNextSection(uint16_t viewportWidth, uint16_t viewportHeight);
   std::atomic<bool> prefetchActive{false};
+  uint32_t prefetchBackoffUntilMs = 0;  // after an input-cancelled attempt: no new attempt while the user flips quickly
   // Spines already attempted (ready, built or failed): one attempt each; a cancelled attempt is forgotten.
   std::vector<int> prefetchTriedSpines;
   // Chapters prepared ahead: the next one when the reader is on the last pages of a chapter, then the two after it
