@@ -12,6 +12,7 @@
 #include "InkOptimumSettings.h"
 #include "MappedInputManager.h"
 #include "SdCardFontSystem.h"
+#include "MoonPhase.h"
 #include "WeatherIcons.h"
 #include "WeatherSettingsActivity.h"
 #include "activities/network/WifiSelectionActivity.h"
@@ -54,6 +55,27 @@ void drawIcon(const GfxRenderer& renderer, const weather::IconType type, const i
       if (weather::iconPixelSet(bmp, px, py)) renderer.drawPixel(x + px, y + py);
     }
   }
+}
+
+// Half-size (32 px) icon for list rows: every other pixel of the large one, kept if any of the 2x2 block is set.
+void drawIconSmall(const GfxRenderer& renderer, const weather::IconType type, const int x, const int y) {
+  const uint8_t* bmp = weather::iconBitmap(type);
+  for (int py = 0; py < WEATHER_ICON_SIZE; py += 2) {
+    for (int px = 0; px < WEATHER_ICON_SIZE; px += 2) {
+      if (weather::iconPixelSet(bmp, px, py) || weather::iconPixelSet(bmp, px + 1, py) ||
+          weather::iconPixelSet(bmp, px, py + 1) || weather::iconPixelSet(bmp, px + 1, py + 1)) {
+        renderer.drawPixel(x + px / 2, y + py / 2);
+      }
+    }
+  }
+}
+
+std::string moonText(const time_t t) {
+  const float c = weather::moonCycle(t);
+  char buf[64];
+  snprintf(buf, sizeof(buf), "%s %d%%", I18N.get(weather_text::moonPhaseId(weather::moonPhaseFromCycle(c))),
+           static_cast<int>(std::lround(weather::moonIllumination(c) * 100.0f)));
+  return buf;
 }
 
 std::string fmtTemp(const float value) {
@@ -252,6 +274,21 @@ void WeatherActivity::drawNow(const int top, const int bottom, const int width) 
     y += lineH + 4;
   }
 
+  {
+    const time_t nowT = time(nullptr);
+    const std::string moon = renderer.truncatedText(UI_10_FONT_ID, moonText(nowT).c_str(), width - MARGIN * 2);
+    renderer.drawText(UI_10_FONT_ID, MARGIN, y, moon.c_str());
+    y += lineH + 4;
+    tm full{};
+    if (weather_text::localTime(weather::nextFullMoon(nowT), offset, full)) {
+      char buf[64];
+      snprintf(buf, sizeof(buf), "%s: %d %s", tr(STR_WEATHER_NEXT_FULL_MOON), full.tm_mday,
+               weather_text::monthName(full.tm_mon));
+      renderer.drawText(SMALL_FONT_ID, MARGIN, y, buf);
+      y += smallH + 4;
+    }
+  }
+
   // Hourly list: every second hour from the next full hour on, as many rows as fit.
   y += 6;
   renderer.drawLine(MARGIN, y, width - MARGIN, y);
@@ -305,7 +342,7 @@ void WeatherActivity::drawGraph(const int top, const int bottom, const int width
   y += WEATHER_ICON_SIZE + 14;
 
   const size_t first = weather::firstCurrentHour(fc.hourly, time(nullptr));
-  const size_t count = std::min<size_t>(24, fc.hourly.size() > first ? fc.hourly.size() - first : 0);
+  const size_t count = std::min<size_t>(48, fc.hourly.size() > first ? fc.hourly.size() - first : 0);
   if (count < 2) {
     renderer.drawCenteredText(UI_10_FONT_ID, (y + bottom) / 2, tr(STR_WEATHER_FETCH_FAILED));
     return;
@@ -380,12 +417,21 @@ void WeatherActivity::drawGraph(const int top, const int bottom, const int width
   }
   renderer.drawText(SMALL_FONT_ID, MARGIN, barsBottom - smallH, "%");
 
-  // Hour labels every 6 hours.
-  for (size_t i = 0; i < count; i += 6) {
-    const std::string hl = fmtClock(fc.hourly[first + i].time, offset);
+  // Labels every 12 hours with the weekday, so the 48 h span reads at a glance; dotted line at each local midnight.
+  for (size_t i = 0; i < count; i += 12) {
+    const auto& h = fc.hourly[first + i];
+    std::string hl = fmtClock(h.time, offset);
+    tm lt{};
+    if (weather_text::localTime(h.time, offset, lt)) hl = std::string(weather_text::weekdayName(lt.tm_wday)) + " " + hl;
     int lx = px(i) - renderer.getTextWidth(SMALL_FONT_ID, hl.c_str()) / 2;
     lx = std::clamp(lx, MARGIN, width - MARGIN - renderer.getTextWidth(SMALL_FONT_ID, hl.c_str()));
     renderer.drawText(SMALL_FONT_ID, lx, hoursY, hl.c_str());
+  }
+  for (size_t i = 1; i < count; ++i) {
+    tm lt{};
+    if (weather_text::localTime(fc.hourly[first + i].time, offset, lt) && lt.tm_hour == 0) {
+      for (int gy = chartTop; gy < barsBottom; gy += 6) renderer.drawPixel(px(i), gy);
+    }
   }
 
   // Summary: range and expected precipitation.
@@ -399,27 +445,47 @@ void WeatherActivity::drawDays(const int top, const int bottom, const int width)
   const auto& fc = data.forecast;
   const auto& cfg = WEATHER.settings();
   const int lineH = renderer.getLineHeight(UI_10_FONT_ID);
-  const int rowH = lineH * 2 + 14;
+  const int smallH = renderer.getLineHeight(SMALL_FONT_ID);
+  const int iconPx = WEATHER_ICON_SIZE / 2;
+  const int rowH = std::max(iconPx, lineH + smallH * 2 + 4) + 14;
+  const int textX = MARGIN + iconPx + 10;
   int y = top;
   const size_t maxDays = std::min<size_t>(fc.daily.size(), cfg.forecastDays);
   for (size_t i = 0; i < maxDays && y + rowH <= bottom; ++i) {
     const auto& d = fc.daily[i];
+    drawIconSmall(renderer, weather::iconForCode(d.weatherCode, true), MARGIN, y + 2);
+
     tm t{};
     char date[24] = "";
     if (weather_text::localTime(d.date, fc.utcOffsetSeconds, t)) {
       snprintf(date, sizeof(date), "%s %d %s", weather_text::weekdayName(t.tm_wday), t.tm_mday,
                weather_text::monthName(t.tm_mon));
     }
-    renderer.drawText(UI_10_FONT_ID, MARGIN, y, date, true, EpdFontFamily::BOLD);
+    renderer.drawText(UI_10_FONT_ID, textX, y, date, true, EpdFontFamily::BOLD);
     const std::string range = fmtTemp(d.tempMax) + " / " + fmtTemp(d.tempMin);
     const int rw = renderer.getTextWidth(UI_10_FONT_ID, range.c_str(), EpdFontFamily::BOLD);
     renderer.drawText(UI_10_FONT_ID, width - MARGIN - rw, y, range.c_str(), true, EpdFontFamily::BOLD);
 
-    char sub[96];
-    snprintf(sub, sizeof(sub), "%s  %.1f %s", I18N.get(weather_text::descriptionId(d.weatherCode)),
-             static_cast<double>(d.precipSum), weather::precipUnitSymbol(cfg.precipUnit));
-    const std::string subText = renderer.truncatedText(SMALL_FONT_ID, sub, width - MARGIN * 2);
-    renderer.drawText(SMALL_FONT_ID, MARGIN, y + lineH + 2, subText.c_str());
+    // Line 2: description, precipitation and peak UV.
+    char sub[112];
+    snprintf(sub, sizeof(sub), "%s  %.1f %s  %s %.0f", I18N.get(weather_text::descriptionId(d.weatherCode)),
+             static_cast<double>(d.precipSum), weather::precipUnitSymbol(cfg.precipUnit), tr(STR_WEATHER_UV),
+             static_cast<double>(d.uvIndexMax));
+    const std::string subText = renderer.truncatedText(SMALL_FONT_ID, sub, width - textX - MARGIN);
+    renderer.drawText(SMALL_FONT_ID, textX, y + lineH + 2, subText.c_str());
+
+    // Line 3: sunrise/sunset and the moon at local noon of that day.
+    char sun[112];
+    int n = 0;
+    if (d.sunrise != 0) {
+      n = snprintf(sun, sizeof(sun), "%s %s  %s %s  ", tr(STR_WEATHER_SUNRISE),
+                   fmtClock(d.sunrise, fc.utcOffsetSeconds).c_str(), tr(STR_WEATHER_SUNSET),
+                   fmtClock(d.sunset, fc.utcOffsetSeconds).c_str());
+    }
+    snprintf(sun + n, sizeof(sun) - static_cast<size_t>(n), "%s", moonText(d.date + 12 * 3600).c_str());
+    const std::string sunText = renderer.truncatedText(SMALL_FONT_ID, sun, width - textX - MARGIN);
+    renderer.drawText(SMALL_FONT_ID, textX, y + lineH + smallH + 4, sunText.c_str());
+
     y += rowH;
     if (i + 1 < maxDays) renderer.drawLine(MARGIN, y - 6, width - MARGIN, y - 6);
   }

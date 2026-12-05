@@ -1,5 +1,6 @@
 #pragma once
 
+#include "MoonPhase.h"
 #include <I18n.h>
 
 #include <cstdio>
@@ -39,6 +40,19 @@ inline StrId descriptionId(const int code) {
     case 96: return StrId::STR_WEATHER_DESC_THUNDERSTORM_HAIL;
     case 99: return StrId::STR_WEATHER_DESC_THUNDERSTORM_HEAVY_HAIL;
     default: return StrId::STR_WEATHER_DESC_UNKNOWN;
+  }
+}
+
+inline StrId moonPhaseId(const weather::MoonPhase p) {
+  switch (p) {
+    case weather::MoonPhase::New: return StrId::STR_WEATHER_MOON_NEW;
+    case weather::MoonPhase::WaxingCrescent: return StrId::STR_WEATHER_MOON_WAXING_CRESCENT;
+    case weather::MoonPhase::FirstQuarter: return StrId::STR_WEATHER_MOON_FIRST_QUARTER;
+    case weather::MoonPhase::WaxingGibbous: return StrId::STR_WEATHER_MOON_WAXING_GIBBOUS;
+    case weather::MoonPhase::Full: return StrId::STR_WEATHER_MOON_FULL;
+    case weather::MoonPhase::WaningGibbous: return StrId::STR_WEATHER_MOON_WANING_GIBBOUS;
+    case weather::MoonPhase::LastQuarter: return StrId::STR_WEATHER_MOON_LAST_QUARTER;
+    default: return StrId::STR_WEATHER_MOON_WANING_CRESCENT;
   }
 }
 

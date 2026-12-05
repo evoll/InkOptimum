@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include "MoonPhase.h"
 #include "WeatherCache.h"
 #include "WeatherParser.h"
 #include "WeatherSettings.h"
@@ -288,4 +289,34 @@ TEST(WeatherGraph, FirstCurrentHourSkipsPast) {
   EXPECT_EQ(weather::firstCurrentHour(h, 1000000 + 100), 0u);
   EXPECT_EQ(weather::firstCurrentHour(h, 1000000 + 3600 + 5), 1u);  // inside hour 1: hour 1 still current
   EXPECT_EQ(weather::firstCurrentHour(h, 1000000 + 3600 * 10), 5u);
+}
+
+TEST(MoonPhase, KnownNewMoonIsNew) {
+  const time_t t = static_cast<time_t>(MOON_KNOWN_NEW);
+  EXPECT_EQ(moonPhaseFromCycle(moonCycle(t)), MoonPhase::New);
+  EXPECT_NEAR(moonIllumination(moonCycle(t)), 0.0f, 0.01f);
+}
+
+TEST(MoonPhase, HalfCycleLaterIsFull) {
+  const time_t t = static_cast<time_t>(MOON_KNOWN_NEW + MOON_SYNODIC_SECONDS / 2);
+  EXPECT_EQ(moonPhaseFromCycle(moonCycle(t)), MoonPhase::Full);
+  EXPECT_NEAR(moonIllumination(moonCycle(t)), 1.0f, 0.01f);
+}
+
+TEST(MoonPhase, QuartersAndBeforeEpoch) {
+  EXPECT_EQ(moonPhaseFromCycle(0.25f), MoonPhase::FirstQuarter);
+  EXPECT_EQ(moonPhaseFromCycle(0.75f), MoonPhase::LastQuarter);
+  EXPECT_EQ(moonPhaseFromCycle(0.1f), MoonPhase::WaxingCrescent);
+  EXPECT_EQ(moonPhaseFromCycle(0.9f), MoonPhase::WaningCrescent);
+  const float c = moonCycle(static_cast<time_t>(MOON_KNOWN_NEW - 100000));
+  EXPECT_GE(c, 0.0f);
+  EXPECT_LT(c, 1.0f);
+}
+
+TEST(MoonPhase, NextFullMoonIsInFutureWithinOneCycle) {
+  const time_t now = 1760600000;
+  const time_t full = nextFullMoon(now);
+  EXPECT_GT(full, now);
+  EXPECT_LE(full - now, static_cast<time_t>(MOON_SYNODIC_SECONDS) + 1);
+  EXPECT_EQ(moonPhaseFromCycle(moonCycle(full)), MoonPhase::Full);
 }

@@ -658,3 +658,13 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 - `[BOOT] Wake route: AfterUSBPower / unconfirmed image, continuing boot`: NOT a defect. A cold power-on with USB attached is classified AfterUSBPower; for a confirmed image the device goes back to deep sleep (plugging a charger into an off reader must not wake it), but an image that has not yet been confirmed by boot_health (fresh flash, emulator with a new flash.bin each start) boots normally so a new install does not look dead. The emulator composes a new flash each run, hence always "unconfirmed". The `nvs_open failed: NOT_FOUND` lines are the same fresh-NVS effect.
 - Library (user: "book hangs on long tap"): nothing handled a long tap on a book (log silent after the render) and the Confirm-hold only cycled the view; `longPressFired` could also stay set while Confirm looked pressed. Now: long tap on a row (X4 Pro) or holding Confirm on a book opens the same action menu as Recent (delete, clear cache, delete stats, add to shelf, mark finished); holding Confirm on the tab bar / author list still cycles the view; the long-press latch auto-clears after 2 s. New code `LibraryActivity::showBookMenu`.
 - Builds: flash 89.6% 89.8% 90.1% (x4classic/x4pro/x3x4), 0 errors.
+
+## 2026-12-06 (78) — detailed weather in the Paperio-Reader style
+
+- Source checked: Kapfilm/Paperio-Reader is already a tracked reference repo (/home/claude/ext/paperio, pin a1ba1059, listed in UPSTREAM_SYNC.md / FEATURE_MATRIX.md) and stays in the checks.
+- New `lib/Weather/MoonPhase.h` (pure, no Arduino): cycle from the clock (mean synodic month, epoch 2000-01-06 18:14 UTC), 8 phases, illuminated fraction, next full moon. Idea and constants from Paperio's WeatherActivity; code written independently. 4 native tests (MoonPhase.*) in test/weather.
+- Now page: moon phase + illumination % and date of the next full moon (new string `STR_WEATHER_NEXT_FULL_MOON`, en/ru), on top of the existing sunrise/sunset, UV, hourly list.
+- Graph page: 48 h (the API already returned 48 h; previously 24 shown), labels every 12 h with weekday + time, dotted line at each local midnight.
+- Days page: weather icon (half-size 32 px, derived from the large icon), weekday/date, hi/lo, description, precipitation, peak UV, sunrise/sunset and moon phase of that day.
+- `WeatherText.h`: `moonPhaseId()`.
+- Builds: flash 89.6% 89.9% 90.2% (x4classic/x4pro/x3x4), 0 errors; WeatherTest 28/28. Not checked on screen: row heights on X3/X4 (480x800) vs X4 Pro — needs a look in the emulator.

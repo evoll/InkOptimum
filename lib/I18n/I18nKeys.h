@@ -845,6 +845,14 @@ enum class StrId : uint16_t {
   STR_WEATHER_MONTH_OCT,
   STR_WEATHER_MONTH_NOV,
   STR_WEATHER_MONTH_DEC,
+  STR_WEATHER_MOON_NEW,
+  STR_WEATHER_MOON_WAXING_CRESCENT,
+  STR_WEATHER_MOON_FIRST_QUARTER,
+  STR_WEATHER_MOON_WAXING_GIBBOUS,
+  STR_WEATHER_MOON_FULL,
+  STR_WEATHER_MOON_WANING_GIBBOUS,
+  STR_WEATHER_MOON_LAST_QUARTER,
+  STR_WEATHER_MOON_WANING_CRESCENT,
   STR_WEATHER_DESC_CLEAR_SKY,
   STR_WEATHER_DESC_MAINLY_CLEAR,
   STR_WEATHER_DESC_PARTLY_CLOUDY,
@@ -1070,6 +1078,7 @@ enum class StrId : uint16_t {
   STR_WIFI_NETWORK_SAVED,
   STR_WIFI_ALREADY_SAVED,
   STR_SHELVES_HINT,
+  STR_WEATHER_NEXT_FULL_MOON,
   // Sentinel - must be last
   _COUNT
 };
@@ -1099,7 +1108,7 @@ inline LangStrings getLanguageStrings(Language lang) {
 }
 
 // FNV-1a hash of the ordered StrId names (SD language pack compatibility check)
-constexpr uint32_t I18N_KEY_HASH = 0xE90A1E75u;
+constexpr uint32_t I18N_KEY_HASH = 0xEE18673Au;
 
 // Helper function to get language count
 constexpr uint8_t getLanguageCount() { return static_cast<uint8_t>(Language::_COUNT); }

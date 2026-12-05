@@ -115,3 +115,5 @@ Markdown, HTML-книги, XTC/XTCH, KOReader sync, OPDS (у нас и OPDS 2), 
 5. Отдельные проекты: Arabic/Myanmar/RTL-UI (witchhunt), обновление SDK.
 6. Из сверки Folio (11-23): PIN-блокировка и защищённые книги, полки/автостатусы, личный словарь, heatmap на главной, цепочка запасных шрифтов.
 7. Вне объёма без отдельного решения: протокол FolioLink, игры, LocalSend, принтер, Pomodoro, платы других производителей.
+
+| Detailed weather (moon, 48 h graph, rich daily rows) | paperio WeatherActivity | taken (own implementation, `lib/Weather/MoonPhase.h`) |

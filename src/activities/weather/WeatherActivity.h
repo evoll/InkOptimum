@@ -3,7 +3,7 @@
 #include "activities/Activity.h"
 #include "weather/WeatherService.h"
 
-// Weather screen: page 1 = current conditions + next hours, page 2 = 24 h graph, page 3 = daily forecast.
+// Weather screen: page 1 = current conditions + next hours, page 2 = 48 h graph, page 3 = daily forecast.
 // Shows cached data right away; Confirm (or a tap on "Refresh") fetches fresh data over Wi-Fi.
 class WeatherActivity final : public Activity {
  public:
