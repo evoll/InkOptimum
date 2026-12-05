@@ -37,7 +37,7 @@ class DiagnosticManager {
   static constexpr const char* LOG_PATH = "/diagnostics/inkopt.log";
   static constexpr const char* OLD_LOG_PATH = "/diagnostics/inkopt.log.old";
   static constexpr const char* REPORT_PATH = "/diagnostics/inkopt-diagnostic.txt";
-  static constexpr const char* SUPPORT_PATH = "/diagnostics/inkoptimum-support.json";
+  static constexpr const char* SUPPORT_PATH = "/inkoptimum-support.json";
 
  private:
   uint8_t flags_ = 0;

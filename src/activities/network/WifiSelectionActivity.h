@@ -103,6 +103,8 @@ class WifiSelectionActivity final : public Activity {
   std::string getSignalStrengthIndicator(int32_t rssi) const;
 
   void onComplete(bool connected);
+  void saveSelectedNetwork();
+  bool longPressFired = false;
 
  public:
   explicit WifiSelectionActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, bool autoConnect = true)

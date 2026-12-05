@@ -1067,6 +1067,9 @@ enum class StrId : uint16_t {
   STR_RULED_LINES,
   STR_CAT_CONNECTIVITY,
   STR_USE_BOOK_METADATA,
+  STR_WIFI_NETWORK_SAVED,
+  STR_WIFI_ALREADY_SAVED,
+  STR_SHELVES_HINT,
   // Sentinel - must be last
   _COUNT
 };
@@ -1096,7 +1099,7 @@ inline LangStrings getLanguageStrings(Language lang) {
 }
 
 // FNV-1a hash of the ordered StrId names (SD language pack compatibility check)
-constexpr uint32_t I18N_KEY_HASH = 0x25A1D317u;
+constexpr uint32_t I18N_KEY_HASH = 0xE90A1E75u;
 
 // Helper function to get language count
 constexpr uint8_t getLanguageCount() { return static_cast<uint8_t>(Language::_COUNT); }

@@ -21,6 +21,7 @@
 #include "MappedInputManager.h"
 #include "SdCardFontSystem.h"
 #include "WifiCredentialStore.h"
+#include "activities/home/BookActions.h"
 #include "activities/util/KeyboardEntryActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
@@ -711,6 +712,11 @@ void WifiSelectionActivity::checkConnectionStatus() {
     {
       RenderLock lock(*this);
       WIFI_STORE.setLastConnectedSsid(selectedSSID);
+      // Every network we managed to join is remembered (open ones too): no "save password?" question any more.
+      // A password the user just typed replaces an older saved one; a saved password is never overwritten by empty.
+      if (!usedSavedPassword && (!enteredPassword.empty() || !WIFI_STORE.hasSavedCredential(selectedSSID))) {
+        WIFI_STORE.addCredential(selectedSSID, enteredPassword);
+      }
     }
 
     // Plugin events queued while offline go out on any new connection.
@@ -719,7 +725,7 @@ void WifiSelectionActivity::checkConnectionStatus() {
 
     // If we entered a new password, ask if user wants to save it
     // Otherwise, immediately complete so parent can start web server
-    if (!usedSavedPassword && !enteredPassword.empty()) {
+    if (false && !usedSavedPassword && !enteredPassword.empty()) {  // superseded by the automatic save above
       state = WifiSelectionState::SAVE_PROMPT;
       savePromptSelection = 0;  // Default to "Yes"
       requestUpdate();
@@ -1112,6 +1118,36 @@ void WifiSelectionActivity::loop() {
       touchActivate = touch.activate;
     }
 
+    // Long press (hold Confirm, or long tap on a row) on a network that is not saved yet: offer to remember it.
+    if (!networks.empty()) {
+      bool longPress = false;
+      if (longPressFired) {
+        if (!mappedInput.isPressed(MappedInputManager::Button::Confirm)) longPressFired = false;
+        if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) return;  // swallow the release
+      } else if (mappedInput.isPressed(MappedInputManager::Button::Confirm) && mappedInput.getHeldTime() >= 800) {
+        longPressFired = true;
+        longPress = true;
+      }
+      int lx = 0, ly = 0;
+      if (mappedInput.hasTouch() && mappedInput.wasScreenLongPress(lx, ly)) {
+        const auto metrics = UITheme::getInstance().getMetrics();
+        const Rect screen = UITheme::getInstance().getScreenSafeArea(renderer, true, false);
+        const int contentTop =
+            screen.y + metrics.topPadding + metrics.headerHeight + metrics.tabBarHeight + metrics.verticalSpacing;
+        const int pageItems = std::max(1, (screen.height - contentTop - metrics.verticalSpacing * 2) / metrics.listRowHeight);
+        const int pageStart = (static_cast<int>(selectedNetworkIndex) / pageItems) * pageItems;
+        const int idx = pageStart + (ly - contentTop) / metrics.listRowHeight;
+        if (ly >= contentTop && idx >= 0 && idx < static_cast<int>(networks.size())) {
+          selectedNetworkIndex = static_cast<size_t>(idx);
+          longPress = true;
+        }
+      }
+      if (longPress) {
+        saveSelectedNetwork();
+        return;
+      }
+    }
+
     // Check for Back button to exit (cancel)
     if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
       onComplete(false);
@@ -1156,6 +1192,41 @@ void WifiSelectionActivity::loop() {
       requestUpdate();
     });
   }
+}
+
+void WifiSelectionActivity::saveSelectedNetwork() {
+  if (selectedNetworkIndex >= networks.size()) return;
+  const std::string ssid = networks[selectedNetworkIndex].ssid;
+  const bool encrypted = networks[selectedNetworkIndex].isEncrypted;
+  if (WIFI_STORE.hasSavedCredential(ssid)) {
+    BookActions::drawToast(renderer, tr(STR_WIFI_ALREADY_SAVED));
+    delay(900);
+    requestUpdate();
+    return;
+  }
+  const auto store = [this, ssid](const std::string& password) {
+    bool ok;
+    {
+      RenderLock lock(*this);
+      ok = WIFI_STORE.addCredential(ssid, password);
+    }
+    if (ok && selectedNetworkIndex < networks.size()) networks[selectedNetworkIndex].hasSavedPassword = true;
+    BookActions::drawToast(renderer, ok ? tr(STR_WIFI_NETWORK_SAVED) : tr(STR_ERROR_GENERAL_FAILURE));
+    delay(900);
+    requestUpdate();
+  };
+  if (!encrypted) {
+    store("");
+    return;
+  }
+  state = WifiSelectionState::PASSWORD_ENTRY;  // render() skips this state while the keyboard is up
+  startActivityForResult(std::make_unique<KeyboardEntryActivity>(renderer, mappedInput, tr(STR_ENTER_WIFI_PASSWORD), "",
+                                                                 64, InputType::Password),
+                         [this, store](const ActivityResult& result) {
+                           state = WifiSelectionState::NETWORK_LIST;
+                           if (!result.isCancelled) store(std::get<KeyboardResult>(result.data).text);
+                           requestUpdate();
+                         });
 }
 
 std::string WifiSelectionActivity::getSignalStrengthIndicator(const int32_t rssi) const {

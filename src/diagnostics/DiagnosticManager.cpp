@@ -58,7 +58,6 @@ void DiagnosticManager::rotateIfNeeded() {
 
 void DiagnosticManager::append(const String& line) {
   if (!developerMode() || !Storage.ready()) return;
-  Storage.ensureDirectoryExists("/diagnostics");
   rotateIfNeeded();
   String existing;
   if (Storage.exists(LOG_PATH)) existing = Storage.readFile(LOG_PATH);

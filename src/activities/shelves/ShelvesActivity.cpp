@@ -238,6 +238,17 @@ void ShelvesActivity::render(RenderLock&&) {
         [&books](int i) { return UITheme::getFileIcon(books[static_cast<size_t>(i)]); });
   }
 
+  // What shelves are and how to fill them (shown while there is nothing to read it from).
+  if (openShelf_ < 0 ? store_.shelves().empty() : rows == 0) {
+    const int hintTop = openShelf_ < 0 ? contentTop + metrics.listRowHeight * 2 : contentTop + 60;
+    const auto lines = renderer.wrappedText(UI_10_FONT_ID, tr(STR_SHELVES_HINT), safeArea.width - metrics.contentSidePadding * 2, 6);
+    int y = hintTop;
+    for (const auto& line : lines) {
+      renderer.drawText(UI_10_FONT_ID, metrics.contentSidePadding, y, line.c_str());
+      y += renderer.getLineHeight(UI_10_FONT_ID);
+    }
+  }
+
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), tr(STR_OPEN), tr(STR_DIR_UP), tr(STR_DIR_DOWN));
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   renderer.displayBuffer();

@@ -633,3 +633,12 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 - Note: `Logging.h` macros cannot be used from `lib/hal` (link error `MySerialImpl::printf`); log from `lib/GfxRenderer` or `src/`.
 - Support-file attempt log (Diagnostics → Save support file) showed no errors, only the optional missing `/.inkopt/diagnostics.cfg`; outcome shown on screen was not reported.
 - Builds: flash 89.5% 89.8% 90.1% (x4classic/x4pro/x3x4), 0 errors. Not device-tested.
+
+## 2026-12-05 (75) — Wi-Fi auto-save + long-press save, support file location, Shelves hint
+
+- Wi-Fi: every network joined successfully is saved automatically (open networks too, with an empty password); the "Save password for next time?" prompt is gone (code path kept but disabled). A newly typed password replaces the saved one; an empty one never overwrites a saved password. (`WifiSelectionActivity::checkConnectionStatus`)
+- Wi-Fi list: long press (hold Confirm ≥ 0.8 s, or long tap on a row on X4 Pro) on a network that is not saved: open network → saved at once; secured → password keyboard, then saved WITHOUT connecting; already saved → toast. New strings `STR_WIFI_NETWORK_SAVED`, `STR_WIFI_ALREADY_SAVED`. Left still opens "Forget" for saved networks.
+- Support file: `Save support file` now writes `/inkoptimum-support.json` in the card root next to `crash_report.txt` instead of creating a `/diagnostics` folder (assumed meaning of "this moment should be fixed" — to be confirmed). Existing `/diagnostics` folders are left alone.
+- Apps → Shelves: the feature works as before (user book lists; filled via the book long-press menu "Add to shelf"); the screen now explains this (`STR_SHELVES_HINT`) when there are no shelves / the shelf is empty. The report "nothing can be pressed" is NOT reproduced from code; needs a description of what was pressed.
+- Refresh logging (entry 74) read from the user's log: list screens issue ONE displayBuffer per update (ra 0x42201424 for Settings lists, 0x4219bc02 Home, 0x421adc54 Wi-Fi); the earlier "3 DRF per update" came from several updates in a row (e.g. each Up/Down/ready flag), not from one call. Diagnostic log line kept.
+- Builds: flash 89.5% 89.8% 90.1% (x4classic/x4pro/x3x4), 0 errors. Not device-tested.
