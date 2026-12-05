@@ -279,7 +279,7 @@ void SettingsActivity::rebuildSettingsLists() {
   controlsFrontButtonSettings = buildControlsFrontButtonSettingsList(allSettings);
   controlsSideButtonSettings = buildControlsSideButtonSettingsList(allSettings);
 
-  if (controlsPowerSettings.size() < 2 || controlsPowerSettings.size() > 3 ||
+  if (controlsPowerSettings.size() < 2 || controlsPowerSettings.size() > 6 ||
       (BoardConfig::isX4Pro() && controlsHomeButtonSettings.size() != 2) ||
       controlsFrontButtonSettings.size() != 6 || controlsSideButtonSettings.size() != 3) {
     LOG_ERR("SET", "Unexpected controls submenu counts: power=%u home=%u front=%u side=%u",

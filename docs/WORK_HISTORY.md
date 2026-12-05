@@ -616,3 +616,12 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 - Crash report (x4classic, 1.1.10, ELF sha 29014661c matched our build): `abort()` from `std::terminate` ← `__cxa_throw` ← `std::__throw_length_error` ← `std::string(...)` inside a `LibraryActivity::render` list-row lambda (`LyraTheme::drawList` → `std::function` → `basic_string`). Stack held 0xBAAD5678 heap-poison. Cause: `LibraryActivity::rebuild()/onExit()` replaced `list`/`authors` on the main loop while the render task (other core) was reading them → dangling data → garbage string length. Fix: both now run under `RenderLock`. This is also the most likely source of the earlier "heap corruption" family of crashes in list screens; the Diagnostics crash (entry 71) is a separate, still unconfirmed report.
 - Logging: release envs had `LOG_LEVEL=-1` (no serial log), so the emulator console showed only the NVS error. Release now builds with `-DENABLE_SERIAL_LOG -DLOG_LEVEL=1` (ERR+INF, same as developer): boot/SD/RTC/display lines and the `[DIAG] heap integrity` probes appear. Cost ≈ +1.4% flash.
 - Builds: flash 89.5% 89.8% 90.1% (x4classic/x4pro/x3x4), 0 errors; native 1089/1089 (no native code touched).
+
+## 2026-12-05 (73) — buttons reacting "every other press": 10 ms poll on USB power
+
+- Report (emulator, X4 Pro, "Sunlight fading fix" off): page-turn/list buttons react only to every other press; log shows exactly one DRF per handled press, no POF (so entry 72's finding "POF after every refresh" was the fading-fix default, confirmed).
+- Cause: `loop()` in `src/main.cpp` slept `delay(usbPoweredX4 ? 50 : 10)` in the non-skip branch, i.e. on USB power (always true in the emulator, and when charging) the buttons were polled every ~50–60 ms regardless of activity. A short tap (emulator key click, quick finger tap) that starts and ends between two polls is never seen. CrossPoint polls every 10 ms while active.
+- Fix: poll every 10 ms on USB power too (no battery to save there); the battery path is unchanged (10 ms active, 10 MHz + 50 ms after 500 ms idle).
+- Also: the sanity check in `SettingsActivity` (`Unexpected controls submenu counts: power=4 …`) accepted 2–3 power rows; the list has 4 → widened to 2–6, so the false ERR line is gone.
+- Open question to the user: default of `fadingFix` (1 now, CrossPoint 0).
+- Builds: flash 89.5% 89.8% 90.1% (x4classic/x4pro/x3x4), 0 errors. Not device-tested.

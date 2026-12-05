@@ -1903,7 +1903,9 @@ void loop() {
       delay(50);
     } else {
       powerManager.setPowerSaving(false);
-      delay(usbPoweredX4 ? 50 : 10);
+      // On USB power there is no battery to save, and a 50 ms poll period drops short taps (emulator key
+      // clicks, quick finger taps): poll every 10 ms like the active case.
+      delay(10);
     }
   }
 }
