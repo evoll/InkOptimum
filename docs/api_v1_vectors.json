@@ -1,0 +1,92 @@
+{
+  "spec": "docs/API_V1.md",
+  "generator": "tool/gen_vectors.py",
+  "emptySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "pairing": {
+    "note": "TEST ONLY keys. aPriv/dPriv are raw 32-byte X25519 private keys (clamped by the library).",
+    "mac": "aabbccddeeff",
+    "deviceId": "1e6eae2cdb17bddf",
+    "deviceIdRule": "SHA-256(mac || 'inkoptimum')[0:8]",
+    "aPriv": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+    "aPub": "07a37cbc142093c8b755dc1b10e86cb426374ad16aa853ed0bdfc0b2b86d1c7c",
+    "aPubB64": "B6N8vBQgk8i3VdwbEOhstCY3StFqqFPtC9/AsrhtHHw=",
+    "dPriv": "8182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0",
+    "dPub": "883186b800b41d5cf0429695da9b3cc4f328ebcd184a6e482fa578c103f06c77",
+    "dPubB64": "iDGGuAC0HVzwQpaV2ps8xPMo680YSm5IL6V4wQPwbHc=",
+    "commit": "aaa8fff703b50b2297f4f6e13508f72420d96fd01ebb84cb074449caaef64041",
+    "commitB64": "qqj/9wO1CyKX9PbhNQj3JCDZb9Aeu4TLB0RJyq72QEE=",
+    "shared": "c639664aff13ee2696db677b30b74d56103f38953ef4b5c50b87e2ac31b37367",
+    "transcript": "f75f4545b8f784316d5fe6a70b1bbbf5c83209dad391c0d61c1eb09511062bbd",
+    "K": "c608f00e1d001ca76b057332d22316aba561660b315068202d5372f622f70a11",
+    "sasRaw": "cb9572eb",
+    "sas": "569 131",
+    "proof": "80b52f8e5eca1c2d42a99fda89690b17dfff9cf2ce4137ae4b636f14f280eb66",
+    "proofB64": "gLUvjl7KHC1CqZ/aiWkLF9//nPLOQTeuS2NvFPKA62Y=",
+    "negative": {
+      "wrongAPub": "64b101b1d0be5a8704bd078f9895001fc03e8e9f9522f188dd128d9846d48466",
+      "note": "SHA-256(wrongAPub) must NOT equal commit: the device rejects pair/reveal with 400 bad_request"
+    }
+  },
+  "session": {
+    "pairId": "a1b2c3d4",
+    "sid": "01020304",
+    "cnonce": "101112131415161718191a1b1c1d1e1f",
+    "cnonceB64": "EBESExQVFhcYGRobHB0eHw==",
+    "snonce": "b0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+    "snonceB64": "sLGys7S1tre4ubq7vL2+vw==",
+    "macReq": "85f4f0e6f8838a4bc2a347fcd52bf77f67bb84bb8d6e1228873efd75fee33c38",
+    "macReqB64": "hfTw5viDikvCo0f81Sv3f2e7hLuNbhIohz79df7jPDg=",
+    "macResp": "86814c89e7318d629a7b6c279ef9dfa7916f61a694c95a985826519fb0e579de",
+    "macRespB64": "hoFMiecxjWKae2wnnvnfp5FvYaaUyVqYWCZRn7Dled4=",
+    "SK": "8215de9c5274f6609c62be2f6475c333798225c773891dbb17ccec7ee468cfbd"
+  },
+  "signing": [
+    {
+      "comment": "GET without body: hash of the empty string",
+      "ctr": 1,
+      "method": "GET",
+      "target": "/api/v1/status",
+      "body": "",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "canonical": "1\nGET\n/api/v1/status\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sig": "e50e3527c74a5feb331718c5772a10513ecb73e604230ae984bdb12c23917c2e",
+      "authorization": "InkSig sid=AQIDBA,ctr=1,sig=5Q41J8dKX-szFxjFdyoQUT7Lc-YEIwrphL2xLCORfC4"
+    },
+    {
+      "comment": "query is signed exactly as sent (percent-encoding preserved)",
+      "ctr": 2,
+      "method": "GET",
+      "target": "/api/v1/files?path=%2FBooks&offset=0&limit=16",
+      "body": "",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "canonical": "2\nGET\n/api/v1/files?path=%2FBooks&offset=0&limit=16\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sig": "717badf23cc0bc4b5077ea751bb67db2375f755091312368ac73b29f78f62c34",
+      "authorization": "InkSig sid=AQIDBA,ctr=2,sig=cXut8jzAvEtQd-p1G7Z9sjdfdVCRMSNorHOyn3j2LDQ"
+    },
+    {
+      "comment": "JSON body with non-ASCII; hash is over the raw UTF-8 bytes",
+      "ctr": 3,
+      "method": "POST",
+      "target": "/api/v1/files/delete",
+      "body": "{\"paths\":[\"/Books/a.epub\",\"/Books/пример.fb2\"]}",
+      "bodySha256": "97aa4fad16eaf5f2b417e7d45446feb39ad1be1745dbc3092c72c8de8694758c",
+      "canonical": "3\nPOST\n/api/v1/files/delete\n97aa4fad16eaf5f2b417e7d45446feb39ad1be1745dbc3092c72c8de8694758c",
+      "sig": "24abbd3c2b68dc73e87a5402ccf4aa0fa2045a038c5c793e95b8b4640f918587",
+      "authorization": "InkSig sid=AQIDBA,ctr=3,sig=JKu9PCto3HPoelQCzPSqD6IEWgOMXHk-lbi0ZA-RhYc"
+    },
+    {
+      "comment": "upload: the body hash comes from the X-Ink-Body-Sha256 header, not from the multipart body",
+      "ctr": 4,
+      "method": "POST",
+      "target": "/api/v1/files/upload?path=%2FBooks",
+      "body": "",
+      "bodySha256": "3b6eb4f5d58f6f92ce5af4d4a40ce126f9f69eae1bf579b49980dfe1f5c392e4",
+      "canonical": "4\nPOST\n/api/v1/files/upload?path=%2FBooks\n3b6eb4f5d58f6f92ce5af4d4a40ce126f9f69eae1bf579b49980dfe1f5c392e4",
+      "sig": "ecfdbd42f96feac12730770a005060dfc3ffdb140d1de46561d3a732bcb2fc89",
+      "authorization": "InkSig sid=AQIDBA,ctr=4,sig=7P29Qvlv6sEnMHcKAFBg38P_2xQNHeRlYdOnMryy_Ik",
+      "header": {
+        "X-Ink-Body-Sha256": "3b6eb4f5d58f6f92ce5af4d4a40ce126f9f69eae1bf579b49980dfe1f5c392e4"
+      }
+    }
+  ]
+}

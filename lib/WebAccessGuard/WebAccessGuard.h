@@ -67,7 +67,7 @@ inline bool isSecretPath(std::string_view path) {
     if (i + 1 >= segs.size()) return false;  // the folder itself is not a secret (listing is filtered)
     const std::string name = detail::stripTrailingDotsAndSpaces(segs[i + 1]);
     static constexpr std::string_view kSecretPrefixes[] = {"wifi",    "koreader", "kosync", "opds",
-                                                           "settings", "inkopt-settings", "lcp"};
+                                                           "settings", "inkopt-settings", "lcp", "companion"};
     for (const auto prefix : kSecretPrefixes) {
       if (detail::startsWith(name, prefix)) return true;
     }

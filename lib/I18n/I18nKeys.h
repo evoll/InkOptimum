@@ -94,7 +94,6 @@ enum class StrId : uint16_t {
   STR_HOTSPOT_MODE,
   STR_CONNECT_WIFI_HINT,
   STR_OPEN_URL_HINT,
-  STR_COMPANION_PAIR_CODE,
   STR_OR_HTTP_PREFIX,
   STR_SCAN_QR_HINT,
   STR_CALIBRE_WIRELESS,
@@ -1079,6 +1078,14 @@ enum class StrId : uint16_t {
   STR_WIFI_ALREADY_SAVED,
   STR_SHELVES_HINT,
   STR_WEATHER_NEXT_FULL_MOON,
+  STR_PHONE_LINK,
+  STR_PHONE_LINK_HINT,
+  STR_PHONE_LINK_PAIR_NEW,
+  STR_PHONE_LINK_WAITING,
+  STR_PHONE_LINK_COMPARE,
+  STR_PHONE_LINK_LOCKED,
+  STR_PHONE_LINK_DONE,
+  STR_PHONE_LINK_PAIRED_COUNT,
   // Sentinel - must be last
   _COUNT
 };
@@ -1108,7 +1115,7 @@ inline LangStrings getLanguageStrings(Language lang) {
 }
 
 // FNV-1a hash of the ordered StrId names (SD language pack compatibility check)
-constexpr uint32_t I18N_KEY_HASH = 0xEE18673Au;
+constexpr uint32_t I18N_KEY_HASH = 0x0FD32CC9u;
 
 // Helper function to get language count
 constexpr uint8_t getLanguageCount() { return static_cast<uint8_t>(Language::_COUNT); }

@@ -6,7 +6,7 @@ using web_access::isSecretPath;
 
 TEST(WebAccessGuard, BlocksCredentialFiles) {
   for (const char* p : {"/.inkopt/wifi.json", "/.inkopt/wifi.bin", "/.inkopt/wifi.bin.bak", "/.inkopt/koreader.json",
-                        "/.inkopt/koreader.bin", "/.inkopt/kosync_ext", "/.inkopt/opds.json", "/.inkopt/opds/x.json",
+                        "/.inkopt/koreader.bin", "/.inkopt/kosync_ext", "/.inkopt/opds.json", "/.inkopt/companion-pairs.txt", "/.inkopt/opds/x.json",
                         "/.inkopt/settings.json", "/.inkopt/inkopt-settings.json", "/.inkopt/lcp_device.json",
                         "/.inkopt/lcp_passphrases.json"}) {
     EXPECT_TRUE(isSecretPath(p)) << p;

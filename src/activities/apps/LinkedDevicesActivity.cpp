@@ -1,7 +1,6 @@
 #include "LinkedDevicesActivity.h"
 
 #include <GfxRenderer.h>
-#include <HalStorage.h>
 #include <I18n.h>
 
 #include <memory>
@@ -10,17 +9,17 @@
 #include "activities/util/ConfirmationActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
-#include "network/CompanionApi.h"
-
-namespace {
-constexpr const char* TOKENS_PATH = "/.crosspoint/companion_tokens.txt";
-}
+#include "network/CompanionV1Server.h"
 
 void LinkedDevicesActivity::load() {
-  store_ = companion::TokenStore();
-  if (!Storage.exists(TOKENS_PATH)) return;
-  const String text = Storage.readFile(TOKENS_PATH);
-  if (text.length()) store_.load(std::string(text.c_str(), text.length()));
+  companionv1::reloadPairs();
+  rows_.clear();
+  for (const auto& r : companionv1::pairs().all()) {
+    inkv1::PairRecord row;
+    row.pairId = r.pairId;
+    row.name = r.name;  // K is deliberately not copied
+    rows_.push_back(std::move(row));
+  }
 }
 
 void LinkedDevicesActivity::onEnter() {
@@ -32,22 +31,19 @@ void LinkedDevicesActivity::onEnter() {
 
 void LinkedDevicesActivity::onExit() {
   Activity::onExit();
-  store_ = companion::TokenStore();
+  rows_.clear();
 }
 
 void LinkedDevicesActivity::revokeSelected() {
-  if (selected_ >= store_.tokens().size()) return;
-  const std::string id = store_.tokens()[selected_].id;
-  const std::string name = store_.tokens()[selected_].name;
+  if (selected_ >= rows_.size()) return;
+  const std::string id = rows_[selected_].pairId;
+  const std::string name = rows_[selected_].name;
   startActivityForResult(std::make_unique<ConfirmationActivity>(renderer, mappedInput, tr(STR_UNPAIR_DEVICE), name),
                          [this, id](const ActivityResult& r) {
                            if (r.isCancelled) return;
-                           if (store_.revoke(id)) {
-                             Storage.mkdir("/.crosspoint");
-                             Storage.writeFile(TOKENS_PATH, store_.serialize().c_str());
-                             companionapi::invalidateTokens();
-                           }
-                           const size_t n = store_.tokens().size();
+                           companionv1::forgetPair(id);
+                           load();
+                           const size_t n = rows_.size();
                            selected_ = n == 0 ? 0 : (selected_ >= n ? n - 1 : selected_);
                          });
 }
@@ -64,7 +60,7 @@ void LinkedDevicesActivity::loop() {
     revokeSelected();
     return;
   }
-  const int n = static_cast<int>(store_.tokens().size());
+  const int n = static_cast<int>(rows_.size());
   if (n == 0) return;
   nav_.onNextRelease([this, n] {
     selected_ = ButtonNavigator::nextIndex(static_cast<int>(selected_), n);
@@ -84,14 +80,14 @@ void LinkedDevicesActivity::render(RenderLock&&) {
                  tr(STR_LINKED_DEVICES));
   const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
   const int contentHeight = safeArea.y + safeArea.height - contentTop - metrics.verticalSpacing;
-  const size_t rows = store_.tokens().size();
+  const size_t rows = rows_.size();
   if (rows == 0) {
     renderer.drawText(UI_10_FONT_ID, metrics.contentSidePadding, contentTop + 20, tr(STR_NO_LINKED_DEVICES));
   } else {
     GUI.drawList(
         renderer, Rect{safeArea.x, contentTop, safeArea.width, contentHeight}, rows, selected_,
-        [this](int i) { return store_.tokens()[static_cast<size_t>(i)].name; }, nullptr, nullptr,
-        [this](int i) { return store_.tokens()[static_cast<size_t>(i)].id; });
+        [this](int i) { return rows_[static_cast<size_t>(i)].name; }, nullptr, nullptr,
+        [this](int i) { return rows_[static_cast<size_t>(i)].pairId; });
   }
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), rows ? tr(STR_UNPAIR_DEVICE) : "", tr(STR_DIR_UP), tr(STR_DIR_DOWN));
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);

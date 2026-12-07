@@ -2,7 +2,6 @@
 
 #include <Memory.h>
 
-#include "CompanionApi.h"
 #include "MultipartRoute.h"
 #include <PluginItems.h>
 #include "util/UrlUtils.h"
@@ -297,12 +296,11 @@ void InkOptimumWebServer::begin() {
     });
   }
 
-  // Optional password (Settings > System > Web password): HTTP Basic for everything except /api/v1/*, which has its
-  // own bearer tokens (and an open /api/v1/info). Browsers prompt once and then resend the credentials, so the web
-  // pages, their fetch() calls and WebDAV clients keep working.
+  // Optional password (Settings > System > Web password): HTTP Basic for everything. Browsers prompt once and then
+  // resend the credentials, so the web pages, their fetch() calls and WebDAV clients keep working. The phone-link API
+  // (/api/v1/*) is a separate server (Apps > Phone link) and is not served here.
   server->addMiddleware([](WebServer& s, Middleware::Callback next) {
     if (SETTINGS.webPassword[0] == '\0') return next();
-    if (s.uri().startsWith("/api/v1/")) return next();
     if (s.authenticate("inkoptimum", SETTINGS.webPassword)) return next();
     s.requestAuthentication(BASIC_AUTH, "InkOptimum");
     return true;
@@ -324,7 +322,6 @@ void InkOptimumWebServer::begin() {
   server->on("/style.css", HTTP_GET, [this] { handleStyleCss(); });
   server->on("/logo.png", HTTP_GET, [this] { handleLogo(); });
 
-  companionapi::registerRoutes(*server);
   server->on("/api/status", HTTP_GET, [this] { handleStatus(); });
   server->on("/api/diagnostics", HTTP_GET, [this] { handleDiagnostics(); });
   server->on("/api/files", HTTP_GET, [this] { handleFileListData(); });
@@ -479,7 +476,6 @@ void InkOptimumWebServer::abortWsUpload(const char* tag) {
 }
 
 void InkOptimumWebServer::stop() {
-  companionapi::reset();
   if (!running || !server) {
     LOG_DBG("WEB", "stop() called but already stopped (running=%d, server=%p)", running, server.get());
     return;
