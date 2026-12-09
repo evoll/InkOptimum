@@ -267,7 +267,11 @@ void appendGridMenuItems(HomeMenuEntries& items) {
   items.push({tr(STR_SETTINGS_TITLE), Settings, HomeMenuAction::Settings});
 }
 
-void appendHomeMenuItems(HomeMenuEntries& items, bool hasOpdsServers, bool hasReadingStats, bool hasBookmarks) {
+// Every theme shows the same short menu as the main (Optimum) theme: Library (its Recent tab replaces the old
+// "Recent books" entry), Apps (Weather, Reading stats, Bookmarks, OPDS, File transfer, shelves and the plugins are
+// listed there), Settings. Search stays optional on the list themes.
+void appendHomeMenuItems(HomeMenuEntries& items, [[maybe_unused]] bool hasOpdsServers,
+                         [[maybe_unused]] bool hasReadingStats, [[maybe_unused]] bool hasBookmarks) {
   if (isOptimumTheme()) {
     appendGridMenuItems(items);
     return;
@@ -276,31 +280,11 @@ void appendHomeMenuItems(HomeMenuEntries& items, bool hasOpdsServers, bool hasRe
   if (SETTINGS.showHomeSearch) {
     items.push({tr(STR_SEARCH_FILES), Search, HomeMenuAction::SearchFiles});
   }
-  // The Library has a Recent tab: show the separate Recent books entry only when the Library entry is off.
-  if (!libraryEntryVisible()) {
-    items.push({tr(STR_MENU_RECENT_BOOKS), Recent, HomeMenuAction::RecentBooks});
-  }
-
-  if (hasOpdsServers) {
-    items.push({tr(STR_OPDS_BROWSER), Library, HomeMenuAction::OpdsBrowser});
-  }
-  if (hasReadingStats) {
-    items.push({tr(STR_READING_STATS), Chart, HomeMenuAction::ReadingStats});
-  }
-  if (hasBookmarks) {
-    items.push({tr(STR_BOOKMARKS), BookmarkIcon, HomeMenuAction::Bookmarks});
-  }
-  if (weatherEntryVisible()) {
-    items.push({tr(STR_WEATHER), Weather, HomeMenuAction::Weather});
-  }
-  if (libraryEntryVisible()) {
-    items.push({tr(STR_LIBRARY), Book, HomeMenuAction::LibraryScreen});
-  }
+  items.push({tr(STR_LIBRARY), Book, HomeMenuAction::LibraryScreen});
+  items.push({tr(STR_APPS), Library, HomeMenuAction::Apps});
   if (pluginsEntryVisible()) {
     items.push({tr(STR_PLUGINS), Folder, HomeMenuAction::Plugins});
   }
-
-  items.push({tr(STR_FILE_TRANSFER), Transfer, HomeMenuAction::FileTransfer});
   items.push({tr(STR_SETTINGS_TITLE), Settings, HomeMenuAction::Settings});
 }
 
@@ -310,36 +294,17 @@ HomeMenuEntries buildHomeMenuItems(bool hasOpdsServers, bool hasReadingStats, bo
   return items;
 }
 
-HomeMenuEntries buildMinimalMenuItems(bool hasOpdsServers, bool hasReadingStats, bool hasBookmarks) {
+HomeMenuEntries buildMinimalMenuItems([[maybe_unused]] bool hasOpdsServers, [[maybe_unused]] bool hasReadingStats,
+                                      [[maybe_unused]] bool hasBookmarks) {
   HomeMenuEntries items;
-  // The Library has a Recent tab: show the separate Recent books entry only when the Library entry is off.
-  if (!libraryEntryVisible()) {
-    items.push({tr(STR_MENU_RECENT_BOOKS), Recent, HomeMenuAction::RecentBooks});
-  }
+  items.push({tr(STR_LIBRARY), Book, HomeMenuAction::LibraryScreen});
   if (SETTINGS.showHomeSearch) {
     items.push({tr(STR_SEARCH_FILES), Search, HomeMenuAction::SearchFiles});
   }
-
-  if (hasOpdsServers) {
-    items.push({tr(STR_OPDS_BROWSER), Library, HomeMenuAction::OpdsBrowser});
-  }
-  if (hasBookmarks) {
-    items.push({tr(STR_BOOKMARKS), BookmarkIcon, HomeMenuAction::Bookmarks});
-  }
-  if (hasReadingStats) {
-    items.push({tr(STR_READING_STATS), Chart, HomeMenuAction::ReadingStats});
-  }
-  if (weatherEntryVisible()) {
-    items.push({tr(STR_WEATHER), Weather, HomeMenuAction::Weather});
-  }
-  if (libraryEntryVisible()) {
-    items.push({tr(STR_LIBRARY), Book, HomeMenuAction::LibraryScreen});
-  }
+  items.push({tr(STR_APPS), Library, HomeMenuAction::Apps});
   if (pluginsEntryVisible()) {
     items.push({tr(STR_PLUGINS), Folder, HomeMenuAction::Plugins});
   }
-
-  items.push({tr(STR_FILE_TRANSFER), Transfer, HomeMenuAction::FileTransfer});
   return items;
 }
 
@@ -357,12 +322,11 @@ HomeMenuAction homeActionForInitialMenuItem(HomeMenuItem item) {
   switch (item) {
     case HomeMenuItem::FILE_BROWSER:
       return HomeMenuAction::BrowseFiles;
-    case HomeMenuItem::RECENTS:
-      return HomeMenuAction::RecentBooks;
-    case HomeMenuItem::OPDS_BROWSER:
-      return HomeMenuAction::OpdsBrowser;
+    case HomeMenuItem::RECENTS:  // the Recent tab lives in the Library now
+      return HomeMenuAction::LibraryScreen;
+    case HomeMenuItem::OPDS_BROWSER:  // OPDS and File transfer are started from Apps
     case HomeMenuItem::FILE_TRANSFER:
-      return HomeMenuAction::FileTransfer;
+      return HomeMenuAction::Apps;
     case HomeMenuItem::SETTINGS_MENU:
       return HomeMenuAction::Settings;
     case HomeMenuItem::NONE:

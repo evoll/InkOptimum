@@ -61,11 +61,8 @@ if not all(marker in clear_cache_text for marker in required_cache_preserve_mark
 
 # Minimal has its own home-menu builder. Keep Search visibility consistent
 # with every other theme and with the existing showHomeSearch setting.
-replace_once(
-    HOME_CPP,
-    '''HomeMenuEntries buildMinimalMenuItems(bool hasOpdsServers, bool hasReadingStats, bool hasBookmarks) {\n  HomeMenuEntries items;\n  items.push({tr(STR_MENU_RECENT_BOOKS), Recent, HomeMenuAction::RecentBooks});\n\n  if (hasOpdsServers) {\n''',
-    '''HomeMenuEntries buildMinimalMenuItems(bool hasOpdsServers, bool hasReadingStats, bool hasBookmarks) {\n  HomeMenuEntries items;\n  // The Library has a Recent tab: show the separate Recent books entry only when the Library entry is off.\n  if (!libraryEntryVisible()) {\n    items.push({tr(STR_MENU_RECENT_BOOKS), Recent, HomeMenuAction::RecentBooks});\n  }\n  if (SETTINGS.showHomeSearch) {\n    items.push({tr(STR_SEARCH_FILES), Search, HomeMenuAction::SearchFiles});\n  }\n\n  if (hasOpdsServers) {\n''',
-)
+# (The Minimal-theme menu patch that used to live here is obsolete: the menu is now built directly in
+# HomeActivity.cpp as Library / Search / Apps / Plugins.)
 
 # COVER_CUSTOM means "use the current book cover when one is available,
 # otherwise fall back to the user's custom sleep image". renderCoverSleepScreen

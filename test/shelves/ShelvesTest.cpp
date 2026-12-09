@@ -190,3 +190,26 @@ TEST(ShelvesApi, ValidPath) {
   EXPECT_FALSE(ShelfStore::validPath(std::string(256, 'x')));
   EXPECT_TRUE(ShelfStore::validPath(std::string(255, 'x')));
 }
+
+TEST(ShelvesApi, LineByLineLoadEqualsWholeTextLoad) {
+  ShelfStore::setRandomSource(fakeRandom);
+  ShelfStore a;
+  a.create("One");
+  a.create("Две");
+  a.addBook(0, "/a.epub");
+  a.addBook(1, "/б.epub");
+  const std::string text = a.serialize();
+  ShelfStore whole, lines;
+  whole.load(text);
+  lines.beginLoad();
+  size_t pos = 0;
+  while (pos < text.size()) {
+    size_t e = text.find('\n', pos);
+    if (e == std::string::npos) e = text.size();
+    lines.loadLine(text.substr(pos, e - pos));
+    pos = e + 1;
+  }
+  lines.endLoad();
+  EXPECT_EQ(lines.serialize(), whole.serialize());
+  EXPECT_EQ(lines.rev(), a.rev());
+}

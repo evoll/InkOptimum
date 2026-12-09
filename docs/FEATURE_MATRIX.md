@@ -118,3 +118,4 @@ Markdown, HTML-книги, XTC/XTCH, KOReader sync, OPDS (у нас и OPDS 2), 
 
 | Позиция чтения для приложения (`GET/POST /api/v1/progress*`, `bookId`) | docs/FIRMWARE_STAGE3.md | taken (own implementation, `lib/BookProgress`, `src/util/BookPosition`) |
 | Detailed weather (moon, 48 h graph, rich daily rows) | paperio WeatherActivity | taken (own implementation, `lib/Weather/MoonPhase.h`) |
+| Home menu of all themes = main theme set (Library, Apps; OPDS/transfer/stats/bookmarks/weather inside Apps) | own decision (user request 2026-12-09) | done (12-09) |

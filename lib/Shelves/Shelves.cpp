@@ -226,54 +226,66 @@ std::string ShelfStore::serialize() const {
   return o;
 }
 
-void ShelfStore::load(const std::string& text) {
+void ShelfStore::beginLoad() {
   shelves_.clear();
   rev_ = 0;
-  uint32_t fileRev = 0;
-  bool dirty = false;  // a legacy shelf got a derived id: that counts as a change
+  loadRev_ = 0;
+  loadDirty_ = false;
+}
+
+void ShelfStore::loadLine(const std::string& rawLine) {
+  std::string line = rawLine;
+  if (!line.empty() && line.back() == '\r') line.pop_back();
+  if (line.size() < 3 || line[1] != '\t') return;
+  const std::string value = line.substr(2);
+  if (line[0] == 'R') {
+    loadRev_ = static_cast<uint32_t>(strtoul(value.c_str(), nullptr, 10));
+  } else if (line[0] == 'S') {
+    std::string name = value, id;
+    const size_t tab = value.rfind('\t');
+    if (tab != std::string::npos && isHex8(value.substr(tab + 1))) {
+      name = value.substr(0, tab);
+      id = value.substr(tab + 1);
+    }
+    const std::string n = cleanName(name);
+    if (n.empty() || shelves_.size() >= kMaxShelves || nameTaken(n, static_cast<size_t>(-1))) {
+      shelves_.push_back({"", "", {}});  // keeps the slot so that following "B" lines are dropped; removed at the end
+      return;
+    }
+    if (id.empty() || idTaken(id)) {
+      // Stable id for a legacy shelf: derived from the name, so it is the same on every reload until saved.
+      uint32_t seed = fnv(lower(n));
+      do {
+        id = hex8(seed);
+        seed = seed * 1664525u + 1013904223u;
+      } while (idTaken(id));
+      loadDirty_ = true;
+    }
+    shelves_.push_back({id, n, {}});
+  } else if (line[0] == 'B' && !shelves_.empty() && !shelves_.back().name.empty()) {
+    auto& b = shelves_.back().books;
+    if (validPath(value) && b.size() < kMaxBooksPerShelf && std::find(b.begin(), b.end(), value) == b.end()) {
+      b.push_back(value);
+    }
+  }
+}
+
+void ShelfStore::endLoad() {
+  shelves_.erase(std::remove_if(shelves_.begin(), shelves_.end(), [](const Shelf& s) { return s.name.empty(); }),
+                 shelves_.end());
+  rev_ = loadRev_ + (loadDirty_ ? 1u : 0u);
+}
+
+void ShelfStore::load(const std::string& text) {
+  beginLoad();
   size_t pos = 0;
   while (pos < text.size()) {
     size_t e = text.find('\n', pos);
     if (e == std::string::npos) e = text.size();
-    std::string line = text.substr(pos, e - pos);
+    loadLine(text.substr(pos, e - pos));
     pos = e + 1;
-    if (!line.empty() && line.back() == '\r') line.pop_back();
-    if (line.size() < 3 || line[1] != '\t') continue;
-    const std::string value = line.substr(2);
-    if (line[0] == 'R') {
-      fileRev = static_cast<uint32_t>(strtoul(value.c_str(), nullptr, 10));
-    } else if (line[0] == 'S') {
-      std::string name = value, id;
-      const size_t tab = value.rfind('\t');
-      if (tab != std::string::npos && isHex8(value.substr(tab + 1))) {
-        name = value.substr(0, tab);
-        id = value.substr(tab + 1);
-      }
-      const std::string n = cleanName(name);
-      if (n.empty() || shelves_.size() >= kMaxShelves || nameTaken(n, static_cast<size_t>(-1))) {
-        shelves_.push_back({"", "", {}});  // keep the slot so that following "B" lines are dropped, removed below
-        continue;
-      }
-      if (id.empty() || idTaken(id)) {
-        // Stable id for a legacy shelf: derived from the name, so it is the same on every reload until saved.
-        uint32_t seed = fnv(lower(n));
-        do {
-          id = hex8(seed);
-          seed = seed * 1664525u + 1013904223u;
-        } while (idTaken(id));
-        dirty = true;
-      }
-      shelves_.push_back({id, n, {}});
-    } else if (line[0] == 'B' && !shelves_.empty() && !shelves_.back().name.empty()) {
-      auto& b = shelves_.back().books;
-      if (validPath(value) && b.size() < kMaxBooksPerShelf && std::find(b.begin(), b.end(), value) == b.end()) {
-        b.push_back(value);
-      }
-    }
   }
-  shelves_.erase(std::remove_if(shelves_.begin(), shelves_.end(), [](const Shelf& s) { return s.name.empty(); }),
-                 shelves_.end());
-  rev_ = fileRev + (dirty ? 1u : 0u);
+  endLoad();
 }
 
 }  // namespace shelves

@@ -187,7 +187,10 @@ void LibraryActivity::showBookMenu(const int index, const bool ignoreInitialConf
                     renderer, mappedInput, BookActions::confirmationHeading(StrId::STR_DELETE_CACHE), book.title),
                 [this, book, refresh](const ActivityResult& confirmation) {
                   if (!confirmation.isCancelled && BookActions::clearBookCache(book.path)) {
-                    BookActions::drawToast(renderer, tr(STR_BOOK_CACHE_DELETED));
+                    {
+                      RenderLock toastLock(*this);  // the handler runs beside the render task
+                      BookActions::drawToast(renderer, tr(STR_BOOK_CACHE_DELETED));
+                    }
                     delay(1000);
                   }
                   refresh();
@@ -199,7 +202,10 @@ void LibraryActivity::showBookMenu(const int index, const bool ignoreInitialConf
                     renderer, mappedInput, BookActions::confirmationHeading(StrId::STR_DELETE_BOOK_STATS), book.title),
                 [this, book, refresh](const ActivityResult& confirmation) {
                   if (!confirmation.isCancelled && BookActions::deleteBookStats(book.path)) {
-                    BookActions::drawToast(renderer, tr(STR_BOOK_STATS_DELETED));
+                    {
+                      RenderLock toastLock(*this);  // the handler runs beside the render task
+                      BookActions::drawToast(renderer, tr(STR_BOOK_STATS_DELETED));
+                    }
                     delay(1000);
                   }
                   refresh();
@@ -211,7 +217,10 @@ void LibraryActivity::showBookMenu(const int index, const bool ignoreInitialConf
           case FileBrowserAction::ToggleCompleted: {
             bool completed = false;
             if (BookActions::toggleEpubCompleted(book.path, book.title, completed)) {
-              BookActions::drawToast(renderer, completed ? tr(STR_MARKED_FINISHED) : tr(STR_MARKED_UNFINISHED));
+              {
+                RenderLock toastLock(*this);  // the handler runs beside the render task
+                BookActions::drawToast(renderer, completed ? tr(STR_MARKED_FINISHED) : tr(STR_MARKED_UNFINISHED));
+              }
               delay(1000);
             }
             refresh();

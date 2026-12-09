@@ -54,6 +54,10 @@ class ShelfStore {
 
   std::string serialize() const;
   void load(const std::string& text);
+  // The same, fed line by line (the file can be ~200 KB: it must not exist as one String on the heap).
+  void beginLoad();
+  void loadLine(const std::string& line);  // without the newline
+  void endLoad();
 
   static std::string cleanName(const std::string& in);
   static bool validPath(const std::string& path);  // non-empty, <= kMaxPathBytes, no control characters
@@ -64,6 +68,8 @@ class ShelfStore {
   std::string newId() const;
   std::vector<Shelf> shelves_;
   uint32_t rev_ = 0;
+  uint32_t loadRev_ = 0;
+  bool loadDirty_ = false;
 };
 
 }  // namespace shelves
