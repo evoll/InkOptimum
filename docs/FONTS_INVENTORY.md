@@ -12,7 +12,7 @@ not built in are `.cpfont` files from the SD-card catalogue (see FONTS_HOSTING.m
 | Developer test font (`TEST_FONTS_12_FONT_ID`) | DejaVu Sans | 12 | regular, bold, italic, bold italic | yes |
 | (unused) | Lexend Deca | 14 | regular, bold | headers present, **not included** in `all.h`; missing several Cyrillic glyphs (see `applyUiTextSize` in `main.cpp`) |
 
-There are no built-in reading fonts: the reader uses the SD catalogue (`sd-fonts.yaml`, 23 families): serif Bitter, ChareInk, Gentium Book Plus, IBM Plex Serif,
+Built-in reading fonts: DejaVu Sans 12 pt and Bitter 12 pt (4 styles each, one size). Beyond them: the reader uses the SD catalogue (`sd-fonts.yaml`, 23 families): serif Bitter, ChareInk, Gentium Book Plus, IBM Plex Serif,
 Literata, Lora, Merriweather, Noto Serif Extended, Source Serif 4, Tinos, Domitian, Libre Baskerville; sans Alegreya, IBM Plex Sans, Inter, Lexend Deca,
 Noto Sans Extended, Source Sans 3; mono IBM Plex Mono, Source Code Pro; dyslexia OpenDyslexic; accessibility Atkinson Hyperlegible Next, Lexica Ultralegible.
 Built-in headers total about 6.6 MB of source.

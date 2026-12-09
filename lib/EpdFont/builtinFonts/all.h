@@ -24,5 +24,11 @@
 #include <builtinFonts/dejavu_sans_12_italic.h>
 #include <builtinFonts/dejavu_sans_12_bolditalic.h>
 
+// Built-in reader family Bitter (slab serif, Latin + Cyrillic), 12 pt.
+#include <builtinFonts/bitter_12_bold.h>
+#include <builtinFonts/bitter_12_bolditalic.h>
+#include <builtinFonts/bitter_12_italic.h>
+#include <builtinFonts/bitter_12_regular.h>
+
 #include <builtinFonts/inter_12_ipa_fallback.h>
 #include <builtinFonts/inter_14_ipa_fallback.h>

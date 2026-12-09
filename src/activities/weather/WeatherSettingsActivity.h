@@ -19,7 +19,7 @@ class WeatherSettingsActivity final : public Activity {
   void render(RenderLock&&) override;
 
  private:
-  enum Row : int { Location, TempUnit, WindUnit, PrecipUnit, ForecastDays, OnHome, RowCount };
+  enum Row : int { Location, TempUnit, WindUnit, PrecipUnit, ForecastDays, RowCount };
 
   ButtonNavigator buttonNavigator;
   int selectedIndex = 0;

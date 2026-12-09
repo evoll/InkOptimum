@@ -360,7 +360,7 @@ bool InkOptimumSettings::loadFromFile() {
       // Older settings files may explicitly store an empty SD font selection.
       // This firmware has no built-in reader family, so migrate that state to
       // the supplied default instead of falling back to the compact UI font.
-      if (result && sdFontFamilyName[0] == '\0' && fontFamily != TEST_FONTS) {
+      if (result && sdFontFamilyName[0] == '\0' && !isBuiltinReaderFamily(fontFamily)) {
         strncpy(sdFontFamilyName, "Bookerly", sizeof(sdFontFamilyName) - 1);
         sdFontFamilyName[sizeof(sdFontFamilyName) - 1] = '\0';
         resave = true;
@@ -730,6 +730,9 @@ int InkOptimumSettings::getReaderFontId() const {
 int InkOptimumSettings::getBuiltInReaderFontId() const {
   if (fontFamily == TEST_FONTS) {
     return TEST_FONTS_12_FONT_ID;
+  }
+  if (fontFamily == BITTER) {
+    return BITTER_12_FONT_ID;
   }
 
   // Legacy built-in family values remain compatibility-only. If no SD font

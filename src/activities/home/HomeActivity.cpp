@@ -244,9 +244,9 @@ bool ensureReusableCoverPath(RecentBook& book) {
   return true;
 }
 
-// The Weather entry is opt-in (Settings > Weather on home screen).
+// Legacy flags: Weather and Library no longer have their own home entries (both live under Apps/Library); the
+// values are kept only in the home cache key so old settings files keep loading.
 bool weatherEntryVisible() { return SETTINGS.weatherOnHome != 0; }
-// The Library entry is opt-in too (Settings > Library on home screen).
 bool libraryEntryVisible() { return SETTINGS.libraryOnHome != 0; }
 // The Plugins entry follows the global Plugins setting (Settings > System).
 bool pluginsEntryVisible() { return SETTINGS.pluginsEnabled != 0; }
@@ -305,6 +305,7 @@ HomeMenuEntries buildMinimalMenuItems([[maybe_unused]] bool hasOpdsServers, [[ma
   if (pluginsEntryVisible()) {
     items.push({tr(STR_PLUGINS), Folder, HomeMenuAction::Plugins});
   }
+  items.push({tr(STR_SETTINGS_TITLE), Settings, HomeMenuAction::Settings});
   return items;
 }
 
@@ -1404,8 +1405,10 @@ void HomeActivity::loop() {
               case HomeMenuAction::FileTransfer:
                 onFileTransferOpen();
                 break;
-              case HomeMenuAction::ContinueReading:
               case HomeMenuAction::Settings:
+                onSettingsOpen();
+                break;
+              case HomeMenuAction::ContinueReading:
                 break;
             }
           }
@@ -1458,8 +1461,10 @@ void HomeActivity::loop() {
           case HomeMenuAction::FileTransfer:
             onFileTransferOpen();
             break;
-          case HomeMenuAction::ContinueReading:
           case HomeMenuAction::Settings:
+            onSettingsOpen();
+            break;
+          case HomeMenuAction::ContinueReading:
             break;
         }
       }

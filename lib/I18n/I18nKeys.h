@@ -885,7 +885,6 @@ enum class StrId : uint16_t {
   STR_WEATHER_SUNRISE,
   STR_WEATHER_SUNSET,
   STR_WEATHER_FORECAST_DAYS,
-  STR_WEATHER_ON_HOME,
   STR_WEATHER_UPDATED,
   STR_WEATHER_CACHED,
   STR_WEATHER_NEXT_HOURS,
@@ -894,7 +893,6 @@ enum class StrId : uint16_t {
   STR_WEATHER_SEARCHING,
   STR_WEATHER_LOADING,
   STR_LIBRARY,
-  STR_LIBRARY_ON_HOME,
   STR_LIB_TAB_BOOKS,
   STR_LIB_TAB_NEW,
   STR_LIB_TAB_AUTHORS,
@@ -1115,7 +1113,7 @@ inline LangStrings getLanguageStrings(Language lang) {
 }
 
 // FNV-1a hash of the ordered StrId names (SD language pack compatibility check)
-constexpr uint32_t I18N_KEY_HASH = 0x0FD32CC9u;
+constexpr uint32_t I18N_KEY_HASH = 0x15C2FB68u;
 
 // Helper function to get language count
 constexpr uint8_t getLanguageCount() { return static_cast<uint8_t>(Language::_COUNT); }

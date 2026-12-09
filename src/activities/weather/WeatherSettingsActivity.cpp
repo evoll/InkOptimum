@@ -42,8 +42,8 @@ const char* WeatherSettingsActivity::rowTitle(const int row) const {
     case TempUnit: return tr(STR_WEATHER_TEMP_UNIT);
     case WindUnit: return tr(STR_WEATHER_WIND_UNIT);
     case PrecipUnit: return tr(STR_WEATHER_PRECIP_UNIT);
-    case ForecastDays: return tr(STR_WEATHER_FORECAST_DAYS);
-    default: return tr(STR_WEATHER_ON_HOME);
+    case ForecastDays:
+    default: return tr(STR_WEATHER_FORECAST_DAYS);
   }
 }
 
@@ -54,8 +54,8 @@ std::string WeatherSettingsActivity::rowValue(const int row) const {
     case TempUnit: return weather::tempUnitSymbol(cfg.tempUnit);
     case WindUnit: return weather::windUnitSymbol(cfg.windUnit);
     case PrecipUnit: return weather::precipUnitSymbol(cfg.precipUnit);
-    case ForecastDays: return std::to_string(static_cast<int>(cfg.forecastDays));
-    default: return SETTINGS.weatherOnHome ? tr(STR_STATE_ON) : tr(STR_STATE_OFF);
+    case ForecastDays:
+    default: return std::to_string(static_cast<int>(cfg.forecastDays));
   }
 }
 
@@ -76,14 +76,10 @@ void WeatherSettingsActivity::activate(const int row) {
       cfg.precipUnit = cfg.precipUnit == weather::PrecipUnit::Mm ? weather::PrecipUnit::Inch : weather::PrecipUnit::Mm;
       break;
     case ForecastDays:
+    default:
       cfg.setForecastDays(cfg.forecastDays >= weather::MAX_FORECAST_DAYS ? weather::MIN_FORECAST_DAYS
                                                                           : cfg.forecastDays + 1);
       break;
-    default:
-      SETTINGS.weatherOnHome = SETTINGS.weatherOnHome ? 0 : 1;
-      SETTINGS.saveToFile();
-      requestUpdate();
-      return;
   }
   WEATHER.saveSettings();
   requestUpdate();

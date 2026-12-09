@@ -100,7 +100,7 @@ inline void removeEnumRawValue(SettingInfo& setting, const uint8_t rawValue) {
 }
 
 inline SettingInfo buildFontSizeSetting(const SdCardFontRegistry* registry) {
-  if (SETTINGS.sdFontFamilyName[0] == '\0' && SETTINGS.fontFamily == InkOptimumSettings::TEST_FONTS) {
+  if (SETTINGS.builtinReaderFamilySelected()) {
     SettingInfo s;
     s.nameId = StrId::STR_FONT_SIZE;
     s.type = SettingType::ENUM;
@@ -179,9 +179,10 @@ inline SettingInfo buildFontFamilySetting(const SdCardFontRegistry* registry) {
 
   // Reserve: first InkOptimumSettings::BUILTIN_FONT_COUNT entries use StrId, rest use strings
   enumStringValues.push_back("DejaVu Sans");
+  enumStringValues.push_back("Bitter");
   if (registry) {
     const auto& families = registry->getFamilies();
-    enumStringValues.reserve(families.size() + 1);
+    enumStringValues.reserve(families.size() + InkOptimumSettings::BUILTIN_READER_FAMILY_COUNT);
     std::transform(families.begin(), families.end(), std::back_inserter(enumStringValues),
                    [](const SdCardFontFamilyInfo& f) { return f.name; });
   }
@@ -213,10 +214,12 @@ inline SettingInfo buildFontFamilySetting(const SdCardFontRegistry* registry) {
   }
 
   s.valueGetter = [sdFamilyNames]() -> uint8_t {
-    if (SETTINGS.sdFontFamilyName[0] == '\0' && SETTINGS.fontFamily == InkOptimumSettings::TEST_FONTS) return 0;
+    if (SETTINGS.builtinReaderFamilySelected()) return InkOptimumSettings::builtinPickerIndex(SETTINGS.fontFamily);
     if (SETTINGS.sdFontFamilyName[0] != '\0') {
       for (int i = 0; i < static_cast<int>(sdFamilyNames.size()); i++) {
-        if (sdFamilyNames[i] == SETTINGS.sdFontFamilyName) return static_cast<uint8_t>(i + 1);
+        if (sdFamilyNames[i] == SETTINGS.sdFontFamilyName) {
+          return static_cast<uint8_t>(i + InkOptimumSettings::BUILTIN_READER_FAMILY_COUNT);
+        }
       }
     }
     return 0;
@@ -224,7 +227,7 @@ inline SettingInfo buildFontFamilySetting(const SdCardFontRegistry* registry) {
 
   s.valueSetter = [sdFamilyNames, sdFamilySizes](uint8_t v) {
     uint8_t targetPointSize =
-        (SETTINGS.sdFontFamilyName[0] == '\0' && SETTINGS.fontFamily == InkOptimumSettings::TEST_FONTS)
+        SETTINGS.builtinReaderFamilySelected()
             ? 12
             : InkOptimumSettings::getReaderFontPointSize(SETTINGS.getEffectiveReaderFontSize());
     if (SETTINGS.sdFontFamilyName[0] != '\0') {
@@ -236,15 +239,15 @@ inline SettingInfo buildFontFamilySetting(const SdCardFontRegistry* registry) {
       }
     }
 
-    if (v == 0) {
-      SETTINGS.fontFamily = InkOptimumSettings::TEST_FONTS;
+    if (v < InkOptimumSettings::BUILTIN_READER_FAMILY_COUNT) {
+      SETTINGS.fontFamily = InkOptimumSettings::builtinFamilyForPickerIndex(v);
       const uint8_t stored = InkOptimumSettings::getStoredReaderFontSize(InkOptimumSettings::SMALL);
       SETTINGS.fontSize = stored == UINT8_MAX ? 0 : stored;
       SETTINGS.sdFontFamilyName[0] = '\0';
       return;
     }
 
-    const size_t sdIndex = static_cast<size_t>(v - 1);
+    const size_t sdIndex = static_cast<size_t>(v - InkOptimumSettings::BUILTIN_READER_FAMILY_COUNT);
     if (sdIndex < sdFamilyNames.size()) {
       SETTINGS.fontSize = closestPointSizeIndex(sdFamilySizes[sdIndex], targetPointSize);
       strncpy(SETTINGS.sdFontFamilyName, sdFamilyNames[sdIndex].c_str(), sizeof(SETTINGS.sdFontFamilyName) - 1);
@@ -952,10 +955,6 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
     add(SettingInfo::Value(StrId::STR_CLOCK_UTC_OFFSET, &InkOptimumSettings::clockUtcOffsetQ, {0, 104, 1},
                            "clockUtcOffsetQ", StrId::STR_CAT_SYSTEM));
     add(SettingInfo::Toggle(StrId::STR_CLOCK_AUTO_OFFSET, &InkOptimumSettings::clockAutoOffset, "clockAutoOffset",
-                            StrId::STR_CAT_SYSTEM));
-    add(SettingInfo::Toggle(StrId::STR_WEATHER_ON_HOME, &InkOptimumSettings::weatherOnHome, "weatherOnHome",
-                            StrId::STR_CAT_SYSTEM));
-    add(SettingInfo::Toggle(StrId::STR_LIBRARY_ON_HOME, &InkOptimumSettings::libraryOnHome, "libraryOnHome",
                             StrId::STR_CAT_SYSTEM));
     add(SettingInfo::Toggle(StrId::STR_USE_BOOK_METADATA, &InkOptimumSettings::libraryUseMetadata,
                             "libraryUseMetadata", StrId::STR_CAT_SYSTEM));

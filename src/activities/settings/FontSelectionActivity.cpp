@@ -32,7 +32,7 @@ uint8_t closestSizeIndex(const std::vector<uint8_t>& sizes, const uint8_t target
 }
 
 uint8_t currentFontPointSize(const SdCardFontRegistry* registry) {
-  if (SETTINGS.sdFontFamilyName[0] == '\0' && SETTINGS.fontFamily == InkOptimumSettings::TEST_FONTS) {
+  if (SETTINGS.builtinReaderFamilySelected()) {
     return 12;
   }
 
@@ -61,8 +61,11 @@ void FontSelectionActivity::onEnter() {
   // DejaVu Sans is the built-in reader font. SD-card families follow it so
   // the same picker works whether or not the user has installed extra fonts.
   fonts_.clear();
-  fonts_.reserve(1 + (registry_ ? registry_->getFamilyCount() : 0));
-  fonts_.push_back({"DejaVu Sans", true, static_cast<uint8_t>(InkOptimumSettings::TEST_FONTS)});
+  fonts_.reserve(InkOptimumSettings::BUILTIN_READER_FAMILY_COUNT + (registry_ ? registry_->getFamilyCount() : 0));
+  for (uint8_t i = 0; i < InkOptimumSettings::BUILTIN_READER_FAMILY_COUNT; i++) {
+    const uint8_t family = InkOptimumSettings::builtinFamilyForPickerIndex(i);
+    fonts_.push_back({InkOptimumSettings::builtinFamilyName(family), true, family});
+  }
 
   if (registry_) {
     const auto& families = registry_->getFamilies();
@@ -71,13 +74,13 @@ void FontSelectionActivity::onEnter() {
     }
   }
 
-  // Find current selection. DejaVu Sans is index 0; SD-card families start at 1.
-  selectedIndex_ = 0;
+  // Find current selection. Built-in families come first; SD-card families follow.
+  selectedIndex_ = SETTINGS.builtinReaderFamilySelected() ? InkOptimumSettings::builtinPickerIndex(SETTINGS.fontFamily) : 0;
   if (SETTINGS.sdFontFamilyName[0] != '\0' && registry_) {
     const auto& families = registry_->getFamilies();
     for (int i = 0; i < static_cast<int>(families.size()); i++) {
       if (families[i].name == SETTINGS.sdFontFamilyName) {
-        selectedIndex_ = i + 1;
+        selectedIndex_ = i + InkOptimumSettings::BUILTIN_READER_FAMILY_COUNT;
         break;
       }
     }
@@ -125,7 +128,7 @@ int FontSelectionActivity::previewFontId() {
     // loadPreviewFamily() owns the single SD-font slot. Explicitly release a
     // previous SD preview when the cursor moves back to the built-in face.
     sdFontSystem.releaseLoadedFont(renderer);
-    previewFontId_ = TEST_FONTS_12_FONT_ID;
+    previewFontId_ = font.settingIndex == InkOptimumSettings::BITTER ? BITTER_12_FONT_ID : TEST_FONTS_12_FONT_ID;
   } else {
     // Use a compact fixed preview size; the box itself remains fixed below.
     previewFontId_ = sdFontSystem.loadPreviewFamily(font.name, renderer, /*targetPointSize=*/12);
@@ -210,7 +213,7 @@ void FontSelectionActivity::handleSelection() {
 
   const auto& font = fonts_[selectedIndex_];
   if (font.isBuiltin) {
-    SETTINGS.fontFamily = InkOptimumSettings::TEST_FONTS;
+    SETTINGS.fontFamily = font.settingIndex;
     const uint8_t stored = InkOptimumSettings::getStoredReaderFontSize(InkOptimumSettings::SMALL);
     SETTINGS.fontSize = stored == UINT8_MAX ? 0 : stored;
     SETTINGS.sdFontFamilyName[0] = '\0';
@@ -298,12 +301,12 @@ void FontSelectionActivity::render(RenderLock&&) {
 
   // Determine which font index is currently active (to mark as "Selected").
   int currentFontIndex =
-      (SETTINGS.sdFontFamilyName[0] == '\0' && SETTINGS.fontFamily == InkOptimumSettings::TEST_FONTS) ? 0 : -1;
+      SETTINGS.builtinReaderFamilySelected() ? InkOptimumSettings::builtinPickerIndex(SETTINGS.fontFamily) : -1;
   if (SETTINGS.sdFontFamilyName[0] != '\0' && registry_) {
     const auto& families = registry_->getFamilies();
     for (int i = 0; i < static_cast<int>(families.size()); i++) {
       if (families[i].name == SETTINGS.sdFontFamilyName) {
-        currentFontIndex = i + 1;
+        currentFontIndex = i + InkOptimumSettings::BUILTIN_READER_FAMILY_COUNT;
         break;
       }
     }

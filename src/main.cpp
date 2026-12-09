@@ -181,6 +181,12 @@ EpdFont testFonts12Italic(&dejavu_sans_12_italic);
 EpdFont testFonts12BoldItalic(&dejavu_sans_12_bolditalic);
 EpdFontFamily testFonts12Family(&testFonts12Regular, &testFonts12Bold, &testFonts12Italic, &testFonts12BoldItalic);
 
+EpdFont bitter12Regular(&bitter_12_regular);
+EpdFont bitter12Bold(&bitter_12_bold);
+EpdFont bitter12Italic(&bitter_12_italic);
+EpdFont bitter12BoldItalic(&bitter_12_bolditalic);
+EpdFontFamily bitter12Family(&bitter12Regular, &bitter12Bold, &bitter12Italic, &bitter12BoldItalic);
+
 // See UiTextSize.h. Only UI_10_FONT_ID (menu/list body text) grows; two roles
 // are deliberately left untouched:
 //  - UI_12_FONT_ID has no larger built-in size to grow into.
@@ -1000,6 +1006,7 @@ void setupDisplayAndFonts(bool seamless = false) {
   renderer.insertFont(IPA_FALLBACK_12_FONT_ID, ipaFallback12Family);
   renderer.insertFont(IPA_FALLBACK_14_FONT_ID, ipaFallback14Family);
   renderer.insertFont(TEST_FONTS_12_FONT_ID, testFonts12Family);
+  renderer.insertFont(BITTER_12_FONT_ID, bitter12Family);
 
   // Missing glyphs in a user reading font are drawn from the IPA-capable
   // built-in Inter fallback. Normal glyphs stay in the selected book font.

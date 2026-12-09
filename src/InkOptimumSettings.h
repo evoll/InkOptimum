@@ -159,6 +159,17 @@ class InkOptimumSettings {
   // Reader fonts are loaded from the SD card via sdFontFamilyName.
   enum FONT_FAMILY { LEXENDDECA = 0, BITTER = 1, CHAREINK = 2, TEST_FONTS = 3, FONT_FAMILY_COUNT };
   static constexpr uint8_t BUILTIN_FONT_COUNT = FONT_FAMILY_COUNT;
+
+  // Built-in reader families compiled into the firmware, in picker order:
+  // 0 = DejaVu Sans (TEST_FONTS), 1 = Bitter. Both ship one size (12 pt).
+  static constexpr uint8_t BUILTIN_READER_FAMILY_COUNT = 2;
+  static constexpr bool isBuiltinReaderFamily(const uint8_t family) { return family == TEST_FONTS || family == BITTER; }
+  static constexpr uint8_t builtinPickerIndex(const uint8_t family) { return family == BITTER ? 1 : 0; }
+  static constexpr uint8_t builtinFamilyForPickerIndex(const uint8_t index) { return index == 1 ? BITTER : TEST_FONTS; }
+  static constexpr const char* builtinFamilyName(const uint8_t family) {
+    return family == BITTER ? "Bitter" : "DejaVu Sans";
+  }
+  bool builtinReaderFamilySelected() const { return sdFontFamilyName[0] == '\0' && isBuiltinReaderFamily(fontFamily); }
   // Font size options
   enum FONT_SIZE {
     TINY = 0,
