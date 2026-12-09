@@ -1388,16 +1388,30 @@ void EpubReaderActivity::onEnter() {
     APP_STATE.pendingBookmarkParagraphIndex = UINT16_MAX;
     APP_STATE.saveToFile();
   } else {
-    EpubReaderUtils::Progress progress;
-    if (EpubReaderUtils::loadProgress(*epub, progress)) {
+    int jumpSpine = 0;
+    float jumpInSpine = 0.0f;
+    if (EpubReaderUtils::takePendingJump(*epub, jumpSpine, jumpInSpine) && jumpSpine >= 0 &&
+        jumpSpine < epub->getSpineItemsCount()) {
+      // Position sent by the companion app: applied once, by text share, when the chapter is laid out.
       progressLoaded = true;
-      currentSpineIndex = progress.spineIndex;
-      nextPageNumber = progress.pageNumber;
+      currentSpineIndex = jumpSpine;
+      pendingSpineProgress = jumpInSpine;
+      pendingBookmarkParagraphIndex = UINT16_MAX;
+      pendingPercentJump = true;
       cachedSpineIndex = currentSpineIndex;
-      if (progress.hasPageCount) {
-        cachedChapterTotalPageCount = progress.pageCount;
+      LOG_DBG("ERS", "Applying phone position: spine %d, %.3f", jumpSpine, static_cast<double>(jumpInSpine));
+    } else {
+      EpubReaderUtils::Progress progress;
+      if (EpubReaderUtils::loadProgress(*epub, progress)) {
+        progressLoaded = true;
+        currentSpineIndex = progress.spineIndex;
+        nextPageNumber = progress.pageNumber;
+        cachedSpineIndex = currentSpineIndex;
+        if (progress.hasPageCount) {
+          cachedChapterTotalPageCount = progress.pageCount;
+        }
+        LOG_DBG("ERS", "Loaded cache: %d, %d", currentSpineIndex, nextPageNumber);
       }
-      LOG_DBG("ERS", "Loaded cache: %d, %d", currentSpineIndex, nextPageNumber);
     }
   }
   // Only a book with no saved position starts at the text reference; a reader

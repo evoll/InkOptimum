@@ -4,6 +4,8 @@
 #include <HalStorage.h>
 #include <Logging.h>
 
+#include <BookProgress.h>
+
 #include <cstdint>
 #include <string>
 
@@ -61,6 +63,24 @@ inline bool loadProgress(const Epub& epub, Progress& progress, const char* modul
     return true;
   }
   return false;
+}
+
+// A position sent by the companion app (POST /api/v1/progress) waits in the book cache until the book is opened.
+// Returns true once, with the spine item and the share inside it, and removes the file.
+inline bool takePendingJump(const Epub& epub, int& spineIndex, float& inSpine) {
+  const std::string path = epub.getCachePath() + "/pending_jump.bin";
+  if (!Storage.exists(path.c_str())) return false;
+  uint8_t data[bookprogress::kPendingBytes];
+  int got = -1;
+  {
+    FsFile f;
+    if (Storage.openFileForRead("ERS", path, f)) {
+      got = f.read(data, sizeof(data));
+      f.close();
+    }
+  }
+  Storage.remove(path.c_str());
+  return got == static_cast<int>(sizeof(data)) && bookprogress::decodePending(data, sizeof(data), spineIndex, inSpine);
 }
 
 // Persists reader progress for an EPUB to its cache directory. Returns true on success.

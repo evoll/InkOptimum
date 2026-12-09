@@ -15,7 +15,19 @@
 #include <BoardConfig.h>
 #include <AppVersion.h>
 
+#include <BookProgress.h>
+#include <Fb2.h>
+#include <Shelves.h>
+#include <Vocab.h>
+
+#include <algorithm>
+#include <cstdlib>
+
+#include "RecentBooksStore.h"
 #include "diagnostics/DiagnosticManager.h"
+#include "util/BookPosition.h"
+#include "util/ShelfFile.h"
+#include "util/VocabLog.h"
 
 namespace companionv1 {
 namespace {
@@ -86,8 +98,11 @@ std::string b64Field(JsonVariantConst v, bool& ok) {
 }
 
 // ---- Signature middleware --------------------------------------------------------------------------------------
+// Everything under /api/v1/ is signed except the pairing handshake and the info page (docs/API_V1.md 3.5).
 bool needsSignature(const String& uri) {
-  return uri == "/api/v1/status" || uri == "/api/v1/diagnostics" || uri == "/api/v1/pair/revoke";
+  if (!uri.startsWith("/api/v1/")) return false;
+  return !(uri == "/api/v1/info" || uri == "/api/v1/pair/start" || uri == "/api/v1/pair/reveal" ||
+           uri == "/api/v1/pair/status" || uri == "/api/v1/session");
 }
 
 const char* methodName(HTTPMethod m) {
@@ -147,7 +162,10 @@ void handleInfo(WebServer& s) {
   doc["family"] = plugincat::identity::FAMILY;
   doc["pairing"] = g_window->isOpen(millis());
   doc["paired"] = static_cast<int>(g_store.all().size());
-  doc["features"].to<JsonArray>();  // stage 0: only info/status/diagnostics/revoke, nothing else is advertised
+  JsonArray features = doc["features"].to<JsonArray>();
+  features.add("shelves");
+  features.add("vocab");
+  features.add("progress");
   sendJson(s, 200, doc);
 }
 
@@ -261,6 +279,380 @@ void handleRevoke(WebServer& s) {
   sendJson(s, 200, doc);
 }
 
+// ---- Streaming JSON output (no whole-document buffer) --------------------------------------------------------------
+class JsonStream {
+ public:
+  explicit JsonStream(WebServer& s) : s_(s) {
+    s_.sendHeader("Cache-Control", "no-store");
+    s_.setContentLength(CONTENT_LENGTH_UNKNOWN);
+    s_.send(200, "application/json", "");
+  }
+  void raw(const char* t) {
+    buf_ += t;
+    maybeFlush();
+  }
+  void str(const std::string& v) {
+    buf_ += '"';
+    for (const unsigned char c : v) {
+      switch (c) {
+        case '"': buf_ += "\\\""; break;
+        case '\\': buf_ += "\\\\"; break;
+        case '\n': buf_ += "\\n"; break;
+        case '\r': buf_ += "\\r"; break;
+        case '\t': buf_ += "\\t"; break;
+        default:
+          if (c < 0x20) {
+            char u[8];
+            snprintf(u, sizeof(u), "\\u%04x", c);
+            buf_ += u;
+          } else {
+            buf_ += static_cast<char>(c);
+          }
+      }
+    }
+    buf_ += '"';
+    maybeFlush();
+  }
+  void num(long v) {
+    buf_ += String(v);
+    maybeFlush();
+  }
+  void dec1(float v) {  // one decimal place
+    char t[24];
+    snprintf(t, sizeof(t), "%.1f", static_cast<double>(v));
+    buf_ += t;
+  }
+  void dec4(float v) {
+    char t[24];
+    snprintf(t, sizeof(t), "%.4f", static_cast<double>(v));
+    buf_ += t;
+  }
+  void strList(const std::vector<std::string>& list) {
+    raw("[");
+    for (size_t i = 0; i < list.size(); ++i) {
+      if (i) raw(",");
+      str(list[i]);
+    }
+    raw("]");
+  }
+  void end() {
+    flush();
+    s_.sendContent("");
+  }
+
+ private:
+  void maybeFlush() {
+    if (buf_.length() > 700) flush();
+  }
+  void flush() {
+    if (buf_.length()) s_.sendContent(buf_);
+    buf_ = "";
+  }
+  WebServer& s_;
+  String buf_;
+};
+
+constexpr size_t kShelvesBodyMax = 16 * 1024;
+constexpr size_t kProgressBodyMax = 1024;
+constexpr size_t kAutoListCandidates = 100;
+
+std::string argStd(WebServer& s, const char* name) {
+  const String v = s.arg(name);
+  return std::string(v.c_str(), v.length());
+}
+
+// A path from the app: absolute, no control characters, no ".." segment.
+bool validUserPath(const std::string& p) {
+  if (!shelves::ShelfStore::validPath(p) || p[0] != '/') return false;
+  size_t pos = 0;
+  while ((pos = p.find("..", pos)) != std::string::npos) {
+    const bool startOk = pos == 0 || p[pos - 1] == '/';
+    const bool endOk = pos + 2 == p.size() || p[pos + 2] == '/';
+    if (startOk && endOk) return false;
+    pos += 2;
+  }
+  return true;
+}
+
+bool parseUint(const std::string& text, uint32_t& out) {
+  if (text.empty() || text.size() > 10) return false;
+  for (const char c : text) {
+    if (c < '0' || c > '9') return false;
+  }
+  const unsigned long long v = strtoull(text.c_str(), nullptr, 10);
+  if (v > 0xFFFFFFFFull) return false;
+  out = static_cast<uint32_t>(v);
+  return true;
+}
+
+bool bodyWithin(WebServer& s, const size_t maxBytes) { return s.hasArg("plain") && s.arg("plain").length() <= maxBytes; }
+
+// ---- Shelves (docs/API_V1.md 4.3) ----------------------------------------------------------------------------------
+void handleShelvesGet(WebServer& s) {
+  shelves::ShelfStore store;
+  ShelfFile::load(store);
+
+  // Automatic lists: books known to the reader (recent, then those on shelves), started and not finished = reading,
+  // finished = marked as finished. Bounded so a big shelf collection cannot stall the request.
+  std::vector<std::string> candidates;
+  const auto addCandidate = [&candidates](const std::string& path) {
+    if (candidates.size() >= kAutoListCandidates || path.empty()) return;
+    if (std::find(candidates.begin(), candidates.end(), path) == candidates.end()) candidates.push_back(path);
+  };
+  for (const auto& rb : RecentBooksStore::getInstance().getBooks()) addCandidate(Fb2::resolveOriginalPath(rb.path));
+  for (const auto& sh : store.shelves()) {
+    for (const auto& b : sh.books) addCandidate(b);
+  }
+  std::vector<std::string> reading, finished;
+  for (const auto& path : candidates) {
+    if (!Storage.exists(path.c_str())) continue;
+    switch (BookPosition::state(path)) {
+      case BookPosition::State::Reading: reading.push_back(path); break;
+      case BookPosition::State::Finished: finished.push_back(path); break;
+      default: break;
+    }
+  }
+
+  JsonStream j(s);
+  j.raw("{\"rev\":");
+  j.num(static_cast<long>(store.rev()));
+  j.raw(",\"shelves\":[");
+  bool first = true;
+  for (const auto& sh : store.shelves()) {
+    if (!first) j.raw(",");
+    first = false;
+    j.raw("{\"id\":");
+    j.str(sh.id);
+    j.raw(",\"name\":");
+    j.str(sh.name);
+    j.raw(",\"books\":");
+    j.strList(sh.books);
+    j.raw("}");
+  }
+  j.raw("],\"reading\":");
+  j.strList(reading);
+  j.raw(",\"finished\":");
+  j.strList(finished);
+  j.raw("}");
+  j.end();
+}
+
+void handleShelvesPost(WebServer& s) {
+  if (!s.hasArg("plain")) return sendError(s, 400, "bad_request", "JSON body required");
+  if (!bodyWithin(s, kShelvesBodyMax)) return sendError(s, 400, "bad_request", "Body larger than 16 KiB");
+  JsonDocument in;
+  if (!parseBody(s, in)) return sendError(s, 400, "bad_request", "JSON body required");
+  if (!in["rev"].is<uint32_t>()) return sendError(s, 400, "bad_request", "rev (integer) required");
+  if (!in["shelves"].is<JsonArray>()) return sendError(s, 400, "bad_request", "shelves (array) required");
+
+  std::vector<shelves::ShelfStore::Incoming> incoming;
+  for (JsonVariant v : in["shelves"].as<JsonArray>()) {
+    if (!v.is<JsonObject>() || !v["name"].is<const char*>()) return sendError(s, 400, "bad_request", "Bad shelf");
+    shelves::ShelfStore::Incoming sh;
+    sh.name = v["name"].as<const char*>();
+    if (!v["id"].isNull()) {
+      if (!v["id"].is<const char*>()) return sendError(s, 400, "bad_request", "Bad shelf id");
+      sh.id = v["id"].as<const char*>();
+    }
+    if (!v["books"].isNull()) {
+      if (!v["books"].is<JsonArray>()) return sendError(s, 400, "bad_request", "books must be an array");
+      for (JsonVariant b : v["books"].as<JsonArray>()) {
+        if (!b.is<const char*>()) return sendError(s, 400, "bad_request", "Book paths must be strings");
+        sh.books.emplace_back(b.as<const char*>());
+      }
+    }
+    incoming.push_back(std::move(sh));
+  }
+
+  shelves::ShelfStore store;
+  ShelfFile::load(store);
+  std::vector<std::string> ids;
+  switch (store.replaceAll(incoming, in["rev"].as<uint32_t>(), ids)) {
+    case shelves::ShelfStore::ReplaceResult::Conflict:
+      return sendError(s, 409, "conflict", "Shelves changed on the reader; reload them");
+    case shelves::ShelfStore::ReplaceResult::Invalid:
+      return sendError(s, 400, "bad_request", "Shelf limits exceeded or invalid name/path/id");
+    default: break;
+  }
+  if (!ShelfFile::save(store)) return sendError(s, 500, "internal", "Shelves could not be saved");
+
+  JsonDocument doc;
+  doc["rev"] = store.rev();
+  JsonArray idList = doc["ids"].to<JsonArray>();
+  for (const auto& id : ids) idList.add(id);
+  sendJson(s, 200, doc);
+}
+
+// ---- Personal vocabulary (docs/API_V1.md 4.3) ------------------------------------------------------------------------
+void handleVocabGet(WebServer& s) {
+  uint32_t since = 0, offset = 0, limit = vocab::kMaxLimit;
+  if (s.hasArg("since") && !parseUint(argStd(s, "since"), since)) return sendError(s, 400, "bad_request", "since");
+  if (s.hasArg("offset") && !parseUint(argStd(s, "offset"), offset)) return sendError(s, 400, "bad_request", "offset");
+  if (s.hasArg("limit")) {
+    if (!parseUint(argStd(s, "limit"), limit) || limit < 1) return sendError(s, 400, "bad_request", "limit 1..24");
+    if (limit > vocab::kMaxLimit) limit = vocab::kMaxLimit;
+  }
+  vocab::Page page;
+  if (!VocabLog::readPage(since, offset, limit, page)) return sendError(s, 500, "internal", "Vocabulary unreadable");
+  JsonStream j(s);
+  j.raw("{\"items\":[");
+  for (size_t i = 0; i < page.items.size(); ++i) {
+    const auto& e = page.items[i];
+    if (i) j.raw(",");
+    j.raw("{\"id\":");
+    j.num(static_cast<long>(e.id));
+    j.raw(",\"word\":");
+    j.str(e.word);
+    j.raw(",\"context\":");
+    j.str(e.context);
+    j.raw(",\"bookPath\":");
+    j.str(e.bookPath);
+    j.raw(",\"time\":");
+    j.num(static_cast<long>(e.time));
+    j.raw("}");
+  }
+  j.raw(page.more ? "],\"more\":true,\"nextOffset\":" : "],\"more\":false,\"nextOffset\":");
+  j.num(static_cast<long>(page.nextOffset));
+  j.raw("}");
+  j.end();
+}
+
+void handleVocabDelete(WebServer& s) {
+  JsonDocument in;
+  if (!bodyWithin(s, 2048) || !parseBody(s, in) || !in["ids"].is<JsonArray>()) {
+    return sendError(s, 400, "bad_request", "{\"ids\":[...]} required");
+  }
+  std::vector<uint32_t> ids;
+  for (JsonVariant v : in["ids"].as<JsonArray>()) {
+    if (!v.is<uint32_t>()) return sendError(s, 400, "bad_request", "ids must be non-negative integers");
+    ids.push_back(v.as<uint32_t>());
+  }
+  if (ids.size() > vocab::kMaxDeleteIds) return sendError(s, 400, "bad_request", "At most 50 ids");
+  const int n = VocabLog::deleteIds(ids);
+  if (n < 0) return sendError(s, 500, "internal", "Vocabulary could not be rewritten");
+  JsonDocument doc;
+  doc["deleted"] = n;
+  sendJson(s, 200, doc);
+}
+
+// ---- Reading position (docs/API_V1.md 4.4) ----------------------------------------------------------------------------
+void writeProgressItem(JsonStream& j, const std::string& path, const std::string& id, const BookPosition::Info& info,
+                       const bool withExists) {
+  j.raw("{\"path\":");
+  j.str(path);
+  j.raw(",\"bookId\":");
+  j.str(id);
+  if (withExists) j.raw(info.hasPosition ? ",\"exists\":true" : ",\"exists\":false");
+  else j.raw(",\"exists\":true");
+  j.raw(",\"title\":");
+  j.str(info.title);
+  j.raw(",\"author\":");
+  j.str(info.author);
+  if (info.hasPosition) {
+    j.raw(",\"percent\":");
+    j.dec1(bookprogress::round1(info.percent));
+    if (info.hasSpine) {
+      j.raw(",\"spine\":");
+      j.num(info.spine);
+      j.raw(",\"spineCount\":");
+      j.num(info.spineCount);
+      j.raw(",\"inSpine\":");
+      j.dec4(info.inSpine);
+    }
+  }
+  j.raw("}");
+}
+
+void handleProgressBook(WebServer& s) {
+  const std::string path = argStd(s, "path");
+  if (!validUserPath(path)) return sendError(s, 400, "bad_request", "path required");
+  BookPosition::Info info;
+  if (!BookPosition::read(path, info)) return sendError(s, 404, "not_found", "No such book");
+  std::string id;
+  if (!BookPosition::bookId(path, id)) id.clear();
+  JsonStream j(s);
+  writeProgressItem(j, path, id, info, true);
+  j.end();
+}
+
+void handleProgressRecent(WebServer& s) {
+  // Collect first (a failed book must not leave a half-written array), then stream.
+  struct Item {
+    std::string path, id;
+    BookPosition::Info info;
+  };
+  std::vector<Item> items;
+  const unsigned long started = millis();
+  for (const auto& rb : RecentBooksStore::getInstance().getBooks()) {
+    if (items.size() >= 20) break;
+    Item it;
+    it.path = Fb2::resolveOriginalPath(rb.path);
+    if (!BookPosition::read(it.path, it.info) || !it.info.hasPosition) continue;
+    if (it.info.title.empty()) it.info.title = rb.title;
+    if (it.info.author.empty()) it.info.author = rb.author;
+    // Hashing reads 64 KiB per book; when it takes too long the remaining ids are left empty (allowed by the spec).
+    if (millis() - started < 4000 && !BookPosition::bookId(it.path, it.id)) it.id.clear();
+    items.push_back(std::move(it));
+  }
+  JsonStream j(s);
+  j.raw("{\"items\":[");
+  for (size_t i = 0; i < items.size(); ++i) {
+    if (i) j.raw(",");
+    writeProgressItem(j, items[i].path, items[i].id, items[i].info, false);
+  }
+  j.raw("]}");
+  j.end();
+}
+
+void handleProgressPost(WebServer& s) {
+  JsonDocument in;
+  if (!bodyWithin(s, kProgressBodyMax) || !parseBody(s, in)) {
+    return sendError(s, 400, "bad_request", "JSON body up to 1 KiB required");
+  }
+  const std::string path = in["path"].is<const char*>() ? in["path"].as<const char*>() : "";
+  if (!validUserPath(path)) return sendError(s, 400, "bad_request", "path required");
+  if (!in["percent"].is<float>()) return sendError(s, 400, "bad_request", "percent (number) required");
+  const float percent = in["percent"].as<float>();
+  if (!(percent >= 0.0f && percent <= 100.0f)) return sendError(s, 400, "bad_request", "percent must be 0..100");
+  bool hasSpine = false;
+  int spine = 0;
+  float inSpine = 0.0f;
+  if (!in["spine"].isNull()) {
+    if (!in["spine"].is<int>() || in["spine"].as<int>() < 0) return sendError(s, 400, "bad_request", "spine");
+    hasSpine = true;
+    spine = in["spine"].as<int>();
+    if (!in["inSpine"].isNull()) {
+      if (!in["inSpine"].is<float>()) return sendError(s, 400, "bad_request", "inSpine");
+      inSpine = in["inSpine"].as<float>();
+      if (!(inSpine >= 0.0f && inSpine <= 1.0f)) return sendError(s, 400, "bad_request", "inSpine must be 0..1");
+    }
+  }
+  const std::string wantId = in["bookId"].is<const char*>() ? in["bookId"].as<const char*>() : "";
+  if (!wantId.empty() && !bookprogress::validBookId(wantId)) return sendError(s, 400, "bad_request", "bookId");
+
+  if (!Storage.exists(path.c_str())) return sendError(s, 404, "not_found", "No such book");
+  if (!wantId.empty()) {
+    std::string have;
+    if (!BookPosition::bookId(path, have)) return sendError(s, 500, "internal", "Book unreadable");
+    std::string a = wantId;
+    for (auto& c : a) c = static_cast<char>(c >= 'A' && c <= 'F' ? c - 'A' + 'a' : c);
+    if (a != have) return sendError(s, 409, "book_mismatch", "The file at this path is a different book");
+  }
+  float shown = 0.0f;
+  bool exact = false;
+  switch (BookPosition::apply(path, percent, hasSpine, spine, inSpine, shown, exact)) {
+    case BookPosition::ApplyResult::NotFound: return sendError(s, 404, "not_found", "No such book");
+    case BookPosition::ApplyResult::Unsupported:
+      return sendError(s, 400, "bad_request", "Position cannot be set for this book (format or never opened)");
+    case BookPosition::ApplyResult::Failed: return sendError(s, 500, "internal", "Position could not be saved");
+    default: break;
+  }
+  JsonDocument doc;
+  doc["applied"] = exact ? "exact" : "approximate";
+  doc["percent"] = serialized(String(bookprogress::round1(shown), 1));
+  sendJson(s, 200, doc);
+}
+
 }  // namespace
 
 // ---- Paired apps -------------------------------------------------------------------------------------------------------
@@ -312,6 +704,13 @@ bool Server::begin() {
   server_->on("/api/v1/status", HTTP_GET, [this] { handleStatus(*server_); });
   server_->on("/api/v1/diagnostics", HTTP_GET, [this] { handleDiagnostics(*server_); });
   server_->on("/api/v1/pair/revoke", HTTP_POST, [this] { handleRevoke(*server_); });
+  server_->on("/api/v1/shelves", HTTP_GET, [this] { handleShelvesGet(*server_); });
+  server_->on("/api/v1/shelves", HTTP_POST, [this] { handleShelvesPost(*server_); });
+  server_->on("/api/v1/vocab", HTTP_GET, [this] { handleVocabGet(*server_); });
+  server_->on("/api/v1/vocab/delete", HTTP_POST, [this] { handleVocabDelete(*server_); });
+  server_->on("/api/v1/progress/book", HTTP_GET, [this] { handleProgressBook(*server_); });
+  server_->on("/api/v1/progress/recent", HTTP_GET, [this] { handleProgressRecent(*server_); });
+  server_->on("/api/v1/progress", HTTP_POST, [this] { handleProgressPost(*server_); });
   server_->onNotFound([this] { sendError(*server_, 404, "not_found", "No such route"); });
 
   const char* headers[] = {"Authorization", "X-Ink-Body-Sha256"};

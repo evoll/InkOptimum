@@ -1,5 +1,8 @@
 #include "DictionaryActivity.h"
 #include "util/VocabLog.h"
+#include <Fb2.h>
+#include <Vocab.h>
+#include "InkOptimumState.h"
 
 #include <BoardConfig.h>
 #include <FontCacheManager.h>
@@ -466,6 +469,33 @@ void DictionaryActivity::moveVertical(const int direction) {
   }
 }
 
+// Text of the page around the selected word, for the personal vocabulary.
+std::string DictionaryActivity::buildVocabContext() const {
+  if (!page_) return {};
+  std::string text;
+  size_t wordStart = 0, wordLen = 0;
+  for (size_t i = 0; i < page_->elements.size(); ++i) {
+    if (page_->elements[i]->getTag() != TAG_PageLine) continue;
+    const auto& block = static_cast<const PageLine&>(*page_->elements[i]).getBlock();
+    if (!block) continue;
+    const auto& words = block->getWords();
+    for (size_t w = 0; w < words.size(); ++w) {
+      if (!text.empty()) text += ' ';
+      if (static_cast<int>(i) == selectedElement_ && w == selectedWord_) {
+        wordStart = text.size();
+        wordLen = words[w].size();
+      }
+      text += words[w];
+    }
+  }
+  return vocab::contextWindow(text, wordStart, wordLen);
+}
+
+// The user's own path of the open book (a converted FB2/FB3/DOCX book is read from a cache package).
+std::string DictionaryActivity::currentBookPath() {
+  return Fb2::resolveOriginalPath(APP_STATE.openEpubPath);
+}
+
 bool DictionaryActivity::loadDictionaryArticle(const uint8_t dictionaryIndex) {
   if (!page_ || selectedElement_ < 0 || dictionaryIndex >= dictionaries_.count()) return false;
   const auto& selectedLine = static_cast<const PageLine&>(*page_->elements[selectedElement_]);
@@ -507,7 +537,7 @@ bool DictionaryActivity::loadDictionaryArticle(const uint8_t dictionaryIndex) {
     lookupMs += millis() - tAlt;
   }
   if (found) {
-    VocabLog::append(selectedLookupWord_, matchedWord_);
+    VocabLog::append(selectedLookupWord_, buildVocabContext(), currentBookPath());
   } else {
     snprintf(matchedWord_, sizeof(matchedWord_), "%s", selectedLookupWord_);
     snprintf(article_, sizeof(article_), "%s", tr(STR_DICTIONARY_WORD_NOT_FOUND));

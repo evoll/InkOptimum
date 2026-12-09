@@ -84,3 +84,109 @@ TEST(Shelves, PathRenameAndForgetForFilesAndFolders) {
   s.forgetPath("/Books/z.epub");
   EXPECT_TRUE(s.shelves()[0].books.empty());
 }
+
+namespace {
+uint32_t g_seq = 0x1000;
+uint32_t fakeRandom() { return g_seq++; }
+}  // namespace
+
+TEST(ShelvesApi, IdsAreEightHexUniqueAndRevBumpsOnlyOnChange) {
+  ShelfStore::setRandomSource(fakeRandom);
+  ShelfStore s;
+  EXPECT_EQ(s.rev(), 0u);
+  s.create("A");
+  s.create("B");
+  EXPECT_EQ(s.rev(), 2u);
+  EXPECT_EQ(s.shelves()[0].id.size(), 8u);
+  EXPECT_NE(s.shelves()[0].id, s.shelves()[1].id);
+  s.addBook(0, "/a.epub");
+  EXPECT_EQ(s.rev(), 3u);
+  s.addBook(0, "/a.epub");  // duplicate: no change
+  s.rename(0, "A");         // same name: no change
+  s.removeBook(0, "/zzz");
+  s.renamePath("/nothing", "/x");
+  s.forgetPath("/nothing");
+  EXPECT_EQ(s.rev(), 3u);
+  s.renamePath("/a.epub", "/b.epub");
+  s.forgetPath("/b.epub");
+  s.removeShelf(1);
+  EXPECT_EQ(s.rev(), 6u);
+}
+
+TEST(ShelvesApi, RevAndIdsSurviveSerializeLoad) {
+  ShelfStore::setRandomSource(fakeRandom);
+  ShelfStore s;
+  s.create("Научпоп");
+  s.addBook(0, "/a.epub");
+  ShelfStore t;
+  t.load(s.serialize());
+  EXPECT_EQ(t.rev(), s.rev());
+  EXPECT_EQ(t.shelves()[0].id, s.shelves()[0].id);
+  EXPECT_EQ(t.serialize(), s.serialize());
+}
+
+TEST(ShelvesApi, LegacyFileGetsStableDerivedIds) {
+  ShelfStore a, b;
+  const std::string legacy = "S\tFirst\nB\t/x.epub\nS\tSecond\n";
+  a.load(legacy);
+  b.load(legacy);
+  ASSERT_EQ(a.shelves().size(), 2u);
+  EXPECT_EQ(a.shelves()[0].id, b.shelves()[0].id);
+  EXPECT_NE(a.shelves()[0].id, a.shelves()[1].id);
+  EXPECT_EQ(a.rev(), b.rev());
+  EXPECT_GT(a.rev(), 0u);  // ids were assigned: counts as a change
+}
+
+TEST(ShelvesApi, ReplaceAllConflictAndInvalidChangeNothing) {
+  ShelfStore::setRandomSource(fakeRandom);
+  ShelfStore s;
+  s.create("A");
+  const std::string before = s.serialize();
+  std::vector<std::string> ids;
+  EXPECT_EQ(s.replaceAll({{"", "X", {}}}, s.rev() + 1, ids), ShelfStore::ReplaceResult::Conflict);
+  EXPECT_EQ(s.replaceAll({{"", "", {}}}, s.rev(), ids), ShelfStore::ReplaceResult::Invalid);
+  EXPECT_EQ(s.replaceAll({{"", "X", {"bad\npath"}}}, s.rev(), ids), ShelfStore::ReplaceResult::Invalid);
+  EXPECT_EQ(s.replaceAll({{"", "Dup", {}}, {"", "dup", {}}}, s.rev(), ids), ShelfStore::ReplaceResult::Invalid);
+  EXPECT_EQ(s.replaceAll({{"zzzz", "X", {}}}, s.rev(), ids), ShelfStore::ReplaceResult::Invalid);  // not 8 hex
+  EXPECT_EQ(s.replaceAll({{"", std::string(49, 'n'), {}}}, s.rev(), ids), ShelfStore::ReplaceResult::Invalid);
+  EXPECT_EQ(s.replaceAll({{"", " padded", {}}}, s.rev(), ids), ShelfStore::ReplaceResult::Invalid);
+  EXPECT_EQ(s.replaceAll({{"aaaaaaaa", "X", {}}, {"aaaaaaaa", "Y", {}}}, s.rev(), ids), ShelfStore::ReplaceResult::Invalid);
+  std::vector<ShelfStore::Incoming> many(17);
+  for (size_t i = 0; i < many.size(); i++) many[i].name = "n" + std::to_string(i);
+  EXPECT_EQ(s.replaceAll(many, s.rev(), ids), ShelfStore::ReplaceResult::Invalid);
+  std::vector<std::string> longList(201, "/p.epub");
+  for (size_t i = 0; i < longList.size(); i++) longList[i] = "/p" + std::to_string(i) + ".epub";
+  EXPECT_EQ(s.replaceAll({{"", "Big", longList}}, s.rev(), ids), ShelfStore::ReplaceResult::Invalid);
+  EXPECT_EQ(s.serialize(), before);
+}
+
+TEST(ShelvesApi, ReplaceAllKeepsKnownIdsGeneratesNewOnesAndBumpsRevOnce) {
+  ShelfStore::setRandomSource(fakeRandom);
+  ShelfStore s;
+  s.create("Old");
+  const std::string oldId = s.shelves()[0].id;
+  const uint32_t rev = s.rev();
+  std::vector<std::string> ids;
+  ASSERT_EQ(s.replaceAll({{oldId, "Renamed", {"/a.epub", "/a.epub", "/b.epub"}}, {"", "Новая", {}}}, rev, ids),
+            ShelfStore::ReplaceResult::Ok);
+  ASSERT_EQ(ids.size(), 2u);
+  EXPECT_EQ(ids[0], oldId);
+  EXPECT_EQ(ids[1].size(), 8u);
+  EXPECT_NE(ids[1], oldId);
+  EXPECT_EQ(s.rev(), rev + 1);
+  EXPECT_EQ(s.shelves()[0].books.size(), 2u);  // duplicate path collapsed
+  // Idempotent: the same body again with the new rev changes nothing, rev stays.
+  std::vector<std::string> ids2;
+  ASSERT_EQ(s.replaceAll({{ids[0], "Renamed", {"/a.epub", "/b.epub"}}, {ids[1], "Новая", {}}}, s.rev(), ids2),
+            ShelfStore::ReplaceResult::Ok);
+  EXPECT_EQ(ids2, ids);
+  EXPECT_EQ(s.rev(), rev + 1);
+}
+
+TEST(ShelvesApi, ValidPath) {
+  EXPECT_TRUE(ShelfStore::validPath("/Books/a.epub"));
+  EXPECT_FALSE(ShelfStore::validPath(""));
+  EXPECT_FALSE(ShelfStore::validPath("/a\tb"));
+  EXPECT_FALSE(ShelfStore::validPath(std::string(256, 'x')));
+  EXPECT_TRUE(ShelfStore::validPath(std::string(255, 'x')));
+}

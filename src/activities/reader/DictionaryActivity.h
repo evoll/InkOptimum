@@ -101,6 +101,8 @@ class DictionaryActivity final : public Activity {
   void moveHorizontal(int direction);
   void moveVertical(int direction);
   void lookupSelectedWord();
+  std::string buildVocabContext() const;
+  static std::string currentBookPath();
   bool loadDictionaryArticle(uint8_t dictionaryIndex);
   void changeDictionary(int direction);
   bool selectWordAtPoint(int x, int y);
