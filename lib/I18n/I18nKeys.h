@@ -373,6 +373,7 @@ enum class StrId : uint16_t {
   STR_UI_FONT_STYLE,
   STR_UI_FONT_BOLD,
   STR_THEME_LYRA,
+  STR_OPTIMUM_SKIN,
   STR_LYRA_THREE_COVERS,
   STR_THEME_LYRA_CAROUSEL,
   STR_THEME_MINIMAL,
@@ -1111,7 +1112,7 @@ inline LangStrings getLanguageStrings(Language lang) {
 }
 
 // FNV-1a hash of the ordered StrId names (SD language pack compatibility check)
-constexpr uint32_t I18N_KEY_HASH = 0x3A82D156u;
+constexpr uint32_t I18N_KEY_HASH = 0xA81F72EFu;
 
 // Helper function to get language count
 constexpr uint8_t getLanguageCount() { return static_cast<uint8_t>(Language::_COUNT); }

@@ -1,0 +1,10 @@
+{
+  "columns": 3,
+  "columnGap": 8,
+  "rowSpacing": 8,
+  "maxCellHeight": 72,
+  "cornerRadius": 8,
+  "innerPadding": 8,
+  "iconSize": 24,
+  "labelSize": "small"
+}

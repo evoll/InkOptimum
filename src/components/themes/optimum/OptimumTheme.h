@@ -1,5 +1,7 @@
 #pragma once
 
+#include <OptimumSkin.h>
+
 #include "components/themes/lyra/LyraTheme.h"
 
 // Optimum (formerly "Grid"): Lyra's look with a bordered "continue reading" card (cover, title, author, reading time, percent and
@@ -16,8 +18,12 @@ constexpr ThemeMetrics makeValues() {
 }
 constexpr ThemeMetrics values = makeValues();
 
-constexpr int kColumns = 2;
-constexpr int kColumnGap = 10;
+
+// Grid parameters currently in effect (built-in look unless an SD-card skin is active, see OptimumSkinStore).
+inline optimum_skin::Params& skin() {
+  static optimum_skin::Params params;
+  return params;
+}
 }  // namespace OptimumMetrics
 
 class OptimumTheme : public LyraTheme {

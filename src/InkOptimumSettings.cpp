@@ -408,6 +408,7 @@ bool InkOptimumSettings::loadFromFile() {
   if (Storage.exists(SETTINGS_FILE_BIN)) {
     if (loadFromBinaryFile()) {
       migrateRetiredUiTheme();
+      migrateRetiredBuiltinFont();
       migrateLanguageBinaryFile();
       if (saveToFile()) {
         Storage.rename(SETTINGS_FILE_BIN, SETTINGS_FILE_BAK);
@@ -745,10 +746,7 @@ int InkOptimumSettings::getReaderFontId() const {
 }
 
 int InkOptimumSettings::getBuiltInReaderFontId() const {
-  if (fontFamily == TEST_FONTS) {
-    return TEST_FONTS_12_FONT_ID;
-  }
-  if (fontFamily == BITTER) {
+  if (fontFamily == BITTER || fontFamily == TEST_FONTS) {
     return BITTER_12_FONT_ID;
   }
 

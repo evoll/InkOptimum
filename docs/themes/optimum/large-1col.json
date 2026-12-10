@@ -1,0 +1,10 @@
+{
+  "columns": 1,
+  "rowSpacing": 12,
+  "maxCellHeight": 90,
+  "cornerRadius": 14,
+  "innerPadding": 18,
+  "selectedBorder": 3,
+  "iconSize": 32,
+  "labelSize": "large"
+}

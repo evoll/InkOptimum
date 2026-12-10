@@ -175,12 +175,6 @@ EpdFontFamily ipaFallback12Family(&ipaFallback12Font);
 EpdFont ipaFallback14Font(&inter_14_ipa_fallback);
 EpdFontFamily ipaFallback14Family(&ipaFallback14Font);
 
-EpdFont testFonts12Regular(&dejavu_sans_12_regular);
-EpdFont testFonts12Bold(&dejavu_sans_12_bold);
-EpdFont testFonts12Italic(&dejavu_sans_12_italic);
-EpdFont testFonts12BoldItalic(&dejavu_sans_12_bolditalic);
-EpdFontFamily testFonts12Family(&testFonts12Regular, &testFonts12Bold, &testFonts12Italic, &testFonts12BoldItalic);
-
 EpdFont bitter12Regular(&bitter_12_regular);
 EpdFont bitter12Bold(&bitter_12_bold);
 EpdFont bitter12Italic(&bitter_12_italic);
@@ -1005,7 +999,6 @@ void setupDisplayAndFonts(bool seamless = false) {
   renderer.insertFont(SMALL_FONT_ID, smallFontFamily);
   renderer.insertFont(IPA_FALLBACK_12_FONT_ID, ipaFallback12Family);
   renderer.insertFont(IPA_FALLBACK_14_FONT_ID, ipaFallback14Family);
-  renderer.insertFont(TEST_FONTS_12_FONT_ID, testFonts12Family);
   renderer.insertFont(BITTER_12_FONT_ID, bitter12Family);
 
   // Missing glyphs in a user reading font are drawn from the IPA-capable

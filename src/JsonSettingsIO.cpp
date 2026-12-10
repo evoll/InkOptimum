@@ -202,6 +202,7 @@ bool JsonSettingsIO::saveSettings(const InkOptimumSettings& s, const char* path)
   }
 
   doc["bookMenuLayout"] = s.bookMenuLayout;
+  if (s.optimumSkin[0] != '\0') doc["optimumSkin"] = s.optimumSkin;
 
   // Language -- managed by LanguageSelectActivity, not in SettingsList.
   // Stored as ISO code string ("EN", "DE", ...) for stability across enum reorders.
@@ -332,6 +333,12 @@ bool JsonSettingsIO::loadSettings(InkOptimumSettings& s, const char* json, bool*
   }
 
   {
+    const char* skin = doc["optimumSkin"] | "";
+    strncpy(s.optimumSkin, skin, sizeof(s.optimumSkin) - 1);
+    s.optimumSkin[sizeof(s.optimumSkin) - 1] = '\0';
+  }
+
+  {
     const char* layout = doc["bookMenuLayout"] | "";
     strncpy(s.bookMenuLayout, layout, sizeof(s.bookMenuLayout) - 1);
     s.bookMenuLayout[sizeof(s.bookMenuLayout) - 1] = '\0';
@@ -419,6 +426,8 @@ bool JsonSettingsIO::loadSettings(InkOptimumSettings& s, const char* json, bool*
   if (storedFontFamily >= InkOptimumSettings::BUILTIN_FONT_COUNT) {
     if (needsResave) *needsResave = true;
   }
+  // DejaVu Sans is no longer built in: files that selected it move to Bitter.
+  if (s.migrateRetiredBuiltinFont() && needsResave) *needsResave = true;
 
   if (doc["lineHeightPercent"].isNull() && !doc["lineSpacing"].isNull()) {
     const uint8_t legacyLineSpacing = clamp(doc["lineSpacing"] | static_cast<uint8_t>(InkOptimumSettings::NORMAL),

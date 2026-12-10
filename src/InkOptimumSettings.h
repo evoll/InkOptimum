@@ -160,14 +160,17 @@ class InkOptimumSettings {
   enum FONT_FAMILY { LEXENDDECA = 0, BITTER = 1, CHAREINK = 2, TEST_FONTS = 3, FONT_FAMILY_COUNT };
   static constexpr uint8_t BUILTIN_FONT_COUNT = FONT_FAMILY_COUNT;
 
-  // Built-in reader families compiled into the firmware, in picker order:
-  // 0 = DejaVu Sans (TEST_FONTS), 1 = Bitter. Both ship one size (12 pt).
-  static constexpr uint8_t BUILTIN_READER_FAMILY_COUNT = 2;
-  static constexpr bool isBuiltinReaderFamily(const uint8_t family) { return family == TEST_FONTS || family == BITTER; }
-  static constexpr uint8_t builtinPickerIndex(const uint8_t family) { return family == BITTER ? 1 : 0; }
-  static constexpr uint8_t builtinFamilyForPickerIndex(const uint8_t index) { return index == 1 ? BITTER : TEST_FONTS; }
-  static constexpr const char* builtinFamilyName(const uint8_t family) {
-    return family == BITTER ? "Bitter" : "DejaVu Sans";
+  // Built-in reader family compiled into the firmware: Bitter (12 pt, one size). TEST_FONTS (DejaVu Sans) is a retired
+  // value kept only so old settings files stay readable; migrateRetiredBuiltinFont() maps it to Bitter.
+  static constexpr uint8_t BUILTIN_READER_FAMILY_COUNT = 1;
+  static constexpr bool isBuiltinReaderFamily(const uint8_t family) { return family == BITTER; }
+  static constexpr uint8_t builtinPickerIndex(const uint8_t) { return 0; }
+  static constexpr uint8_t builtinFamilyForPickerIndex(const uint8_t) { return BITTER; }
+  static constexpr const char* builtinFamilyName(const uint8_t) { return "Bitter"; }
+  bool migrateRetiredBuiltinFont() {
+    if (fontFamily != TEST_FONTS) return false;
+    fontFamily = BITTER;
+    return true;
   }
   bool builtinReaderFamilySelected() const { return sdFontFamilyName[0] == '\0' && isBuiltinReaderFamily(fontFamily); }
   // Font size options
@@ -566,6 +569,8 @@ class InkOptimumSettings {
   uint8_t uiTheme = OPTIMUM;  // default theme (existing installs keep their saved choice)
   // Lyra layout with three recent covers on Home (replaces the retired "Lyra 3 Covers" theme entry).
   uint8_t lyraThreeCovers = 0;
+  // Optimum home grid skin: file stem in /.inkoptimum/themes/ (empty = built-in look). See OptimumSkinStore.
+  char optimumSkin[32] = "";
 
   // Theme the UI actually draws: Lyra + "3 covers" maps to the Lyra 3 Covers implementation.
   UI_THEME effectiveUiTheme() const {

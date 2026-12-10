@@ -58,7 +58,7 @@ FontSelectionActivity::FontSelectionActivity(GfxRenderer& renderer, MappedInputM
 void FontSelectionActivity::onEnter() {
   Activity::onEnter();
 
-  // DejaVu Sans is the built-in reader font. SD-card families follow it so
+  // Bitter is the built-in reader font. SD-card families follow it so
   // the same picker works whether or not the user has installed extra fonts.
   fonts_.clear();
   fonts_.reserve(InkOptimumSettings::BUILTIN_READER_FAMILY_COUNT + (registry_ ? registry_->getFamilyCount() : 0));
@@ -128,7 +128,7 @@ int FontSelectionActivity::previewFontId() {
     // loadPreviewFamily() owns the single SD-font slot. Explicitly release a
     // previous SD preview when the cursor moves back to the built-in face.
     sdFontSystem.releaseLoadedFont(renderer);
-    previewFontId_ = font.settingIndex == InkOptimumSettings::BITTER ? BITTER_12_FONT_ID : TEST_FONTS_12_FONT_ID;
+    previewFontId_ = BITTER_12_FONT_ID;
   } else {
     // Use a compact fixed preview size; the box itself remains fixed below.
     previewFontId_ = sdFontSystem.loadPreviewFamily(font.name, renderer, /*targetPointSize=*/12);

@@ -20,6 +20,7 @@
 #include "InkOptimumSettings.h"
 #include "KOReaderCredentialStore.h"
 #include "activities/settings/SettingsActivity.h"
+#include "util/OptimumSkinStore.h"
 
 inline std::string fontSizePointLabel(const uint8_t pointSize) { return std::to_string(pointSize) + " pt"; }
 
@@ -178,7 +179,6 @@ inline SettingInfo buildFontFamilySetting(const SdCardFontRegistry* registry) {
   std::vector<std::string> enumStringValues;
 
   // Reserve: first InkOptimumSettings::BUILTIN_FONT_COUNT entries use StrId, rest use strings
-  enumStringValues.push_back("DejaVu Sans");
   enumStringValues.push_back("Bitter");
   if (registry) {
     const auto& families = registry->getFamilies();
@@ -255,6 +255,35 @@ inline SettingInfo buildFontFamilySetting(const SdCardFontRegistry* registry) {
     }
   };
 
+  return s;
+}
+
+// Optimum grid skin picker: "Default" plus the skins found in /.inkoptimum/themes/. Built only when at least one
+// skin exists, so users without skins never see the row.
+inline SettingInfo buildOptimumSkinSetting(const std::vector<std::string>& skinNames) {
+  SettingInfo s;
+  s.nameId = StrId::STR_OPTIMUM_SKIN;
+  s.type = SettingType::ENUM;
+  s.key = "optimumSkin";
+  s.category = StrId::STR_CAT_DISPLAY;
+  s.enumStringValues.push_back(I18N.get(StrId::STR_DEFAULT_VALUE));
+  for (const auto& name : skinNames) s.enumStringValues.push_back(name);
+
+  s.valueGetter = [skinNames]() -> uint8_t {
+    if (SETTINGS.optimumSkin[0] == '\0') return 0;
+    for (size_t i = 0; i < skinNames.size(); ++i) {
+      if (skinNames[i] == SETTINGS.optimumSkin) return static_cast<uint8_t>(i + 1);
+    }
+    return 0;
+  };
+  s.valueSetter = [skinNames](uint8_t v) {
+    if (v == 0 || v > skinNames.size()) {
+      SETTINGS.optimumSkin[0] = '\0';
+      return;
+    }
+    strncpy(SETTINGS.optimumSkin, skinNames[v - 1].c_str(), sizeof(SETTINGS.optimumSkin) - 1);
+    SETTINGS.optimumSkin[sizeof(SETTINGS.optimumSkin) - 1] = '\0';
+  };
   return s;
 }
 
@@ -1317,6 +1346,11 @@ inline std::vector<SettingInfo> buildGroupedDisplaySettingsList(const std::vecto
     addDisplaySetting(StrId::STR_REFRESH_FREQ);
   }
   addDisplaySetting(StrId::STR_UI_THEME);
+  addDisplaySetting(StrId::STR_LYRA_THREE_COVERS);
+  if (SETTINGS.uiTheme == InkOptimumSettings::OPTIMUM) {
+    const auto skinNames = OptimumSkinStore::scan();
+    if (!skinNames.empty()) displaySettings.push_back(buildOptimumSkinSetting(skinNames));
+  }
   addDisplaySetting(StrId::STR_UI_TEXT_SIZE);
   addDisplaySetting(StrId::STR_RECENT_BOOKS_VIEW);
   addDisplaySetting(StrId::STR_SHOW_HOME_SEARCH);

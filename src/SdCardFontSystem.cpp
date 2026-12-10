@@ -304,7 +304,7 @@ bool SdCardFontSystem::changeReaderFontSize(const bool larger) {
     }
   }
 
-  // The built-in DejaVu Sans / Bitter families currently has exactly one compiled size.
+  // The built-in Bitter family currently has exactly one compiled size.
   // Keep quick/long-press font-size actions honest instead of cycling the
   // legacy 8-20 pt enum while rendering the same 12 pt glyphs every time.
   if (SETTINGS.builtinReaderFamilySelected()) {

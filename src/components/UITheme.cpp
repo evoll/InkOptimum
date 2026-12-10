@@ -20,6 +20,7 @@
 #include "components/themes/lyra/LyraTheme.h"
 #include "components/themes/minimal/MinimalTheme.h"
 #include "fontIds.h"
+#include "util/OptimumSkinStore.h"
 
 namespace {
 constexpr char kWidthPlaceholder[] = "[WIDTH]";
@@ -46,6 +47,7 @@ UITheme::UITheme() {
 }
 
 void UITheme::reload() {
+  OptimumSkinStore::applyFromSettings();  // no-op unless the selected skin changed
   const auto themeType = SETTINGS.effectiveUiTheme();
   // The singleton is constructed before settings are loaded from SD, and setup()
   // calls reload() afterwards. When the persisted theme equals the already-active

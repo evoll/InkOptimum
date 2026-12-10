@@ -18,12 +18,6 @@
 #include <builtinFonts/inter_14_regular.h>
 #include <builtinFonts/inter_8_regular.h>
 
-// Built-in reader starter family (DejaVu Sans), exposed as "DejaVu Sans".
-#include <builtinFonts/dejavu_sans_12_regular.h>
-#include <builtinFonts/dejavu_sans_12_bold.h>
-#include <builtinFonts/dejavu_sans_12_italic.h>
-#include <builtinFonts/dejavu_sans_12_bolditalic.h>
-
 // Built-in reader family Bitter (slab serif, Latin + Cyrillic), 12 pt.
 #include <builtinFonts/bitter_12_bold.h>
 #include <builtinFonts/bitter_12_bolditalic.h>
