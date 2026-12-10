@@ -357,14 +357,13 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
     }
     add(SettingInfo::Enum(
             StrId::STR_UI_THEME, &InkOptimumSettings::uiTheme,
-            {StrId::STR_THEME_OPTIMUM, StrId::STR_THEME_CLASSIC, StrId::STR_THEME_MINIMAL, StrId::STR_THEME_LYRA,
-             StrId::STR_THEME_LYRA_EXTENDED, StrId::STR_THEME_LYRA_CAROUSEL, StrId::STR_THEME_ROUNDEDRAFF,
-             StrId::STR_THEME_DASHBOARD},
+            {StrId::STR_THEME_OPTIMUM, StrId::STR_THEME_MINIMAL, StrId::STR_THEME_LYRA, StrId::STR_THEME_LYRA_CAROUSEL},
             "uiTheme", StrId::STR_CAT_DISPLAY)
-            .withEnumRawValues({InkOptimumSettings::UI_THEME::OPTIMUM, InkOptimumSettings::UI_THEME::CLASSIC,
-                                InkOptimumSettings::UI_THEME::MINIMAL, InkOptimumSettings::UI_THEME::LYRA,
-                                InkOptimumSettings::UI_THEME::LYRA_3_COVERS, InkOptimumSettings::UI_THEME::LYRA_CAROUSEL,
-                                InkOptimumSettings::UI_THEME::ROUNDEDRAFF, InkOptimumSettings::UI_THEME::DASHBOARD}));
+            .withEnumRawValues({InkOptimumSettings::UI_THEME::OPTIMUM, InkOptimumSettings::UI_THEME::MINIMAL,
+                                InkOptimumSettings::UI_THEME::LYRA, InkOptimumSettings::UI_THEME::LYRA_CAROUSEL}));
+    // Applies to the Lyra theme only (the former "Lyra 3 Covers" theme).
+    add(SettingInfo::Toggle(StrId::STR_LYRA_THREE_COVERS, &InkOptimumSettings::lyraThreeCovers, "lyraThreeCovers",
+                            StrId::STR_CAT_DISPLAY));
     // Accessibility: bumps SMALL/UI_10's font IDs up to the next built-in Inter
     // size (UI_12 is already the largest built-in size, so it doesn't change).
     // Applied live - see UiTextSize.h / SettingsActivity::toggleCurrentSetting().

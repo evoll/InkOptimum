@@ -311,6 +311,18 @@ bool JsonSettingsIO::loadSettings(InkOptimumSettings& s, const char* json, bool*
     }
   }
 
+  // Retired themes (Classic, Dashboard, RoundedRaff, Lyra 3 Covers): the generic loop above rejected their raw
+  // values, so read the stored value again and move the user to Lyra (3 Covers keeps its layout as an option).
+  {
+    const uint8_t storedTheme = doc["uiTheme"] | static_cast<uint8_t>(InkOptimumSettings::OPTIMUM);
+    if (storedTheme == InkOptimumSettings::CLASSIC || storedTheme == InkOptimumSettings::ROUNDEDRAFF ||
+        storedTheme == InkOptimumSettings::DASHBOARD || storedTheme == InkOptimumSettings::LYRA_3_COVERS) {
+      s.uiTheme = storedTheme;
+      s.migrateRetiredUiTheme();
+      if (needsResave) *needsResave = true;
+    }
+  }
+
   // One-time migration to the new book-style paragraph defaults. Once the
   // marker is saved, subsequent user changes are never overridden on boot.
   if (doc["readerParagraphDefaultsV1"].isNull()) {

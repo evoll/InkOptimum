@@ -564,6 +564,17 @@ class InkOptimumSettings {
   uint8_t longPressButtonBehavior = OFF;
   // UI Theme
   uint8_t uiTheme = OPTIMUM;  // default theme (existing installs keep their saved choice)
+  // Lyra layout with three recent covers on Home (replaces the retired "Lyra 3 Covers" theme entry).
+  uint8_t lyraThreeCovers = 0;
+
+  // Theme the UI actually draws: Lyra + "3 covers" maps to the Lyra 3 Covers implementation.
+  UI_THEME effectiveUiTheme() const {
+    if (uiTheme == LYRA && lyraThreeCovers) return LYRA_3_COVERS;
+    return static_cast<UI_THEME>(uiTheme);
+  }
+  // Classic, Dashboard, RoundedRaff and Lyra 3 Covers are no longer selectable themes: move them to Lyra
+  // (3 Covers becomes Lyra + lyraThreeCovers). Returns true when something changed.
+  bool migrateRetiredUiTheme();
   // System-wide interface text size (accessibility) - see UI_TEXT_SIZE.
   uint8_t uiTextSize = UI_TEXT_SIZE_OFF;
   // Interface font weight, independent of the size above: regular, or bold faces for every interface text.

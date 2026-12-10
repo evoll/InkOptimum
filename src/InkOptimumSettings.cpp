@@ -347,6 +347,22 @@ bool InkOptimumSettings::saveToFile() const {
   return JsonSettingsIO::saveSettings(*this, SETTINGS_FILE_JSON);
 }
 
+bool InkOptimumSettings::migrateRetiredUiTheme() {
+  switch (uiTheme) {
+    case LYRA_3_COVERS:
+      uiTheme = LYRA;
+      lyraThreeCovers = 1;
+      return true;
+    case CLASSIC:
+    case ROUNDEDRAFF:
+    case DASHBOARD:
+      uiTheme = LYRA;
+      return true;
+    default:
+      return false;
+  }
+}
+
 bool InkOptimumSettings::loadFromFile() {
   enum class JsonLoadStatus : uint8_t { MissingOrEmpty, Loaded, Failed };
 
@@ -391,6 +407,7 @@ bool InkOptimumSettings::loadFromFile() {
   // Fall back to binary migration
   if (Storage.exists(SETTINGS_FILE_BIN)) {
     if (loadFromBinaryFile()) {
+      migrateRetiredUiTheme();
       migrateLanguageBinaryFile();
       if (saveToFile()) {
         Storage.rename(SETTINGS_FILE_BIN, SETTINGS_FILE_BAK);

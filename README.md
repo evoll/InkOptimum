@@ -71,7 +71,7 @@ X4 Pro is a first-class supported target, not a button-only compatibility build.
 - File browser with folders, search and book/file information.
 - **The last browser directory and selected item are remembered**, so returning from a book no longer starts at the top of the library again. This behaviour is shared by **X3, X4 and X4 Pro**.
 - OPDS browsing, caching and downloads.
-- Recent books and multiple Home layouts: Lyra, Lyra Carousel, RoundedRaff, Minimal and Dashboard.
+- Recent books and multiple Home layouts: Optimum, Lyra (1 or 3 covers), Lyra Carousel and Minimal.
 - PNG/BMP handling for images and sleep screens.
 
 ### Dictionaries

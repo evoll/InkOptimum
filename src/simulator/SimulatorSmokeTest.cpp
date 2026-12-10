@@ -90,6 +90,7 @@ class SimulatorSmokeTest {
     }
 
     SETTINGS.uiTheme = static_cast<uint8_t>(theme);
+    SETTINGS.migrateRetiredUiTheme();  // retired indexes (e.g. 2 = Lyra 3 Covers) map onto Lyra
     UITheme::getInstance().reload();
     LOG_INF("SMOKE", "Using theme index %d", theme);
   }

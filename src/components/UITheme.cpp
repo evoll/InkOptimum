@@ -14,13 +14,11 @@
 #include "MappedInputManager.h"
 #include "RecentBooksStore.h"
 #include "components/themes/BaseTheme.h"
-#include "components/themes/dashboard/DashboardTheme.h"
 #include "components/themes/optimum/OptimumTheme.h"
 #include "components/themes/lyra/Lyra3CoversTheme.h"
 #include "components/themes/lyra/LyraCarouselTheme.h"
 #include "components/themes/lyra/LyraTheme.h"
 #include "components/themes/minimal/MinimalTheme.h"
-#include "components/themes/roundedraff/RoundedRaffTheme.h"
 #include "fontIds.h"
 
 namespace {
@@ -43,12 +41,12 @@ std::string addBmpSuffix(const std::string& path, const char* suffix) {
 UITheme UITheme::instance;
 
 UITheme::UITheme() {
-  const auto themeType = static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme);
+  const auto themeType = SETTINGS.effectiveUiTheme();
   setTheme(themeType);
 }
 
 void UITheme::reload() {
-  const auto themeType = static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme);
+  const auto themeType = SETTINGS.effectiveUiTheme();
   // The singleton is constructed before settings are loaded from SD, and setup()
   // calls reload() afterwards. When the persisted theme equals the already-active
   // default, recreating the polymorphic theme only adds a heap free+allocation at
@@ -59,22 +57,10 @@ void UITheme::reload() {
 
 void UITheme::setTheme(InkOptimumSettings::UI_THEME type) {
   switch (type) {
-    case InkOptimumSettings::UI_THEME::CLASSIC:
-      LOG_DBG("UI", "Using Classic theme");
-      currentTheme = std::make_unique<BaseTheme>();
-      currentMetrics = &BaseMetrics::values;
-      currentType = type;
-      break;
     case InkOptimumSettings::UI_THEME::LYRA:
       LOG_DBG("UI", "Using Lyra theme");
       currentTheme = std::make_unique<LyraTheme>();
       currentMetrics = &LyraMetrics::values;
-      currentType = type;
-      break;
-    case InkOptimumSettings::UI_THEME::ROUNDEDRAFF:
-      LOG_DBG("UI", "Using RoundedRaff theme");
-      currentTheme = std::make_unique<RoundedRaffTheme>();
-      currentMetrics = &RoundedRaffMetrics::values;
       currentType = type;
       break;
     case InkOptimumSettings::UI_THEME::LYRA_3_COVERS:
@@ -95,12 +81,6 @@ void UITheme::setTheme(InkOptimumSettings::UI_THEME type) {
       currentMetrics = &MinimalMetrics::values;
       currentType = type;
       break;
-    case InkOptimumSettings::UI_THEME::DASHBOARD:
-      LOG_DBG("UI", "Using Dashboard theme");
-      currentTheme = std::make_unique<DashboardTheme>();
-      currentMetrics = &DashboardMetrics::values;
-      currentType = type;
-      break;
     case InkOptimumSettings::UI_THEME::OPTIMUM:
       LOG_DBG("UI", "Using Grid theme");
       currentTheme = std::make_unique<OptimumTheme>();
@@ -108,10 +88,10 @@ void UITheme::setTheme(InkOptimumSettings::UI_THEME type) {
       currentType = type;
       break;
     default:
-      LOG_ERR("UI", "Unknown theme %d, falling back to Classic", static_cast<int>(type));
-      currentTheme = std::make_unique<BaseTheme>();
-      currentMetrics = &BaseMetrics::values;
-      currentType = InkOptimumSettings::UI_THEME::CLASSIC;
+      LOG_ERR("UI", "Unknown or retired theme %d, falling back to Lyra", static_cast<int>(type));
+      currentTheme = std::make_unique<LyraTheme>();
+      currentMetrics = &LyraMetrics::values;
+      currentType = InkOptimumSettings::UI_THEME::LYRA;
       break;
   }
 

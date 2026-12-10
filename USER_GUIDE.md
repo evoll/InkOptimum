@@ -99,11 +99,10 @@ Depending on the selected theme, it can display:
 
 Several home-screen layouts are available, including:
 
-* **Lyra**
+* **Optimum** (grid, default)
+* **Lyra** (list with covers; the setting "Lyra: 3 covers" shows three recent books)
 * **Lyra Carousel**
-* **RoundedRaff**
 * **Minimal**
-* **Dashboard**
 
 The exact appearance and available shortcuts depend on the selected theme.
 

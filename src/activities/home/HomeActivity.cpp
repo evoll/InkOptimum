@@ -251,7 +251,7 @@ bool libraryEntryVisible() { return SETTINGS.libraryOnHome != 0; }
 // The Plugins entry follows the global Plugins setting (Settings > System).
 bool pluginsEntryVisible() { return SETTINGS.pluginsEnabled != 0; }
 
-bool isOptimumTheme() { return static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme) == InkOptimumSettings::UI_THEME::OPTIMUM; }
+bool isOptimumTheme() { return SETTINGS.effectiveUiTheme() == InkOptimumSettings::UI_THEME::OPTIMUM; }
 
 // Optimum home: a fixed 2x3 set of entries, plus Plugins (full-width last cell) when the Plugins setting is on.
 // Built-in apps live under Apps.
@@ -346,7 +346,7 @@ int findMenuActionIndex(const HomeMenuEntries& items, HomeMenuAction action) {
 }
 
 bool isMinimalTheme() {
-  return static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme) == InkOptimumSettings::UI_THEME::MINIMAL;
+  return SETTINGS.effectiveUiTheme() == InkOptimumSettings::UI_THEME::MINIMAL;
 }
 
 bool isAnyFrontButtonPressed(const MappedInputManager& mappedInput) {
@@ -623,7 +623,7 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
   Rect popupRect;
 
   const bool isCarouselTheme =
-      static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme) == InkOptimumSettings::UI_THEME::LYRA_CAROUSEL;
+      SETTINGS.effectiveUiTheme() == InkOptimumSettings::UI_THEME::LYRA_CAROUSEL;
   const bool isMinimal = isMinimalTheme();
   const size_t recentBookCount = recentBooks.size();
   // Tracks which book indices had a thumbnail generated this pass.
@@ -829,7 +829,7 @@ void HomeActivity::onEnter() {
 
   hasOpdsServers = OPDS_STORE.hasServers();
   const bool isCarouselTheme =
-      static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme) == InkOptimumSettings::UI_THEME::LYRA_CAROUSEL;
+      SETTINGS.effectiveUiTheme() == InkOptimumSettings::UI_THEME::LYRA_CAROUSEL;
 
   // Check if any books have bookmarks (directory scan only, no file parsing)
   hasBookmarks = BookmarkStore::hasAnyBookmarks();
@@ -1589,7 +1589,7 @@ void HomeActivity::loop() {
   }
 
   const bool isCarousel =
-      static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme) == InkOptimumSettings::UI_THEME::LYRA_CAROUSEL;
+      SETTINGS.effectiveUiTheme() == InkOptimumSettings::UI_THEME::LYRA_CAROUSEL;
   const int previousHighlightedBookIdx = getHighlightedBookIndex();
   const int visibleBookCount = getVisibleRecentBookCount();
 
@@ -1608,7 +1608,7 @@ void HomeActivity::loop() {
   }
 
   const bool isLyraExtended =
-      static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme) == InkOptimumSettings::UI_THEME::LYRA_3_COVERS;
+      SETTINGS.effectiveUiTheme() == InkOptimumSettings::UI_THEME::LYRA_3_COVERS;
 
   if (isCarousel) {
     const int bookCount = visibleBookCount;
@@ -1745,7 +1745,7 @@ void HomeActivity::loop() {
     const auto& metrics = UITheme::getInstance().getMetrics();
     const int pageWidth = renderer.getScreenWidth();
     const int pageHeight = renderer.getScreenHeight();
-    const auto theme = static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme);
+    const auto theme = SETTINGS.effectiveUiTheme();
     int tx = 0;
     int ty = 0;
 
@@ -2071,7 +2071,7 @@ void HomeActivity::render(RenderLock&&) {
                              recentBooks, centerIdx, inCarouselRow);
       if (!inCarouselRow) {
         const auto menuItems = buildHomeMenuItems(hasOpdsServers, hasReadingStats, hasBookmarks);
-        if (static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme) ==
+        if (SETTINGS.effectiveUiTheme() ==
             InkOptimumSettings::UI_THEME::LYRA_CAROUSEL) {
           static_cast<const LyraCarouselTheme&>(GUI).drawButtonMenuSelectionOverlay(
               renderer, static_cast<int>(menuItems.size()), selectorIndex - recentBooks.size(),
@@ -2127,7 +2127,7 @@ void HomeActivity::render(RenderLock&&) {
   // every other theme's cover area doesn't grow with title length the
   // same way, so they keep using the plain metric.
   const bool isLyra3Covers =
-      static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme) == InkOptimumSettings::UI_THEME::LYRA_3_COVERS;
+      SETTINGS.effectiveUiTheme() == InkOptimumSettings::UI_THEME::LYRA_3_COVERS;
   const int coverTileHeight = isLyra3Covers
                                   ? Lyra3CoversTheme::computeCoverTileHeight(renderer, pageWidth, recentBooks)
                                   : metrics.homeCoverTileHeight;
@@ -2143,7 +2143,7 @@ void HomeActivity::render(RenderLock&&) {
       [&menuItems](int index) { return menuItems[index].icon; });
 
   const bool isCarouselTheme =
-      static_cast<InkOptimumSettings::UI_THEME>(SETTINGS.uiTheme) == InkOptimumSettings::UI_THEME::LYRA_CAROUSEL;
+      SETTINGS.effectiveUiTheme() == InkOptimumSettings::UI_THEME::LYRA_CAROUSEL;
   const auto labels = isCarouselTheme ? mappedInput.mapLabels("", tr(STR_SELECT), tr(STR_DIR_LEFT), tr(STR_DIR_RIGHT))
                                       : mappedInput.mapLabels("", tr(STR_SELECT), tr(STR_DIR_UP), tr(STR_DIR_DOWN));
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);

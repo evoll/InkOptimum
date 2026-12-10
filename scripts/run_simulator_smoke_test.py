@@ -24,14 +24,13 @@ CRASH_PATTERNS = (
     "UndefinedBehaviorSanitizer",
 )
 THEMES = {
-    "classic": 0,
+    "optimum": 7,
+    "minimal": 5,
     "lyra": 1,
     "lyra-extended": 2,
     "lyra_extended": 2,
     "lyra3": 2,
     "lyra-3-covers": 2,
-    "roundedraff": 3,
-    "rounded-raff": 3,
     "lyra-carousel": 4,
     "lyra_carousel": 4,
     "carousel": 4,
