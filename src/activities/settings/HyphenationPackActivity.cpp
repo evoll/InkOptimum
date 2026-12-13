@@ -51,6 +51,7 @@ bool HyphenationPackActivity::fileCrc(const std::string& path, uint32_t& crc) {
 
 void HyphenationPackActivity::onEnter() {
   Activity::onEnter();
+  SdHyphenationPack::forgetMisses();  // closes streamed packs, so a pack can be replaced or deleted below
   usedWifi_ = true;
   WiFi.mode(WIFI_STA);
   startActivityForResult(std::make_unique<WifiSelectionActivity>(renderer, mappedInput),
@@ -226,8 +227,8 @@ void HyphenationPackActivity::deleteSelected() {
   startActivityForResult(std::make_unique<ConfirmationActivity>(renderer, mappedInput, tr(STR_DELETE), pack.name),
                          [this, pack](const ActivityResult& r) {
                            if (r.isCancelled) return;
-                           Storage.remove(packPath(pack.tag).c_str());
                            SdHyphenationPack::forgetMisses();
+                           Storage.remove(packPath(pack.tag).c_str());
                            refreshInstalled();
                          });
 }
@@ -249,7 +250,7 @@ void HyphenationPackActivity::loop() {
 
   if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
     if (packs_[selected_].installed == Installed::Current) deleteSelected();
-    else if (packs_[selected_].fits()) downloadSelected();
+    else downloadSelected();
     return;
   }
   const int n = static_cast<int>(packs_.size());
@@ -291,7 +292,6 @@ void HyphenationPackActivity::render(RenderLock&&) {
         packs_.size(), selected_, [this](int i) { return packs_[static_cast<size_t>(i)].name; },
         [this](int i) -> std::string {
           const auto& p = packs_[static_cast<size_t>(i)];
-          if (!p.fits() && p.installed == Installed::No) return std::string(tr(STR_HYPH_NO_MEMORY));
           const char* st = p.installed == Installed::Current    ? tr(STR_HYPH_INSTALLED)
                            : p.installed == Installed::Outdated ? tr(STR_HYPH_UPDATE)
                                                                 : tr(STR_HYPH_NOT_INSTALLED);
@@ -301,8 +301,7 @@ void HyphenationPackActivity::render(RenderLock&&) {
 
   if (state_ == State::List && !packs_.empty()) {
     const bool del = packs_[selected_].installed == Installed::Current;
-    const bool blocked = !del && !packs_[selected_].fits();
-    const auto labels = mappedInput.mapLabels(tr(STR_BACK), blocked ? "" : del ? tr(STR_DELETE) : tr(STR_DOWNLOAD), tr(STR_DIR_UP),
+    const auto labels = mappedInput.mapLabels(tr(STR_BACK), del ? tr(STR_DELETE) : tr(STR_DOWNLOAD), tr(STR_DIR_UP),
                                               tr(STR_DIR_DOWN));
     GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   } else {

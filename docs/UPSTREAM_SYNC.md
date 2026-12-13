@@ -10,6 +10,8 @@ Checked against the working repositories (shallow clones, commits since 2026-10-
 | Kapfilm/Paperio-Reader | `1537aaf` 2026-11-08 | 22 | releases 2.2.3–2.2.7: compact headings, full inline notes, Dropbox, Lyra covers, quotes, power actions |
 | bigbag/papyrix-reader | `a40c17d` 2026-11-07 | 33 | new: sleep image picker, Clock power modes, EPUB CSS rule cache, continuous chapters, mini-apps (2048, Go) |
 | uxjulia/CrossInk | `9914146` 2026-10-04 | 0 | nothing new since v1.6.1 |
+| bookorbit/bookorbit | `000ee3a` 2026-12-13 | new | server for two-way sync (KOReader-compatible progress, page stats, highlight and bookmark exchange); AGPL-3.0 with additional terms; analysis in `docs/BOOKORBIT_SYNC.md` |
+| agosez/CrossInk-Bookorbit | `762246f` 2026-12-01 | new | MIT fork of CrossInk with a working BookOrbit client (progress, highlights, bookmarks, stats, catalog, Home theme); source for the port in `docs/BOOKORBIT_SYNC.md` |
 | Free-Ink/freeink-sdk | `995d9bd` 2026-11-21 | 142 | pin updated 2026-11-13 from `1e1cec2` to `e637713`, 2026-11-14 to `3f3e4c1`, 2026-11-22 to `995d9bd`, local patches re-applied; see WORK_HISTORY 2026-11-13 and 2026-11-22 |
 
 ## witchhunt-reader — what is there that we lack (grouped)

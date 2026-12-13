@@ -187,6 +187,11 @@ bool buildAugmentedWord(AugmentedWord& word, const std::vector<CodepointInfo>& c
 // - levels: optional pointer into the global levels list with packed dist/level pairs
 struct AutomatonState {
   const uint8_t* data = nullptr;
+  bool ok = false;
+  bool streamed = false;  // node bytes live in a PatternSource: the fields below are addresses, not pointers
+  size_t transAddr = 0;
+  size_t targAddr = 0;
+  uint8_t levelsBuf[15] = {};  // streamed nodes keep their (at most 15) packed level bytes here
   size_t size = 0;
   size_t addr = 0;
   uint8_t stride = 1;
@@ -196,11 +201,77 @@ struct AutomatonState {
   const uint8_t* levels = nullptr;
   size_t levelsLen = 0;
 
-  bool valid() const { return data != nullptr; }
+  bool valid() const { return ok; }
+  const uint8_t* levelBytes() const { return streamed ? levelsBuf : levels; }
 };
+
+// Streamed twin of decodeState(): reads only the node header (at most 4 bytes) and the level bytes; the transition
+// letters and targets are read by transition() when needed, so a state stays a few dozen bytes.
+AutomatonState decodeStreamedState(const EmbeddedAutomaton& automaton, size_t addr) {
+  AutomatonState state;
+  if (addr >= automaton.size) {
+    return state;
+  }
+  const size_t remaining = automaton.size - addr;
+  uint8_t head[4];
+  const size_t avail = remaining < sizeof(head) ? remaining : sizeof(head);
+  if (!automaton.source->read(addr, head, avail)) {
+    return state;
+  }
+  size_t pos = 0;
+  const uint8_t header = head[pos++];
+  const bool hasLevels = (header >> 7) != 0;
+  uint8_t stride = static_cast<uint8_t>((header >> 5) & 0x03u);
+  if (stride == 0) {
+    stride = 1;
+  }
+  size_t childCount = static_cast<size_t>(header & 0x1Fu);
+  if (childCount == 31u) {
+    if (pos >= avail) {
+      return AutomatonState{};
+    }
+    childCount = head[pos++];
+  }
+  size_t levelsLen = 0;
+  if (hasLevels) {
+    if (pos + 1 >= avail) {
+      return AutomatonState{};
+    }
+    const uint8_t offsetHi = head[pos++];
+    const uint8_t offsetLoLen = head[pos++];
+    const size_t offset = (static_cast<size_t>(offsetHi) << 4) | (offsetLoLen >> 4);
+    levelsLen = offsetLoLen & 0x0Fu;
+    if (offset + levelsLen > automaton.size || offset < 4) {
+      return AutomatonState{};
+    }
+    if (levelsLen > 0 && !automaton.source->read(offset - 4u, state.levelsBuf, levelsLen)) {
+      return AutomatonState{};
+    }
+  }
+  if (pos + childCount > remaining) {
+    return AutomatonState{};
+  }
+  state.transAddr = addr + pos;
+  pos += childCount;
+  if (pos + childCount * stride > remaining) {
+    return AutomatonState{};
+  }
+  state.targAddr = addr + pos;
+  state.streamed = true;
+  state.ok = true;
+  state.size = automaton.size;
+  state.addr = addr;
+  state.stride = stride;
+  state.childCount = childCount;
+  state.levelsLen = levelsLen;
+  return state;
+}
 
 // Interpret the node located at `addr`, returning transition metadata.
 AutomatonState decodeState(const EmbeddedAutomaton& automaton, size_t addr) {
+  if (automaton.source) {
+    return decodeStreamedState(automaton, addr);
+  }
   AutomatonState state;
   if (addr >= automaton.size) {
     return state;
@@ -259,6 +330,7 @@ AutomatonState decodeState(const EmbeddedAutomaton& automaton, size_t addr) {
   const uint8_t* targets = base + pos;
 
   state.data = automaton.data;
+  state.ok = true;
   state.size = automaton.size;
   state.addr = addr;
   state.stride = stride;
@@ -286,6 +358,29 @@ int32_t decodeDelta(const uint8_t* buf, uint8_t stride) {
 // Follow a single byte transition from `state`, decoding the child node on success.
 bool transition(const EmbeddedAutomaton& automaton, const AutomatonState& state, uint8_t letter, AutomatonState& out) {
   if (!state.valid()) {
+    return false;
+  }
+
+  if (state.streamed) {
+    uint8_t letters[255];  // childCount is at most 255
+    if (state.childCount > sizeof(letters) || !automaton.source->read(state.transAddr, letters, state.childCount)) {
+      return false;
+    }
+    for (size_t idx = 0; idx < state.childCount; ++idx) {
+      if (letters[idx] != letter) {
+        continue;
+      }
+      uint8_t packed[3];
+      if (!automaton.source->read(state.targAddr + idx * state.stride, packed, state.stride)) {
+        return false;
+      }
+      const int64_t nextAddr = static_cast<int64_t>(state.addr) + decodeDelta(packed, state.stride);
+      if (nextAddr < 0 || static_cast<size_t>(nextAddr) >= automaton.size) {
+        return false;
+      }
+      out = decodeState(automaton, static_cast<size_t>(nextAddr));
+      return out.valid();
+    }
     return false;
   }
 
@@ -381,11 +476,12 @@ std::vector<size_t> liangBreakIndexes(const std::vector<CodepointInfo>& cps,
       }
       state = next;
 
-      if (state.levels && state.levelsLen > 0) {
+      if (state.levelBytes() && state.levelsLen > 0) {
         size_t offset = 0;
+        const uint8_t* const levelBytes = state.levelBytes();
         // Each packed byte stores the byte-distance delta and the Liang level digit.
         for (size_t i = 0; i < state.levelsLen; ++i) {
-          const uint8_t packed = state.levels[i];
+          const uint8_t packed = levelBytes[i];
           const size_t dist = static_cast<size_t>(packed / 10);
           const uint8_t level = static_cast<uint8_t>(packed % 10);
 

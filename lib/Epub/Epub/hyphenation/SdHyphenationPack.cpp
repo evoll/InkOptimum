@@ -12,6 +12,7 @@
 
 #include "HyphenationCommon.h"
 #include "HyphenationPackFormat.h"
+#include "PagedPatternSource.h"
 #include "LanguageRegistry.h"
 
 namespace {
@@ -33,10 +34,32 @@ uint8_t* allocatePackBuffer(const size_t size) {
   return static_cast<uint8_t*>(malloc(size));
 }
 
+// Reads a pack file through SdFat for PagedPatternSource. The file stays open while the pack is cached.
+class SdFileReader {
+ public:
+  explicit SdFileReader(FsFile file) : file_(std::move(file)) {}
+  SdFileReader(SdFileReader&&) = default;
+  SdFileReader& operator=(SdFileReader&&) = default;
+  ~SdFileReader() {
+    if (file_) file_.close();
+  }
+  size_t readAt(const size_t offset, uint8_t* out, const size_t len) {
+    if (!file_.seekSet(static_cast<uint32_t>(offset))) return 0;
+    const int got = file_.read(out, len);
+    return got > 0 ? static_cast<size_t>(got) : 0;
+  }
+
+ private:
+  FsFile file_;
+};
+using StreamedSource = PagedPatternSource<SdFileReader>;
+
 struct Loaded {
   std::string tag;  // empty slot = unused; `hyphenator` null = remembered miss
-  Buffer buffer;
-  SerializedHyphenationPatterns patterns{};
+  Buffer buffer;    // whole-file packs
+  std::unique_ptr<StreamedSource> source;  // streamed packs
+  // The hyphenator keeps a reference to these, so they must not move when the Loaded is moved into the cache.
+  std::unique_ptr<SerializedHyphenationPatterns> patterns;
   std::unique_ptr<LanguageHyphenator> hyphenator;
 };
 
@@ -75,11 +98,76 @@ Buffer readWhole(const std::string& path, const size_t minSize, const size_t max
   return buf;
 }
 
+// Packs up to this size are read into memory whole (fast lookups); bigger ones are streamed from the card, so a
+// 200 KB German pack needs a 4 KB page cache instead of a 200 KB block. PSRAM boards keep everything resident.
+#ifdef BOARD_HAS_PSRAM
+constexpr size_t kResidentLimit = HyphenationPack::kMaxFileSize;
+#else
+constexpr size_t kResidentLimit = 32 * 1024;
+#endif
+
+void makeHyphenator(Loaded& out, const HyphenationPack::Parsed& parsed) {
+  const size_t minPrefix = parsed.minPrefix ? parsed.minPrefix : LiangWordConfig::kDefaultMinPrefix;
+  const size_t minSuffix = parsed.minSuffix ? parsed.minSuffix : LiangWordConfig::kDefaultMinSuffix;
+  const SerializedHyphenationPatterns& patterns = *out.patterns;
+  out.hyphenator.reset(parsed.script == 1 ? new LanguageHyphenator(patterns, isCyrillicLetter, toLowerCyrillic,
+                                                                    minPrefix, minSuffix)
+                                          : new LanguageHyphenator(patterns, isLatinLetter, toLowerLatin,
+                                                                   minPrefix, minSuffix));
+}
+
+// Opens `path` and, when it is a valid own-format pack too big to keep resident, prepares a streamed source.
+bool loadStreamedPack(const std::string& path, Loaded& out) {
+  if (!Storage.exists(path.c_str())) return false;
+  FsFile file;
+  if (!Storage.openFileForRead("HYPH", path, file)) return false;
+  const size_t size = file.size();
+  if (size <= kResidentLimit || size > HyphenationPack::kMaxFileSize) {
+    file.close();
+    return false;
+  }
+  uint8_t head[HyphenationPack::kHeaderSize + 4];
+  if (file.read(head, sizeof(head)) != static_cast<int>(sizeof(head))) {
+    file.close();
+    return false;
+  }
+  // Same checks as HyphenationPack::parse(), which needs the whole blob; here only the header is read.
+  HyphenationPack::Parsed parsed;
+  if (head[0] != 'I' || head[1] != 'H' || head[2] != 'Y' || head[3] != 'P' || head[4] > 1) {
+    file.close();
+    return false;
+  }
+  const size_t blobLen = size - HyphenationPack::kHeaderSize;
+  const size_t root = (static_cast<size_t>(head[8]) << 24) | (static_cast<size_t>(head[9]) << 16) |
+                      (static_cast<size_t>(head[10]) << 8) | static_cast<size_t>(head[11]);
+  if (root < 4 || root >= blobLen) {
+    file.close();
+    return false;
+  }
+  parsed.script = head[4];
+  parsed.minPrefix = head[5];
+  parsed.minSuffix = head[6];
+  parsed.size = blobLen - 4;
+  parsed.rootOffset = root - 4;
+  out.source.reset(new StreamedSource(SdFileReader(std::move(file)), HyphenationPack::kHeaderSize + 4, parsed.size));
+  if (!out.source->ok()) {
+    out.source.reset();
+    return false;
+  }
+  out.patterns.reset(new SerializedHyphenationPatterns{parsed.rootOffset, nullptr, parsed.size, out.source.get()});
+  makeHyphenator(out, parsed);
+  return true;
+}
+
 bool loadPack(const std::string& tag, Loaded& out) {
   Buffer buf;
   HyphenationPack::Parsed parsed;
   size_t size = 0;
   const std::string ownPath = std::string(kDir) + "/hyph-" + tag + ".trie";
+  if (loadStreamedPack(ownPath, out)) {
+    out.tag = tag;
+    return true;
+  }
   buf = readWhole(ownPath, HyphenationPack::kHeaderSize + 5, HyphenationPack::kMaxFileSize, size);
   if (buf && !HyphenationPack::parse(buf.get(), size, parsed)) {
     LOG_ERR("HYPH", "Invalid hyphenation pack %s", ownPath.c_str());
@@ -99,13 +187,8 @@ bool loadPack(const std::string& tag, Loaded& out) {
   if (!buf) return false;
   out.tag = tag;
   out.buffer = std::move(buf);
-  out.patterns = {parsed.rootOffset, parsed.data, parsed.size};
-  const size_t minPrefix = parsed.minPrefix ? parsed.minPrefix : LiangWordConfig::kDefaultMinPrefix;
-  const size_t minSuffix = parsed.minSuffix ? parsed.minSuffix : LiangWordConfig::kDefaultMinSuffix;
-  out.hyphenator.reset(parsed.script == 1 ? new LanguageHyphenator(out.patterns, isCyrillicLetter, toLowerCyrillic,
-                                                                    minPrefix, minSuffix)
-                                          : new LanguageHyphenator(out.patterns, isLatinLetter, toLowerLatin,
-                                                                   minPrefix, minSuffix));
+  out.patterns.reset(new SerializedHyphenationPatterns{parsed.rootOffset, parsed.data, parsed.size, nullptr});
+  makeHyphenator(out, parsed);
   return true;
 }
 }  // namespace

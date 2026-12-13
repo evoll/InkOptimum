@@ -38,15 +38,6 @@ class HyphenationPackActivity final : public Activity {
     size_t size = 0;
     uint32_t crc32 = 0;
     Installed installed = Installed::No;
-    // Boards without PSRAM keep a pack whole in internal RAM, next to the book being laid out: only small packs
-    // (everything but German) fit there with enough margin. With PSRAM any pack up to the format limit does.
-    bool fits() const {
-#ifdef BOARD_HAS_PSRAM
-      return true;
-#else
-      return size <= 64 * 1024;
-#endif
-    }
   };
 
   void onWifiResult(bool ok);

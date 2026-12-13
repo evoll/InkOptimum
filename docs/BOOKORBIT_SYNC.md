@@ -1,0 +1,87 @@
+# BookOrbit synchronisation — analysis and plan
+
+Reference repositories (read-only shallow clones, pinned 2026-12-13):
+
+| Repository | Pin | What it is |
+|---|---|---|
+| bookorbit/bookorbit | `000ee3a` ("preserve progress across KOSync handoffs") | The server: NestJS, AGPL-3.0-only **with additional terms** (`ADDITIONAL_TERMS.md`) |
+| agosez/CrossInk-Bookorbit | `762246f` (2026-12-01, v2.0.0+bookorbit.2) | A fork of CrossInk (MIT) that already contains a working device-side client |
+
+Nothing below was run against a live BookOrbit server or on a device.
+
+## 1. What BookOrbit offers a reader
+
+Everything sits under `/api/v1/koreader` and authenticates like a KOReader sync server (`x-auth-user`, `x-auth-key` = MD5 of the
+password; the credentials are created in BookOrbit under *Settings > Devices & Sync > KOReader*, not the web login).
+
+| Area | Endpoints | Direction |
+|---|---|---|
+| Progress | `GET users/auth`, `GET syncs/progress/:doc`, `PUT syncs/progress` | both, plain kosync protocol |
+| Book matching | `POST plugin/match-check` (up to 500 partial-MD5 hashes) | device → server, returns the server's book ids |
+| Reading statistics | `POST plugin/page-stats`: events `{page, startTime, durationSeconds, totalPages}` | device → server only |
+| Sync receipt | `POST plugin/sweeps` | tells the server this device uploads measured sessions, so it stops inventing estimated ones from progress pushes |
+| Highlights | `POST plugin/annotations/exchange` (≤ 20 books, ≤ 50 changes per book), `…/exchange-ack`, `…/pending` | both |
+| Bookmarks | `POST plugin/bookmarks/exchange`, `…/exchange-ack` | both |
+| Capabilities | `GET plugin/version` (e.g. `sidecarState`, BookOrbit ≥ 3.5.0) | server → device |
+| Catalog | `koreader-catalog.controller` (shelves, authors, series, collections, book detail, download) and an OPDS module | server → device |
+
+Books are identified by the KOReader binary partial-MD5 of the file, so the same EPUB has to exist on both sides (a book downloaded
+from the catalog is that exact file).
+
+### Exchange protocol in short (highlights; bookmarks are analogous)
+
+* The device sends, per book: its `hash`, the list of keys it knows `{k: md5 hex, dt: "YYYY-MM-DD HH:MM:SS"}`, `keysComplete`
+  (false when the list was capped, which disables deletion detection), `sidecarState` (`known` or `new`: a `new` sidecar never
+  deletes anything and offers all it has) and up to 50 changed annotations in KOReader's shape (`pos0`/`pos1` xpointers, `pageno`,
+  text, note, chapter, datetime).
+* The server answers with what to apply (new/changed/deleted on the web side). The device applies it and reports back with
+  `exchange-ack` (`applied`/`failed` per `serverId`+`version`, with the corrected positions it resolved, and `deleted`).
+* Deletions are inferred: a key the device had that is gone from the other side means "deleted there".
+* Identity is `deviceId` (`crossink-` + 12 hex digits of the MAC in the fork). Two readers sharing one id would delete each other's
+  highlights, so the id must be unique per physical device.
+
+## 2. What InkOptimum has today
+
+* **Progress**: `lib/KOReaderSync` (client, document id by content hash or file name, `ProgressMapper` and `ChapterXPathResolver` for
+  EPUB/FB2 position ↔ xpointer), named server profiles with an optional extra header (`lib/SyncProfile`; this also carries Cloudflare
+  Access service-token headers). Pointing a profile at `https://host/api/v1/koreader` with binary matching should therefore already
+  sync progress with BookOrbit. **To be verified against a real server.**
+* **Bookmarks and highlights** are local only: `src/BookmarkStore`, `src/ClippingStore`. A clipping is
+  `{spineIndex, pageNumber, endPageNumber, startWordIndex, endWordIndex, timestamp, chapterTitle, text}`. It has no sync identity, no
+  xpointer and no deletion tracking.
+* **Reading time** is kept as aggregated sessions (`lib/ReadingSessions`: `start`, `secs`) and per-day seconds (`lib/ReadingDaily`), not as
+  per-page events.
+* OPDS browser (`lib/Opds2`, `OpdsProfile`) for catalogs, companion API, TLS pinning (`lib/TlsTrust`, `TlsPolicy`), a trusted clock
+  (`lib/TrustedTime`).
+
+## 3. Gaps and how the fork closes them
+
+| Piece | Fork's solution | What InkOptimum needs |
+|---|---|---|
+| Smart progress sync (apply / upload / ask only on a real conflict; web reader's "open" must not count as movement) | `src/util/BookOrbitSmartSync.h`, per-book sidecar with the last synced server date and position | small port next to our progress screen |
+| Page statistics | `BookOrbitStatsQueue` (237 lines): per-book queue on the SD card, one event per page, clock-timeline repair for devices without a clock chip | new per-page event recorder hooked into page turns; queue file; upload in batches; `sweeps` call |
+| Highlight / bookmark sync | `BookOrbitAnnotationStore`, `BookOrbitBookmarkStore`, `BookOrbitAnnotations` (exchange client), `HighlightPositionResolver` (473 lines, text range ↔ xpointer), 8 items per request because of TLS memory | add a stable key (16 bytes) + datetime + server id to clippings and bookmarks (file format migration), a resolver from our `spine/page/word` range to xpointers and back, an exchange client with ack |
+| Catalog | `BookOrbitCatalogClient` and browser screens | we already have OPDS; the catalog API adds shelves/authors/series. Optional, and BookOrbit also serves OPDS |
+| Home theme "BookOrbit" | large | not wanted: the themes were just reduced and BookOrbit's additional terms ask not to reuse its branding |
+
+## 4. Licensing
+
+* The fork is MIT (Copyright (c) 2025 Dave Allie, CrossPoint lineage), so its device code can be ported with the licence notice kept.
+* BookOrbit itself is AGPL-3.0-only plus non-permissive additional terms (attribution notice, "modified version" notice, trademark:
+  the name may not be the primary name or branding of a modified version). These apply to *BookOrbit material*. A device client that
+  only speaks the HTTP API contains none, so keep it that way: do not copy server code, DTO files, `@bookorbit/types`, logos or
+  screens. Use the name only factually ("works with BookOrbit"). Wire formats listed above are interface facts.
+
+## 5. Plan
+
+1. **Stage A — progress (small).** Document the profile recipe, add a "BookOrbit" preset (URL path, binary matching forced), port smart
+   sync. Verify against a live server.
+2. **Stage B — statistics (medium).** Per-page event queue, `match-check` + `page-stats` + `sweeps` at the end of a sync, batches small
+   enough for the C3's TLS memory, timestamp repair using `TrustedTime`.
+3. **Stage C — highlights and bookmarks (large).** Migrate `ClippingStore`/`BookmarkStore` files (key, datetime, server id,
+   tombstones), xpointer resolver, exchange + ack, the "sidecarState" capability, deletion rules, conflict rules. Native tests for the
+   resolver and the exchange state machine with recorded server responses.
+4. **Stage D — optional.** Catalog shelves on top of OPDS; sync when going to sleep.
+
+Stage C is where most of the risk is: a wrong deletion inference would erase highlights on the server. It should ship behind a
+setting that starts off, with "never delete on the server" as the first release behaviour.

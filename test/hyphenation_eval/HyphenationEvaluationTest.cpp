@@ -14,6 +14,7 @@
 #include "lib/Epub/Epub/hyphenation/LanguageHyphenator.h"
 #include "lib/Epub/Epub/hyphenation/HyphenationPackFormat.h"
 #include "lib/Epub/Epub/hyphenation/LanguageRegistry.h"
+#include "lib/Epub/Epub/hyphenation/PagedPatternSource.h"
 
 #ifndef HYPHENATION_RESOURCES_DIR
 #error "HYPHENATION_RESOURCES_DIR must be defined by the build system"
@@ -264,3 +265,77 @@ TEST(HyphenationEval, Spanish) { runLanguageEval("spanish", "es", "spanish_hyphe
 TEST(HyphenationEval, Italian) { runLanguageEval("italian", "it", "italian_hyphenation_tests.txt", 98.99); }
 TEST(HyphenationEval, Polish) { runLanguageEval("polish", "pl", "polish_hyphenation_tests.txt", 98.92); }
 TEST(HyphenationEval, Swedish) { runLanguageEval("swedish", "sv", "swedish_hyphenation_tests.txt", 94.01); }
+
+// ---- Streaming from the card -------------------------------------------------------------------------------------
+
+namespace {
+// Reads from a std::ifstream like the SD reader reads from a file, counting page reads.
+struct StreamReader {
+  std::shared_ptr<std::ifstream> in;
+  std::shared_ptr<size_t> reads;
+  size_t readAt(size_t offset, uint8_t* out, size_t len) {
+    in->clear();
+    in->seekg(static_cast<std::streamoff>(offset));
+    in->read(reinterpret_cast<char*>(out), static_cast<std::streamsize>(len));
+    ++*reads;
+    return static_cast<size_t>(in->gcount());
+  }
+};
+
+std::vector<uint8_t> readFile(const std::string& path) {
+  std::ifstream in(path, std::ios::binary);
+  return std::vector<uint8_t>((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+}
+
+// The streamed result must equal the in-memory one for every word, on every shipped pack.
+void expectStreamedMatchesResident(const std::string& tag, const std::vector<std::string>& words) {
+  const std::string path = std::string(HYPHENATION_PACKS_DIR) + "/hyph-" + tag + ".trie";
+  const std::vector<uint8_t> bytes = readFile(path);
+  HyphenationPack::Parsed parsed;
+  ASSERT_TRUE(HyphenationPack::parse(bytes.data(), bytes.size(), parsed)) << tag;
+
+  const SerializedHyphenationPatterns resident{parsed.rootOffset, parsed.data, parsed.size};
+  auto reads = std::make_shared<size_t>(0);
+  PagedPatternSource<StreamReader> source(
+      StreamReader{std::make_shared<std::ifstream>(path, std::ios::binary), reads},
+      HyphenationPack::kHeaderSize + 4, parsed.size);
+  ASSERT_TRUE(source.ok());
+  const SerializedHyphenationPatterns streamed{parsed.rootOffset, nullptr, parsed.size, &source};
+
+  const bool cyr = parsed.script == 1;
+  LanguageHyphenator a(resident, cyr ? isCyrillicLetter : isLatinLetter, cyr ? toLowerCyrillic : toLowerLatin,
+                       parsed.minPrefix ? parsed.minPrefix : 2, parsed.minSuffix ? parsed.minSuffix : 2);
+  LanguageHyphenator b(streamed, cyr ? isCyrillicLetter : isLatinLetter, cyr ? toLowerCyrillic : toLowerLatin,
+                       parsed.minPrefix ? parsed.minPrefix : 2, parsed.minSuffix ? parsed.minSuffix : 2);
+  size_t compared = 0;
+  for (const auto& w : words) {
+    std::vector<CodepointInfo> cps = collectCodepoints(w);
+    ASSERT_EQ(a.breakIndexes(cps), b.breakIndexes(cps)) << tag << ": " << w;
+    ++compared;
+  }
+  std::cout << tag << ": " << compared << " words equal, " << *reads << " page reads\n";
+  EXPECT_GT(*reads, 0u);
+}
+
+std::vector<std::string> wordsOf(const char* resourceFile) {
+  std::vector<std::string> words;
+  for (const auto& tc : loadTestData(std::string(HYPHENATION_RESOURCES_DIR) + "/" + resourceFile)) {
+    words.push_back(tc.word);
+  }
+  return words;
+}
+}  // namespace
+
+TEST(HyphenationStreaming, EveryLanguageMatchesTheResidentTrie) {
+  expectStreamedMatchesResident("fr", wordsOf("french_hyphenation_tests.txt"));
+  expectStreamedMatchesResident("es", wordsOf("spanish_hyphenation_tests.txt"));
+  expectStreamedMatchesResident("it", wordsOf("italian_hyphenation_tests.txt"));
+  expectStreamedMatchesResident("pl", wordsOf("polish_hyphenation_tests.txt"));
+  expectStreamedMatchesResident("sv", wordsOf("swedish_hyphenation_tests.txt"));
+}
+
+TEST(HyphenationStreaming, GermanStreamsFromTheLargePack) {
+  expectStreamedMatchesResident(
+      "de", {"Donaudampfschifffahrtsgesellschaft", "Silbentrennung", "Bundesverfassungsgericht", "Haustür",
+             "Zeitschrift", "Abfahrt", "Lebensversicherung", "Straßenbahnhaltestelle", "Mädchen", "Übergangsregelung"});
+}
