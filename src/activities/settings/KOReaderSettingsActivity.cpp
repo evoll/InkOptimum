@@ -186,7 +186,7 @@ void KOReaderSettingsActivity::render(RenderLock&&) {
           auto serverUrl = KOREADER_STORE.getServerUrl();
           return serverUrl.empty() ? std::string(tr(STR_DEFAULT_VALUE)) : serverUrl;
         } else if (index == 3) {
-          return KOREADER_STORE.getMatchMethod() == DocumentMatchMethod::FILENAME ? std::string(tr(STR_FILENAME))
+          return KOREADER_STORE.getEffectiveMatchMethod() == DocumentMatchMethod::FILENAME ? std::string(tr(STR_FILENAME))
                                                                                   : std::string(tr(STR_BINARY));
         } else if (index == 4) {
           return KOREADER_STORE.getSendMetadata() ? std::string(tr(STR_YES)) : std::string(tr(STR_NO));

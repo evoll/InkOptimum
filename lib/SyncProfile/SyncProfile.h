@@ -52,6 +52,19 @@ inline bool normalizeServerUrl(const std::string& raw, std::string& out) {
   return true;
 }
 
+// True when the URL points at a BookOrbit server's KOReader-compatible API (".../api/v1/koreader"). BookOrbit files
+// books under the KOReader partial-MD5 of the file content only, so file-name matching never finds anything there.
+inline bool isBookOrbitUrl(const std::string& raw) {
+  std::string u = trimmed(raw);
+  while (!u.empty() && u.back() == '/') u.pop_back();
+  for (char& c : u) {
+    if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+  }
+  static const std::string kPath = "/api/v1/koreader";
+  if (u.size() <= kPath.size() || u.compare(u.size() - kPath.size(), kPath.size(), kPath) != 0) return false;
+  return u.find("://") != std::string::npos;
+}
+
 inline int indexOf(const std::vector<Profile>& list, const std::string& name) {
   for (size_t i = 0; i < list.size(); ++i) {
     if (list[i].name == name) return static_cast<int>(i);

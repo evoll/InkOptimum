@@ -6188,7 +6188,7 @@ namespace {
 // content or by file name as the sync settings say.
 std::string koreaderDocumentFor(const std::string& book) {
   const std::string source = Fb2::resolveOriginalPath(book);
-  return KOREADER_STORE.getMatchMethod() == DocumentMatchMethod::FILENAME
+  return KOREADER_STORE.getEffectiveMatchMethod() == DocumentMatchMethod::FILENAME
              ? KOReaderDocumentId::calculateFromFilename(source)
              : KOReaderDocumentId::calculate(source);
 }

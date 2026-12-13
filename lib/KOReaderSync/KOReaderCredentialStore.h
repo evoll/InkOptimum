@@ -87,6 +87,12 @@ class KOReaderCredentialStore {
   // Document matching method
   void setMatchMethod(DocumentMatchMethod method);
   DocumentMatchMethod getMatchMethod() const { return matchMethod; }
+  // The method actually used for requests: BookOrbit servers only know the content hash, so the stored choice is
+  // overridden there.
+  bool usesBookOrbitServer() const;
+  DocumentMatchMethod getEffectiveMatchMethod() const {
+    return usesBookOrbitServer() ? DocumentMatchMethod::BINARY : matchMethod;
+  }
 
   void setSendMetadata(bool enabled) { sendMetadata = enabled; }
   bool getSendMetadata() const { return sendMetadata; }

@@ -768,3 +768,12 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
   solution for each, the licence caveat (BookOrbit is AGPL-3.0 plus additional terms: no copying of server code or DTO files, no use
   of the name as branding; the client code is ported from the MIT fork with its notices kept) and a staged plan A–D.
 * No firmware code changed in this entry. Nothing was tested against a live BookOrbit server or on a device.
+
+## (89) BookOrbit stage A: server detection and forced content-hash matching
+
+* `lib/SyncProfile/SyncProfile.h`: `isBookOrbitUrl()` (URL path ends with `/api/v1/koreader`); test `SyncProfile.BookOrbitUrl`.
+* `lib/KOReaderSync/KOReaderCredentialStore`: `usesBookOrbitServer()` and `getEffectiveMatchMethod()` (Binary on BookOrbit,
+  otherwise the stored choice).
+* `KOReaderSyncActivity`, `EpubReaderActivity` (sync on sleep) and `KOReaderSettingsActivity` use the effective method.
+* `docs/BOOKORBIT_SYNC.md` section 6 documents the setup recipe. Idea and wire facts: BookOrbit's KOReader API and the
+  agosez/CrossInk-Bookorbit client (MIT); no code copied. Not tested against a live server or on a device.

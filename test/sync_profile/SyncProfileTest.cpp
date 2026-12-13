@@ -21,6 +21,15 @@ TEST(SyncProfile, Url) {
   EXPECT_FALSE(normalizeServerUrl("http://a b", u));
 }
 
+TEST(SyncProfile, BookOrbitUrl) {
+  EXPECT_TRUE(isBookOrbitUrl("https://books.example.com/api/v1/koreader"));
+  EXPECT_TRUE(isBookOrbitUrl(" http://192.168.1.5:3000/API/v1/KOReader/ "));
+  EXPECT_FALSE(isBookOrbitUrl("https://sync.koreader.rocks"));
+  EXPECT_FALSE(isBookOrbitUrl("https://books.example.com/api/v1/koreader/plugin"));
+  EXPECT_FALSE(isBookOrbitUrl("/api/v1/koreader"));
+  EXPECT_FALSE(isBookOrbitUrl(""));
+}
+
 TEST(SyncProfile, ListOps) {
   std::vector<Profile> l;
   EXPECT_EQ(nextIndex(l, ""), -1);

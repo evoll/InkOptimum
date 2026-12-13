@@ -201,7 +201,7 @@ void KOReaderSyncActivity::onWifiSelectionComplete(const bool success) {
 bool KOReaderSyncActivity::ensureDocumentHash() {
   if (!documentHash.empty()) return true;
   const std::string hashSourcePath = Fb2::resolveOriginalPath(epubPath);
-  if (KOREADER_STORE.getMatchMethod() == DocumentMatchMethod::FILENAME) {
+  if (KOREADER_STORE.getEffectiveMatchMethod() == DocumentMatchMethod::FILENAME) {
     documentHash = KOReaderDocumentId::calculateFromFilename(hashSourcePath);
   } else {
     documentHash = KOReaderDocumentId::calculate(hashSourcePath);
@@ -943,7 +943,7 @@ void KOReaderSyncActivity::loop() {
         mappedInput.suppressTouchContact();
         if (documentHash.empty()) {
           const std::string hashSourcePath = Fb2::resolveOriginalPath(epubPath);
-          if (KOREADER_STORE.getMatchMethod() == DocumentMatchMethod::FILENAME)
+          if (KOREADER_STORE.getEffectiveMatchMethod() == DocumentMatchMethod::FILENAME)
             documentHash = KOReaderDocumentId::calculateFromFilename(hashSourcePath);
           else
             documentHash = KOReaderDocumentId::calculate(hashSourcePath);
@@ -1000,7 +1000,7 @@ void KOReaderSyncActivity::loop() {
       // Calculate hash if not done yet
       if (documentHash.empty()) {
         const std::string hashSourcePath = Fb2::resolveOriginalPath(epubPath);
-        if (KOREADER_STORE.getMatchMethod() == DocumentMatchMethod::FILENAME) {
+        if (KOREADER_STORE.getEffectiveMatchMethod() == DocumentMatchMethod::FILENAME) {
           documentHash = KOReaderDocumentId::calculateFromFilename(hashSourcePath);
         } else {
           documentHash = KOReaderDocumentId::calculate(hashSourcePath);

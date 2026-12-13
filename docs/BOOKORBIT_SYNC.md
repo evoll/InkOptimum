@@ -85,3 +85,18 @@ from the catalog is that exact file).
 
 Stage C is where most of the risk is: a wrong deletion inference would erase highlights on the server. It should ship behind a
 setting that starts off, with "never delete on the server" as the first release behaviour.
+
+## 6. Stage A as implemented
+
+* A server URL ending in `/api/v1/koreader` is recognised as BookOrbit (`sync_profile::isBookOrbitUrl`,
+  `KOReaderCredentialStore::usesBookOrbitServer`). For such a server the document-matching method is forced to *Binary*
+  (`getEffectiveMatchMethod`, used by the sync screen, sync-on-sleep and the settings display), because BookOrbit finds books only by
+  the partial-MD5 of the file content. The stored setting is left untouched and applies again for other servers.
+* Smart sync (`KOReaderSyncBehavior::SMART`) already existed; no port from the fork was needed for progress.
+* Recipe: in BookOrbit create KOReader credentials (*Settings > Devices & Sync*); in InkOptimum add a sync profile with server URL
+  `https://<host>/api/v1/koreader`, that username and password; for a server behind Cloudflare Access add the service-token header
+  `CF-Access-Client-Id: …` in the profile's header field (one header per profile; if both id and secret headers are needed, put the
+  secret in a Cloudflare service-auth policy that accepts a single header or use a bypass policy for `/api/v1/koreader`).
+* The book on the device must be byte-identical to the one BookOrbit holds (the easiest way is to download it from BookOrbit's
+  OPDS/catalog).
+* Not verified against a live BookOrbit server.

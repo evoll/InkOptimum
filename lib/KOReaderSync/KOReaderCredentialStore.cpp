@@ -5,6 +5,7 @@
 #include <MD5Builder.h>
 #include <ObfuscationUtils.h>
 #include <Serialization.h>
+#include <SyncProfile.h>
 
 #include "KOReaderJsonIO.h"
 
@@ -172,6 +173,8 @@ bool KOReaderCredentialStore::usesCrossPointSyncServer() const {
   const std::string base = getBaseUrl();
   return base == "https://sync.crosspointreader.com" || base == "http://sync.crosspointreader.com";
 }
+
+bool KOReaderCredentialStore::usesBookOrbitServer() const { return sync_profile::isBookOrbitUrl(getBaseUrl()); }
 
 void KOReaderCredentialStore::setMatchMethod(DocumentMatchMethod method) {
   matchMethod = method;
