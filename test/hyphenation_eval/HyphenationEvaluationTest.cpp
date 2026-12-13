@@ -4,12 +4,15 @@
 #include <algorithm>
 #include <fstream>
 #include <iostream>
+#include <iterator>
+#include <memory>
 #include <sstream>
 #include <string>
 #include <vector>
 
 #include "lib/Epub/Epub/hyphenation/HyphenationCommon.h"
 #include "lib/Epub/Epub/hyphenation/LanguageHyphenator.h"
+#include "lib/Epub/Epub/hyphenation/HyphenationPackFormat.h"
 #include "lib/Epub/Epub/hyphenation/LanguageRegistry.h"
 
 #ifndef HYPHENATION_RESOURCES_DIR
@@ -179,9 +182,39 @@ EvaluationResult evaluateWord(const TestCase& testCase, const std::vector<size_t
 // Runs the evaluation for a single language and asserts the per-word average F1
 // is at or above `minF1Percent`. Thresholds are set ~1pp below measured
 // baselines so unrelated tweaks don't fail CI but real regressions still trip.
+// Languages that are not built in ship as SD packs (lib/Epub/Epub/hyphenation/packs/hyph-<tag>.trie, published with
+// each release). The evaluation loads that very file, so it checks what users download.
+struct PackHyphenator {
+  std::vector<uint8_t> bytes;
+  SerializedHyphenationPatterns patterns{};
+  std::unique_ptr<LanguageHyphenator> hyphenator;
+};
+
+std::unique_ptr<PackHyphenator> loadShippedPack(const std::string& tag) {
+  std::ifstream in(std::string(HYPHENATION_PACKS_DIR) + "/hyph-" + tag + ".trie", std::ios::binary);
+  if (!in) return nullptr;
+  auto out = std::make_unique<PackHyphenator>();
+  out->bytes.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+  HyphenationPack::Parsed parsed;
+  if (!HyphenationPack::parse(out->bytes.data(), out->bytes.size(), parsed)) return nullptr;
+  out->patterns = {parsed.rootOffset, parsed.data, parsed.size};
+  const size_t minPrefix = parsed.minPrefix ? parsed.minPrefix : LiangWordConfig::kDefaultMinPrefix;
+  const size_t minSuffix = parsed.minSuffix ? parsed.minSuffix : LiangWordConfig::kDefaultMinSuffix;
+  out->hyphenator.reset(parsed.script == 1 ? new LanguageHyphenator(out->patterns, isCyrillicLetter, toLowerCyrillic,
+                                                                     minPrefix, minSuffix)
+                                           : new LanguageHyphenator(out->patterns, isLatinLetter, toLowerLatin,
+                                                                    minPrefix, minSuffix));
+  return out;
+}
+
 void runLanguageEval(const char* langName, const char* primaryTag, const char* resourceFile, double minF1Percent) {
-  const auto* hyphenator = getLanguageHyphenatorForPrimaryTag(primaryTag);
-  ASSERT_NE(hyphenator, nullptr) << "No hyphenator registered for tag: " << primaryTag;
+  const LanguageHyphenator* hyphenator = getLanguageHyphenatorForPrimaryTag(primaryTag);
+  std::unique_ptr<PackHyphenator> pack;
+  if (hyphenator == nullptr) {
+    pack = loadShippedPack(primaryTag);
+    ASSERT_NE(pack, nullptr) << "Neither built in nor a valid shipped pack: " << primaryTag;
+    hyphenator = pack->hyphenator.get();
+  }
 
   std::string path = std::string(HYPHENATION_RESOURCES_DIR) + "/" + resourceFile;
   std::vector<TestCase> testCases = loadTestData(path);

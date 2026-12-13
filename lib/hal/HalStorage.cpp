@@ -41,6 +41,18 @@ bool HalStorage::begin() {
 
 bool HalStorage::ready() const { return SDCard.ready(); }
 
+bool HalStorage::cardNeedsFormat() const { return SDCard.cardNeedsFormat(); }
+
+uint64_t HalStorage::rawCardBytes() {
+  HalSpiBus::Lock spiLock;
+  return SDCard.rawCardBytes();
+}
+
+bool HalStorage::formatCard(print_t* progress) {
+  HalSpiBus::Lock spiLock;
+  return SDCard.formatCard(progress);
+}
+
 class HalStorage::StorageLock {
  public:
   StorageLock() : spiLock() { xSemaphoreTake(HalStorage::getInstance().storageMutex, portMAX_DELAY); }

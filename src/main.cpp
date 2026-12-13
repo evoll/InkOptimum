@@ -112,6 +112,7 @@ inline esp_sleep_wakeup_cause_t esp_sleep_get_wakeup_cause() { return ESP_SLEEP_
 #include "activities/settings/KOReaderSettingsActivity.h"
 #include "activities/pin/PinEntryActivity.h"
 #include "activities/settings/SdFirmwareUpdateActivity.h"
+#include "activities/settings/SdFormatActivity.h"
 #include "util/PinGate.h"
 #ifndef SIMULATOR
 #include "network/FirmwareFlasher.h"
@@ -1320,6 +1321,11 @@ void setup() {
   if (!Storage.begin()) {
     LOG_ERR("MAIN", "SD card initialization failed");
     setupDisplayAndFonts(isSilentReboot);
+    if (Storage.cardNeedsFormat()) {
+      // The card answers but has no FAT32/exFAT volume (blank, unpartitioned, other file system): offer to format it.
+      activityManager.replaceActivity(std::make_unique<SdFormatActivity>(renderer, mappedInputManager, true));
+      return;
+    }
     activityManager.goToFullScreenMessage("SD card error", EpdFontFamily::BOLD);
     return;
   }

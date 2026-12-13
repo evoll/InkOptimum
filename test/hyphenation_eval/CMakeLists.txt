@@ -15,6 +15,7 @@ target_include_directories(HyphenationEvaluationTest PRIVATE
 
 target_compile_definitions(HyphenationEvaluationTest PRIVATE
   HYPHENATION_RESOURCES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/resources"
+  HYPHENATION_PACKS_DIR="${REPO_ROOT}/lib/Epub/Epub/hyphenation/packs"
 )
 
 target_link_libraries(HyphenationEvaluationTest PRIVATE

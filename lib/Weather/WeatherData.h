@@ -19,6 +19,8 @@ struct Current {
   float precipitation = 0;
   float uvIndex = 0;
   bool isDay = true;
+  float pressure = 0;  // hPa at sea level, 0 = not in the response (older cache)
+  int cloudCover = -1; // percent, -1 = not in the response
 };
 
 struct Daily {
@@ -39,6 +41,10 @@ struct Hourly {
   int precipitationProbability = 0;  // percent, 0 when the API had no value
   int weatherCode = 0;
   bool isDay = true;
+  int humidity = -1;       // percent, -1 = not in the response
+  float pressure = 0;      // hPa at sea level, 0 = not in the response
+  float visibility = -1;   // metres, -1 = not in the response
+  int cloudCover = -1;     // percent, -1 = not in the response
 };
 
 struct Forecast {

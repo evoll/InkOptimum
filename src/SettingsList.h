@@ -1502,11 +1502,12 @@ inline std::string display() {
 
 inline std::vector<SettingInfo> buildSystemDeviceSettingsList(const std::vector<SettingInfo>& allSettings) {
   std::vector<SettingInfo> settings;
-  settings.reserve(12);
+  settings.reserve(16);
   addSettingByName(settings, allSettings, StrId::STR_DEVICE_NAME);
   addSettingByName(settings, allSettings, StrId::STR_TIME_TO_SLEEP);
   settings.push_back(SettingInfo::Action(StrId::STR_LANGUAGE, SettingAction::Language));
   settings.push_back(SettingInfo::Action(StrId::STR_UI_FONT, SettingAction::UiFont));
+  settings.push_back(SettingInfo::Action(StrId::STR_HYPH_PACKS, SettingAction::HyphenationPacks));
   settings.push_back(SettingInfo::Action(StrId::STR_SCREEN_CALIBRATION, SettingAction::ScreenCalibration));
   addSettingByName(settings, allSettings, StrId::STR_WIFI_TX_POWER);
   if (!SETTINGS.clockDisabled && halClock.isAvailable()) {
@@ -1518,6 +1519,8 @@ inline std::vector<SettingInfo> buildSystemDeviceSettingsList(const std::vector<
   // Firmware tools sit right above Diagnostics (they used to be on the Diagnostics screen).
   settings.push_back(SettingInfo::Action(StrId::STR_SD_FIRMWARE_UPDATE, SettingAction::SdFirmwareUpdate));
   settings.push_back(SettingInfo::Action(StrId::STR_BOOT_OTHER_SLOT, SettingAction::SwitchOtaSlot));
+  settings.push_back(SettingInfo::Action(StrId::STR_SD_FORMAT, SettingAction::FormatSd));
+  settings.push_back(SettingInfo::Action(StrId::STR_RESET_DEVICE, SettingAction::ResetDevice));
   settings.push_back(SettingInfo::Action(StrId::STR_DIAGNOSTICS, SettingAction::SystemDiagnostics));
   return settings;
 }

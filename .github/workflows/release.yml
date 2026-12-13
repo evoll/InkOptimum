@@ -125,6 +125,9 @@ jobs:
           echo "x4classic=$X4CLASSIC" >> "$GITHUB_OUTPUT"
           echo "legacy=$LEGACY" >> "$GITHUB_OUTPUT"
 
+      - name: Build SD hyphenation packs (fr, es, it, pl, sv and any others in the packs folder)
+        run: python scripts/build_hyphenation_release.py --output dist/hyph
+
       - name: Create GitHub Release and upload firmware
         uses: softprops/action-gh-release@v2
         with:
@@ -137,3 +140,5 @@ jobs:
             ${{ steps.artifacts.outputs.x4pro }}
             ${{ steps.artifacts.outputs.x4classic }}
             ${{ steps.artifacts.outputs.legacy }}
+            dist/hyph/hyph-manifest.json
+            dist/hyph/hyph-*.trie

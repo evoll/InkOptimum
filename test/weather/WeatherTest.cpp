@@ -2,6 +2,7 @@
 
 #include "MoonPhase.h"
 #include "WeatherCache.h"
+#include "WeatherDashboard.h"
 #include "WeatherParser.h"
 #include "WeatherSettings.h"
 
@@ -14,14 +15,16 @@ const char* kForecast = R"({
 "current_units":{"time":"unixtime","interval":"seconds","temperature_2m":"°C","is_day":""},
 "current":{"time":1760600000,"interval":900,"temperature_2m":4.6,"relative_humidity_2m":81,
  "apparent_temperature":1.2,"weather_code":61,"wind_speed_10m":12.5,"wind_direction_10m":225,
- "is_day":0,"precipitation":0.3,"uv_index":0.0},
+ "is_day":0,"precipitation":0.3,"uv_index":0.0,"pressure_msl":1016.4,"cloud_cover":75},
 "hourly_units":{"time":"unixtime","temperature_2m":"°C"},
 "hourly":{"time":[1760601600,1760605200,1760608800],
  "temperature_2m":[4.1,3.8,-0.5],
  "precipitation":[0.0,0.2,1.5],
  "precipitation_probability":[10,null,80],
  "weather_code":[3,61,71],
- "is_day":[0,0,1]},
+ "is_day":[0,0,1],
+ "relative_humidity_2m":[80,null,64],"pressure_msl":[1016.0,1015.5,1014.9],
+ "visibility":[10000,null,24140],"cloud_cover":[75,100,20]},
 "daily_units":{"time":"unixtime"},
 "daily":{"time":[1760562000,1760648400],
  "temperature_2m_max":[7.2,5.1],"temperature_2m_min":[2.0,-1.3],
@@ -319,4 +322,83 @@ TEST(MoonPhase, NextFullMoonIsInFutureWithinOneCycle) {
   EXPECT_GT(full, now);
   EXPECT_LE(full - now, static_cast<time_t>(MOON_SYNODIC_SECONDS) + 1);
   EXPECT_EQ(moonPhaseFromCycle(moonCycle(full)), MoonPhase::Full);
+}
+
+TEST(WeatherParser, ParsesDashboardFields) {
+  Forecast f;
+  ASSERT_TRUE(parseForecast(kForecast, f));
+  EXPECT_FLOAT_EQ(f.current.pressure, 1016.4f);
+  EXPECT_EQ(f.current.cloudCover, 75);
+  EXPECT_EQ(f.hourly[0].humidity, 80);
+  EXPECT_EQ(f.hourly[1].humidity, -1);  // null: the column stays aligned, the value stays "missing"
+  EXPECT_FLOAT_EQ(f.hourly[2].pressure, 1014.9f);
+  EXPECT_FLOAT_EQ(f.hourly[2].visibility, 24140.0f);
+  EXPECT_EQ(f.hourly[1].cloudCover, 100);
+}
+
+TEST(WeatherParser, OldCacheWithoutNewFieldsKeepsDefaults) {
+  Forecast f;
+  const std::string old = R"({"utc_offset_seconds":0,"timezone":"UTC",
+"current":{"temperature_2m":1.0,"weather_code":3},
+"hourly":{"time":[1,2],"temperature_2m":[1,2]}})";
+  ASSERT_TRUE(parseForecast(old, f));
+  EXPECT_FLOAT_EQ(f.current.pressure, 0.0f);
+  EXPECT_EQ(f.current.cloudCover, -1);
+  EXPECT_EQ(f.hourly[0].humidity, -1);
+  EXPECT_FLOAT_EQ(f.hourly[0].visibility, -1.0f);
+}
+
+TEST(WeatherUrl, AsksForDashboardFields) {
+  Settings s;
+  s.hasLocation = true;
+  const std::string url = buildForecastUrl(s);
+  EXPECT_NE(url.find("pressure_msl,cloud_cover"), std::string::npos);
+  EXPECT_NE(url.find("relative_humidity_2m,pressure_msl,visibility,cloud_cover"), std::string::npos);
+}
+
+TEST(WeatherDashboard, SlotsStartOnRoundLocalHours) {
+  std::vector<Hourly> h(48);
+  const time_t base = 1760572800;  // a UTC midnight
+  for (size_t i = 0; i < h.size(); ++i) h[i].time = base + static_cast<time_t>(i) * 3600;
+  // now = 14:10 local (UTC+3 -> 11:10 UTC)
+  const time_t now = base + 11 * 3600 + 600;
+  const auto slots = forecastSlots(h, now, 3 * 3600, 7, 3);
+  ASSERT_EQ(slots.size(), 7u);
+  EXPECT_EQ(h[slots[0]].time, base + 12 * 3600);  // 15:00 local, the next multiple of 3 h after 14:10
+  EXPECT_EQ(slots[1] - slots[0], 3u);
+  EXPECT_EQ(slots[6] - slots[0], 18u);
+  // Fewer hours than slots: no overrun.
+  EXPECT_LE(forecastSlots(h, base + 40 * 3600, 0, 7, 3).size(), 3u);
+  EXPECT_TRUE(forecastSlots({}, now, 0, 7).empty());
+}
+
+TEST(WeatherDashboard, AxisAndScale) {
+  const auto a = snapAxis(1002.3f, 1019.1f, 2.0f, 6.0f);
+  EXPECT_FLOAT_EQ(a.min, 1002.0f);
+  EXPECT_FLOAT_EQ(a.max, 1020.0f);
+  const auto flat = snapAxis(1013.0f, 1013.1f, 2.0f, 6.0f);
+  EXPECT_GE(flat.max - flat.min, 6.0f);
+  EXPECT_LE(flat.min, 1013.0f);
+  EXPECT_GE(flat.max, 1013.1f);
+  EXPECT_EQ(scaleYf(a.max, a, 10, 110), 10);
+  EXPECT_EQ(scaleYf(a.min, a, 10, 110), 110);
+  EXPECT_EQ(scaleYf(5000.0f, a, 10, 110), 10);  // clamped
+}
+
+TEST(WeatherDashboard, CompassPointsAndVisibility) {
+  int x, y;
+  compassPoint(100, 100, 50, 0, x, y);
+  EXPECT_EQ(x, 100);
+  EXPECT_EQ(y, 50);
+  compassPoint(100, 100, 50, 90, x, y);
+  EXPECT_EQ(x, 150);
+  EXPECT_EQ(y, 100);
+  compassPoint(100, 100, 50, 320, x, y);  // north-west: left and up
+  EXPECT_LT(x, 100);
+  EXPECT_LT(y, 100);
+  EXPECT_EQ(visibilityUnits(10000, false), 10);
+  EXPECT_EQ(visibilityUnits(16093, true), 10);
+  EXPECT_EQ(visibilityUnits(-1, false), -1);
+  EXPECT_EQ(dayOffset(0), 0);
+  EXPECT_EQ(dayOffset(47), 1);
 }

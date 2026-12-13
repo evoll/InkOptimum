@@ -1,6 +1,6 @@
 # Flash budget (x3x4-release, 2026-12-10)
 
-Update the same day: the German hyphenation trie (201 KB) and the built-in DejaVu Sans family (≈140 KB) were removed at the owner's request: base support is English + Russian, Bitter is the only built-in reading font. The table below is the measurement taken before that.
+Update: the German hyphenation trie (201 KB) and the built-in DejaVu Sans family (≈140 KB) were removed at the owner's request: base support is English + Russian, Bitter is the only built-in reading font. French, Spanish, Italian, Polish, Swedish and German are now downloadable SD packs (German needs a board with PSRAM). Flash after that: 87.0–87.8 %. The table below is the measurement taken before that.
 
 App partition 6 553 600 bytes; used ≈ 93.9 % after Bitter. Largest objects (size in the final ELF):
 

@@ -11,4 +11,6 @@ namespace SdHyphenationPack {
 void install();
 // Returns nullptr when no valid pack exists (the miss is remembered for the session).
 const LanguageHyphenator* find(const std::string& primaryTag);
+// Forgets the remembered misses, so a pack that was just downloaded (or deleted) is looked for again.
+void forgetMisses();
 }  // namespace SdHyphenationPack

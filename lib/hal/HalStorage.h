@@ -18,6 +18,11 @@ class HalStorage {
   HalStorage();
   bool begin();
   bool ready() const;
+  // Card answered but has no FAT32/exFAT volume (blank, unpartitioned, other file system): offer to format it.
+  bool cardNeedsFormat() const;
+  uint64_t rawCardBytes();  // capacity the card reports, 0 without a readable card
+  // Writes FAT32 (up to 32 GB) or exFAT over the whole card. ALL DATA IS LOST. True when the new volume is mounted.
+  bool formatCard(print_t* progress = nullptr);
   void prepareForDeepSleep();
   bool beginUsbDrive();
   bool disconnectUsbDriveHost();

@@ -20,7 +20,7 @@
 namespace HyphenationPack {
 
 constexpr size_t kHeaderSize = 8;
-constexpr size_t kMaxFileSize = 160 * 1024;
+constexpr size_t kMaxFileSize = 256 * 1024;  // German is ~200 KB; loaded whole, into PSRAM where the board has it
 
 struct Parsed {
   uint8_t script = 0;

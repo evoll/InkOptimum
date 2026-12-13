@@ -16,6 +16,9 @@
 #include "activities/apps/LcpLoansActivity.h"
 #include "activities/apps/LinkedDevicesActivity.h"
 #include "activities/network/PhoneLinkActivity.h"
+#include "activities/apps/DateNotesActivity.h"
+#include "activities/apps/ListsActivity.h"
+#include "activities/apps/NotesActivity.h"
 #include "activities/apps/ReadingCalendarActivity.h"
 #include "activities/shelves/ShelvesActivity.h"
 #include "activities/apps/XtAppActivity.h"
@@ -128,6 +131,9 @@ void AppsActivity::loadItems() {
   addBuiltIn(ACTION_READING_STATS, tr(STR_READING_STATS), tr(STR_APP_BUILTIN));
   addBuiltIn(ACTION_SHELVES, tr(STR_SHELVES), tr(STR_APP_BUILTIN));
   addBuiltIn(ACTION_READING_CALENDAR, tr(STR_READING_CALENDAR), tr(STR_APP_BUILTIN));
+  addBuiltIn(ACTION_NOTES, tr(STR_ORG_NOTES), tr(STR_APP_BUILTIN));
+  addBuiltIn(ACTION_LISTS, tr(STR_ORG_LISTS), tr(STR_APP_BUILTIN));
+  addBuiltIn(ACTION_DATE_NOTES, tr(STR_ORG_EVENTS), tr(STR_APP_BUILTIN));
   if (BookmarkStore::hasAnyBookmarks()) addBuiltIn(ACTION_BOOKMARKS, tr(STR_BOOKMARKS), tr(STR_APP_BUILTIN));
   if (OPDS_STORE.hasServers()) addBuiltIn(ACTION_OPDS, tr(STR_OPDS_BROWSER), tr(STR_APP_BUILTIN));
   if (SETTINGS.lockscreenApp[0]) addBuiltIn(ACTION_RESET_LOCKSCREEN, tr(STR_RESET_LOCKSCREEN_APP), SETTINGS.lockscreenApp);
@@ -236,6 +242,21 @@ void AppsActivity::openSelected() {
   }
   if (item.builtIn && item.action == ACTION_READING_CALENDAR) {
     startActivityForResult(std::make_unique<ReadingCalendarActivity>(renderer, mappedInput),
+                           [this](const ActivityResult&) { requestUpdate(); });
+    return;
+  }
+  if (item.builtIn && item.action == ACTION_NOTES) {
+    startActivityForResult(std::make_unique<NotesActivity>(renderer, mappedInput),
+                           [this](const ActivityResult&) { requestUpdate(); });
+    return;
+  }
+  if (item.builtIn && item.action == ACTION_LISTS) {
+    startActivityForResult(std::make_unique<ListsActivity>(renderer, mappedInput),
+                           [this](const ActivityResult&) { requestUpdate(); });
+    return;
+  }
+  if (item.builtIn && item.action == ACTION_DATE_NOTES) {
+    startActivityForResult(std::make_unique<DateNotesActivity>(renderer, mappedInput),
                            [this](const ActivityResult&) { requestUpdate(); });
     return;
   }

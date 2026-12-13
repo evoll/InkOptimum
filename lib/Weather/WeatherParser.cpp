@@ -58,6 +58,8 @@ void setCurrent(Current& cur, const char* key, double v) {
   else if (is(key, "precipitation")) cur.precipitation = static_cast<float>(v);
   else if (is(key, "uv_index")) cur.uvIndex = static_cast<float>(v);
   else if (is(key, "is_day")) cur.isDay = v != 0;
+  else if (is(key, "pressure_msl")) cur.pressure = static_cast<float>(v);
+  else if (is(key, "cloud_cover")) cur.cloudCover = static_cast<int>(v);
 }
 
 void setHourly(Hourly& h, const char* key, double v) {
@@ -67,6 +69,10 @@ void setHourly(Hourly& h, const char* key, double v) {
   else if (is(key, "precipitation_probability")) h.precipitationProbability = static_cast<int>(v);
   else if (is(key, "weather_code")) h.weatherCode = static_cast<int>(v);
   else if (is(key, "is_day")) h.isDay = v != 0;
+  else if (is(key, "relative_humidity_2m")) h.humidity = static_cast<int>(v);
+  else if (is(key, "pressure_msl")) h.pressure = static_cast<float>(v);
+  else if (is(key, "visibility")) h.visibility = static_cast<float>(v);
+  else if (is(key, "cloud_cover")) h.cloudCover = static_cast<int>(v);
 }
 
 void setDaily(Daily& d, const char* key, double v) {

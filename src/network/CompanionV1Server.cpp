@@ -18,6 +18,7 @@
 #include <BookProgress.h>
 #include <Fb2.h>
 #include <Shelves.h>
+#include <Organizer.h>
 #include <Vocab.h>
 
 #include <algorithm>
@@ -26,6 +27,7 @@
 #include "RecentBooksStore.h"
 #include "diagnostics/DiagnosticManager.h"
 #include "util/BookPosition.h"
+#include "util/OrganizerStorage.h"
 #include "util/ShelfFile.h"
 #include "util/VocabLog.h"
 
@@ -166,6 +168,7 @@ void handleInfo(WebServer& s) {
   features.add("shelves");
   features.add("vocab");
   features.add("progress");
+  features.add("organizer");
   sendJson(s, 200, doc);
 }
 
@@ -535,6 +538,153 @@ void handleVocabDelete(WebServer& s) {
   sendJson(s, 200, doc);
 }
 
+// ---- Organizer (docs/API_V1.md 4.5) -----------------------------------------------------------------------------------
+constexpr size_t kOrganizerBodyMax = 8 * 1024;
+
+std::string organizerObjectJson(const organizer::Coll c, const organizer::Object& o) {
+  JsonDocument d;
+  organizer::toJson(c, o, d.to<JsonObject>());
+  std::string out;
+  serializeJson(d, out);
+  return out;
+}
+
+bool organizerReady(WebServer& s) {
+  if (organizerEnsureLoaded()) return true;
+  sendError(s, 500, "internal", "Organizer storage unavailable");
+  return false;
+}
+
+void handleOrganizerRevs(WebServer& s) {
+  if (!organizerReady(s)) return;
+  const auto& store = organizerStore();
+  JsonDocument doc;
+  for (int i = 0; i < organizer::kCollCount; ++i) {
+    const auto c = static_cast<organizer::Coll>(i);
+    doc["revs"][organizer::collName(c)] = store.collectionRev(c);
+  }
+  sendJson(s, 200, doc);
+}
+
+void handleOrganizerGet(WebServer& s, const organizer::Coll c) {
+  uint32_t offset = 0, limit = 24;
+  if (s.hasArg("offset") && !parseUint(argStd(s, "offset"), offset)) return sendError(s, 400, "bad_request", "offset");
+  if (s.hasArg("limit")) {
+    if (!parseUint(argStd(s, "limit"), limit) || limit < 1) return sendError(s, 400, "bad_request", "limit 1..24");
+    if (limit > 24) limit = 24;
+  }
+  std::string from, to;
+  if (c == organizer::Coll::Events) {
+    from = argStd(s, "from");
+    to = argStd(s, "to");
+    if ((!from.empty() && !organizer::validDate(from)) || (!to.empty() && !organizer::validDate(to))) {
+      return sendError(s, 400, "bad_request", "from/to must be YYYY-MM-DD");
+    }
+  }
+  if (!organizerReady(s)) return;
+  auto& store = organizerStore();
+  const auto page = store.page(c, offset, limit, from, to);
+
+  JsonStream j(s);
+  j.raw("{\"items\":[");
+  bool first = true;
+  for (const uint32_t id : page.ids) {
+    organizer::Object o;
+    if (store.read(c, id, o) != organizer::Status::Ok) continue;  // vanished or unreadable: skip, the app re-reads
+    if (!first) j.raw(",");
+    first = false;
+    j.raw(organizerObjectJson(c, o).c_str());
+  }
+  j.raw(page.more ? "],\"more\":true,\"nextOffset\":" : "],\"more\":false,\"nextOffset\":");
+  j.num(static_cast<long>(page.nextOffset));
+  j.raw("}");
+  j.end();
+}
+
+void handleOrganizerPut(WebServer& s, const organizer::Coll c) {
+  using organizer::Status;
+  // Content-Length is checked before the body is looked at at all.
+  if (static_cast<size_t>(s.clientContentLength()) > kOrganizerBodyMax || !bodyWithin(s, kOrganizerBodyMax)) {
+    return sendError(s, 400, "bad_request", "Body larger than 8 KiB");
+  }
+  JsonDocument in;
+  if (!parseBody(s, in) || !in["object"].is<JsonObject>()) {
+    return sendError(s, 400, "bad_request", "{\"baseRev\":n,\"object\":{...}} required");
+  }
+  JsonObjectConst obj = in["object"].as<JsonObjectConst>();
+
+  uint32_t id = 0;
+  const bool hasId = !obj["id"].isNull();
+  if (hasId && (!obj["id"].is<const char*>() || !organizer::hexToId(obj["id"].as<const char*>(), id))) {
+    return sendError(s, 400, "bad_request", "bad id");
+  }
+  uint32_t baseRev = 0;
+  const bool hasBase = !in["baseRev"].isNull();
+  if (hasBase) {
+    if (!in["baseRev"].is<uint32_t>() || (baseRev = in["baseRev"].as<uint32_t>()) == 0) {
+      return sendError(s, 400, "bad_request", "baseRev must be an integer >= 1");
+    }
+  }
+  if (hasId != hasBase) {
+    return sendError(s, 400, "bad_request", hasId ? "baseRev required when replacing" : "baseRev without id");
+  }
+
+  organizer::Object parsed;
+  std::string err;
+  if (organizer::fromJson(c, obj, parsed, err) != Status::Ok) return sendError(s, 400, "bad_request", err.c_str());
+  if (!organizerReady(s)) return;
+  auto& store = organizerStore();
+
+  organizer::Object current;
+  Status st;
+  if (hasId) {
+    parsed.id = id;
+    st = store.update(c, parsed, baseRev, &current);
+  } else {
+    st = store.create(c, parsed);
+  }
+  switch (st) {
+    case Status::Ok: {
+      JsonDocument doc;
+      organizer::toJson(c, parsed, doc["object"].to<JsonObject>());
+      doc["rev"] = store.collectionRev(c);
+      return sendJson(s, 200, doc);
+    }
+    case Status::BadRequest: return sendError(s, 400, "bad_request", "Item id was never issued for this list");
+    case Status::LimitReached: return sendError(s, 400, "bad_request", "Collection limit reached");
+    case Status::NotFound: return sendError(s, 404, "not_found", "No such object");
+    case Status::Conflict: {
+      JsonDocument doc;
+      doc["error"]["code"] = "conflict";
+      doc["error"]["message"] = "Object changed on the reader";
+      organizer::toJson(c, current, doc["current"].to<JsonObject>());
+      return sendJson(s, 409, doc);
+    }
+    default: return sendError(s, 500, "internal", "Organizer storage write failed");
+  }
+}
+
+void handleOrganizerDelete(WebServer& s, const organizer::Coll c) {
+  if (static_cast<size_t>(s.clientContentLength()) > kOrganizerBodyMax || !bodyWithin(s, kOrganizerBodyMax)) {
+    return sendError(s, 400, "bad_request", "Body larger than 8 KiB");
+  }
+  JsonDocument in;
+  uint32_t id = 0;
+  if (!parseBody(s, in) || !in["id"].is<const char*>() || !organizer::hexToId(in["id"].as<const char*>(), id)) {
+    return sendError(s, 400, "bad_request", "{\"id\":\"xxxxxxxx\"} required");
+  }
+  if (!organizerReady(s)) return;
+  auto& store = organizerStore();
+  bool existed = false;
+  if (store.remove(c, id, existed) != organizer::Status::Ok) {
+    return sendError(s, 500, "internal", "Organizer storage write failed");
+  }
+  JsonDocument doc;
+  doc["deleted"] = existed ? 1 : 0;
+  doc["rev"] = store.collectionRev(c);
+  sendJson(s, 200, doc);
+}
+
 // ---- Reading position (docs/API_V1.md 4.4) ----------------------------------------------------------------------------
 void writeProgressItem(JsonStream& j, const std::string& path, const std::string& id, const BookPosition::Info& info,
                        const bool withExists) {
@@ -711,6 +861,20 @@ bool Server::begin() {
   server_->on("/api/v1/progress/book", HTTP_GET, [this] { handleProgressBook(*server_); });
   server_->on("/api/v1/progress/recent", HTTP_GET, [this] { handleProgressRecent(*server_); });
   server_->on("/api/v1/progress", HTTP_POST, [this] { handleProgressPost(*server_); });
+  server_->on("/api/v1/organizer", HTTP_GET, [this] { handleOrganizerRevs(*server_); });
+  server_->on("/api/v1/organizer/notes", HTTP_GET, [this] { handleOrganizerGet(*server_, organizer::Coll::Notes); });
+  server_->on("/api/v1/organizer/lists", HTTP_GET, [this] { handleOrganizerGet(*server_, organizer::Coll::Lists); });
+  server_->on("/api/v1/organizer/events", HTTP_GET, [this] { handleOrganizerGet(*server_, organizer::Coll::Events); });
+  server_->on("/api/v1/organizer/notes/put", HTTP_POST, [this] { handleOrganizerPut(*server_, organizer::Coll::Notes); });
+  server_->on("/api/v1/organizer/lists/put", HTTP_POST, [this] { handleOrganizerPut(*server_, organizer::Coll::Lists); });
+  server_->on("/api/v1/organizer/events/put", HTTP_POST,
+              [this] { handleOrganizerPut(*server_, organizer::Coll::Events); });
+  server_->on("/api/v1/organizer/notes/delete", HTTP_POST,
+              [this] { handleOrganizerDelete(*server_, organizer::Coll::Notes); });
+  server_->on("/api/v1/organizer/lists/delete", HTTP_POST,
+              [this] { handleOrganizerDelete(*server_, organizer::Coll::Lists); });
+  server_->on("/api/v1/organizer/events/delete", HTTP_POST,
+              [this] { handleOrganizerDelete(*server_, organizer::Coll::Events); });
   server_->onNotFound([this] { sendError(*server_, 404, "not_found", "No such route"); });
 
   const char* headers[] = {"Authorization", "X-Ink-Body-Sha256"};

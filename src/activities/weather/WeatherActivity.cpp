@@ -20,6 +20,7 @@
 #include "fontIds.h"
 #include "weather/WeatherText.h"
 #include "WeatherGraph.h"
+#include "WeatherDashboard.h"
 
 namespace {
 constexpr int MARGIN = 16;
@@ -93,9 +94,10 @@ std::string fmtClock(const time_t t, const int offset) {
 // Label of the page the "page" control switches to (Now -> Graph -> Days -> Now).
 const char* nextPageLabel(const uint8_t page) {
   switch (page) {
-    case 0: return tr(STR_WEATHER_GRAPH);
-    case 1: return tr(STR_WEATHER_DAILY);
-    default: return tr(STR_WEATHER_NEXT_HOURS);
+    case 0: return tr(STR_WEATHER_NEXT_HOURS);
+    case 1: return tr(STR_WEATHER_GRAPH);
+    case 2: return tr(STR_WEATHER_DAILY);
+    default: return tr(STR_WEATHER_OVERVIEW);
   }
 }
 }  // namespace
@@ -103,7 +105,7 @@ const char* nextPageLabel(const uint8_t page) {
 void WeatherActivity::onEnter() {
   Activity::onEnter();
   data = WEATHER.loadCached();
-  page = Page::Now;
+  page = Page::Dashboard;
   lastFetchFailed = false;
   requestUpdate();
   // Nothing saved yet: go online right away (a configured city is required).
@@ -134,7 +136,10 @@ void WeatherActivity::openSettings() {
 }
 
 void WeatherActivity::togglePage() {
-  page = page == Page::Now ? Page::Graph : page == Page::Graph ? Page::Days : Page::Now;
+  page = page == Page::Dashboard ? Page::Now
+         : page == Page::Now     ? Page::Graph
+         : page == Page::Graph   ? Page::Days
+                                 : Page::Dashboard;
   requestUpdate();
 }
 
@@ -530,7 +535,9 @@ void WeatherActivity::render(RenderLock&&) {
       renderer.drawText(SMALL_FONT_ID, width - MARGIN - sw, contentBottom + 2, status);
     }
 
-    if (page == Page::Now) {
+    if (page == Page::Dashboard) {
+      drawDashboard(top, contentBottom, width);
+    } else if (page == Page::Now) {
       drawNow(top, contentBottom, width);
     } else if (page == Page::Graph) {
       drawGraph(top, contentBottom, width);
@@ -554,4 +561,376 @@ void WeatherActivity::drawTouchControls() const {
   drawControl(renderer, c.refresh, tr(STR_WEATHER_REFRESH));
   drawControl(renderer, c.settings, tr(STR_WEATHER_SETTINGS_SHORT));
   drawControl(renderer, c.page, nextPageLabel(static_cast<uint8_t>(page)));
+}
+
+// ---- Dashboard page -----------------------------------------------------------------------------------------------
+namespace {
+
+// The 64 px icon scaled up by an integer factor (2 gives the large cloud of the dashboard).
+void drawIconScaled(const GfxRenderer& renderer, const weather::IconType type, const int x, const int y,
+                    const int scale) {
+  const uint8_t* bmp = weather::iconBitmap(type);
+  for (int py = 0; py < WEATHER_ICON_SIZE; ++py) {
+    for (int px = 0; px < WEATHER_ICON_SIZE; ++px) {
+      if (weather::iconPixelSet(bmp, px, py)) renderer.fillRect(x + px * scale, y + py * scale, scale, scale, true);
+    }
+  }
+}
+
+void drawCircle(const GfxRenderer& renderer, const int cx, const int cy, const int radius, const int lineWidth) {
+  constexpr int kSegments = 72;
+  int px = 0, py = 0;
+  weather::compassPoint(cx, cy, static_cast<float>(radius), 0, px, py);
+  for (int i = 1; i <= kSegments; ++i) {
+    int x = 0, y = 0;
+    weather::compassPoint(cx, cy, static_cast<float>(radius), 360.0f * static_cast<float>(i) / kSegments, x, y);
+    renderer.drawLine(px, py, x, y, lineWidth, true);
+    px = x;
+    py = y;
+  }
+}
+
+int textW(const GfxRenderer& renderer, const int font, const char* s, const EpdFontFamily::Style style = EpdFontFamily::REGULAR) {
+  return renderer.getTextWidth(font, s, style);
+}
+
+void drawCentered(const GfxRenderer& renderer, const int font, const int cx, const int y, const char* s,
+                  const EpdFontFamily::Style style = EpdFontFamily::REGULAR) {
+  renderer.drawText(font, cx - textW(renderer, font, s, style) / 2, y, s, true, style);
+}
+
+// Wind compass: ring with N/E/S/W, a marker on the ring where the wind comes FROM, speed and bearing in the middle.
+void drawCompass(const GfxRenderer& renderer, const int cx, const int cy, const int radius, const int fromDeg,
+                 const float speed, const char* unit) {
+  const int smallH = renderer.getLineHeight(SMALL_FONT_ID);
+  drawCircle(renderer, cx, cy, radius, 2);
+  const int inner = radius * 62 / 100;
+  drawCircle(renderer, cx, cy, inner, 1);
+  for (int deg = 0; deg < 360; deg += 30) {  // ticks between the two rings
+    int x0, y0, x1, y1;
+    weather::compassPoint(cx, cy, static_cast<float>(inner), static_cast<float>(deg), x0, y0);
+    weather::compassPoint(cx, cy, static_cast<float>(inner + 5), static_cast<float>(deg), x1, y1);
+    renderer.drawLine(x0, y0, x1, y1);
+  }
+  const char* names[4] = {"N", "E", "S", "W"};
+  const int labelR = (radius + inner) / 2;
+  for (int i = 0; i < 4; ++i) {
+    int x, y;
+    weather::compassPoint(cx, cy, static_cast<float>(labelR), static_cast<float>(i * 90), x, y);
+    drawCentered(renderer, SMALL_FONT_ID, x, y - smallH / 2, names[i]);
+  }
+  // Arrow head on the ring, tip towards the centre.
+  int tx, ty, lx, ly, rx, ry;
+  weather::compassPoint(cx, cy, static_cast<float>(inner + 2), static_cast<float>(fromDeg), tx, ty);
+  weather::compassPoint(cx, cy, static_cast<float>(radius - 2), static_cast<float>(fromDeg - 7), lx, ly);
+  weather::compassPoint(cx, cy, static_cast<float>(radius - 2), static_cast<float>(fromDeg + 7), rx, ry);
+  const int xs[3] = {tx, lx, rx};
+  const int ys[3] = {ty, ly, ry};
+  renderer.fillPolygon(xs, ys, 3, true);
+
+  char buf[24];
+  const int bigH = renderer.getLineHeight(UI_12_FONT_ID);
+  int y = cy - (smallH * 3 + bigH) / 2;
+  drawCentered(renderer, SMALL_FONT_ID, cx, y, weather::windDirectionLabel(fromDeg));
+  y += smallH;
+  snprintf(buf, sizeof(buf), "%.1f", static_cast<double>(speed));
+  drawCentered(renderer, UI_12_FONT_ID, cx, y, buf, EpdFontFamily::BOLD);
+  y += bigH;
+  drawCentered(renderer, SMALL_FONT_ID, cx, y, unit);
+  y += smallH;
+  snprintf(buf, sizeof(buf), "%d\xC2\xB0", ((fromDeg % 360) + 360) % 360);
+  drawCentered(renderer, SMALL_FONT_ID, cx, y, buf);
+}
+
+// Moon disc: outline plus the dark part filled, from the cycle position (0 new .. 0.5 full .. 1 new).
+void drawMoon(const GfxRenderer& renderer, const int cx, const int cy, const int r, const float cycle) {
+  const float t = std::cos(2.0f * 3.14159265358979f * cycle);  // +1 new, -1 full
+  const bool waxing = cycle < 0.5f;
+  for (int dy = -r; dy <= r; ++dy) {
+    const float hw = std::sqrt(static_cast<float>(r * r - dy * dy));
+    const int term = static_cast<int>(std::lround(t * hw));
+    const int hwi = static_cast<int>(std::lround(hw));
+    // Dark part: left of the terminator while waxing, right of its mirror while waning.
+    const int x0 = waxing ? -hwi : -term;
+    const int x1 = waxing ? term : hwi;
+    if (x1 > x0) renderer.fillRect(cx + x0, cy + dy, x1 - x0, 1, true);
+  }
+  drawCircle(renderer, cx, cy, r, 1);
+}
+
+struct Series {
+  std::vector<float> values;
+  bool ok = false;
+};
+
+// One chart of the 2x2 / 1x4 grid: title, axis labels, grid, polyline or bars, "0d 1d 2d" along the bottom.
+void drawChart(const GfxRenderer& renderer, const Rect box, const char* title, const Series& s, const bool bars,
+               const weather::FloatAxis& axis, const int decimals, const char* dayLabel) {
+  const int smallH = renderer.getLineHeight(SMALL_FONT_ID);
+  drawCentered(renderer, SMALL_FONT_ID, box.x + box.width / 2, box.y, title, EpdFontFamily::BOLD);
+  const int plotTop = box.y + smallH + 6;
+  const int plotBottom = box.y + box.height - smallH - 4;
+  if (plotBottom - plotTop < 24) return;
+
+  char lbl[16];
+  snprintf(lbl, sizeof(lbl), "%.*f", decimals, static_cast<double>(axis.max));
+  int labelW = textW(renderer, SMALL_FONT_ID, lbl);
+  snprintf(lbl, sizeof(lbl), "%.*f", decimals, static_cast<double>(axis.min));
+  labelW = std::max(labelW, textW(renderer, SMALL_FONT_ID, lbl)) + 6;
+  const int plotL = box.x + labelW;
+  const int plotR = box.x + box.width - 4;
+
+  constexpr int kTicks = 5;
+  for (int i = 0; i < kTicks; ++i) {
+    const float v = axis.min + (axis.max - axis.min) * static_cast<float>(i) / (kTicks - 1);
+    const int y = weather::scaleYf(v, axis, plotTop, plotBottom);
+    snprintf(lbl, sizeof(lbl), "%.*f", decimals, static_cast<double>(v));
+    renderer.drawText(SMALL_FONT_ID, plotL - 4 - textW(renderer, SMALL_FONT_ID, lbl), y - smallH / 2, lbl);
+    if (i > 0 && i < kTicks - 1) {
+      for (int gx = plotL + 2; gx < plotR; gx += 6) renderer.drawPixel(gx, y);
+    }
+  }
+  renderer.drawLine(plotL, plotTop, plotL, plotBottom);
+  renderer.drawLine(plotL, plotBottom, plotR, plotBottom);
+
+  if (!s.ok || s.values.size() < 2) {
+    drawCentered(renderer, SMALL_FONT_ID, (plotL + plotR) / 2, (plotTop + plotBottom) / 2 - smallH / 2, "--");
+    return;
+  }
+  const size_t n = s.values.size();
+  const float step = static_cast<float>(plotR - plotL - 4) / static_cast<float>(n - 1);
+  auto px = [&](const size_t i) { return plotL + 2 + static_cast<int>(std::lround(static_cast<float>(i) * step)); };
+  if (bars) {
+    const int bw = std::max(2, static_cast<int>(step) - 1);
+    for (size_t i = 0; i < n; ++i) {
+      const int y = weather::scaleYf(s.values[i], axis, plotTop, plotBottom);
+      if (plotBottom - y > 0) renderer.fillRect(px(i) - bw / 2, y, bw, plotBottom - y, true);
+    }
+  } else {
+    for (size_t i = 0; i + 1 < n; ++i) {
+      const int y0 = weather::scaleYf(s.values[i], axis, plotTop, plotBottom);
+      const int y1 = weather::scaleYf(s.values[i + 1], axis, plotTop, plotBottom);
+      renderer.drawLine(px(i), y0, px(i + 1), y1);
+      renderer.drawLine(px(i), y0 + 1, px(i + 1), y1 + 1);
+    }
+  }
+  // Day marks: 0d at the left edge, then every 24 h.
+  for (size_t i = 0; i < n; i += 24) {
+    char d[12];
+    snprintf(d, sizeof(d), "%d%s", weather::dayOffset(i), dayLabel);
+    const int x = px(i);
+    renderer.drawLine(x, plotBottom, x, plotBottom + 3);
+    renderer.drawText(SMALL_FONT_ID, x - (i == 0 ? 0 : textW(renderer, SMALL_FONT_ID, d) / 2), plotBottom + 4, d);
+  }
+}
+
+Series series(const std::vector<weather::Hourly>& hourly, const size_t first, const size_t count,
+              float weather::Hourly::*field, const float missingBelow) {
+  Series s;
+  for (size_t i = 0; i < count; ++i) s.values.push_back(hourly[first + i].*field);
+  s.ok = !s.values.empty() && std::all_of(s.values.begin(), s.values.end(), [&](const float v) { return v > missingBelow; });
+  return s;
+}
+
+}  // namespace
+
+void WeatherActivity::drawDashboard(const int top, const int bottom, const int width) const {
+  const auto& fc = data.forecast;
+  const auto& cfg = WEATHER.settings();
+  const auto& cur = fc.current;
+  const int offset = fc.utcOffsetSeconds;
+  const int smallH = renderer.getLineHeight(SMALL_FONT_ID);
+  const int lineH = renderer.getLineHeight(UI_10_FONT_ID);
+  const int bigH = renderer.getLineHeight(UI_12_FONT_ID);
+  const time_t now = time(nullptr);
+  const bool wide = width > (bottom - top) + 40;
+  const bool clockOk = now > 1000000000;
+
+  const size_t first = weather::firstCurrentHour(fc.hourly, clockOk ? now : fc.hourly.empty() ? 0 : fc.hourly[0].time);
+  const size_t avail = fc.hourly.size() > first ? fc.hourly.size() - first : 0;
+  const size_t count = std::min<size_t>(48, avail);
+
+  int y = top;
+  // Date and time, like the header line of the reference layout.
+  if (clockOk) {
+    tm t{};
+    if (weather_text::localTime(now, offset, t)) {
+      char line[64];
+      snprintf(line, sizeof(line), "%s, %d %s  %s", weather_text::weekdayName(t.tm_wday), t.tm_mday,
+               weather_text::monthName(t.tm_mon), fmtClock(now, offset).c_str());
+      renderer.drawText(SMALL_FONT_ID, MARGIN, y, line);
+      y += smallH + 4;
+    }
+  }
+
+  // ---- charts geometry first, so the top part knows how much room it has ----
+  const int chartGap = 6;
+  int chartsH = wide ? std::min(150, (bottom - y) / 3) : (bottom - y) * 38 / 100;
+  chartsH = std::max(chartsH, 0);
+  const int chartsTop = bottom - chartsH;
+  const int upperBottom = chartsTop - 6;
+
+  // ---- compass + main block ----
+  const int radius = std::clamp((wide ? upperBottom - y : 164) / 2 - 2, 44, wide ? 84 : 78);
+  const int cx = MARGIN + radius + 2;
+  const int cy = y + radius + 2;
+  drawCompass(renderer, cx, cy, radius, cur.windDirection, cur.windSpeed, weather::windUnitSymbol(cfg.windUnit));
+
+  const int mainX = cx + radius + 16;
+  const int mainR = width - MARGIN;
+  char buf[64];
+  snprintf(buf, sizeof(buf), "%.1f\xC2\xB0", static_cast<double>(cur.temperature));
+  renderer.drawText(UI_12_FONT_ID, mainX, y, buf, true, EpdFontFamily::BOLD);
+  const int tw = textW(renderer, UI_12_FONT_ID, buf, EpdFontFamily::BOLD);
+  snprintf(buf, sizeof(buf), "%d%%", cur.humidity);
+  renderer.drawText(UI_12_FONT_ID, mainX + tw + 16, y, buf);
+
+  const int iconScale = wide ? 2 : 1;
+  const int iconSize = WEATHER_ICON_SIZE * iconScale;
+  drawIconScaled(renderer, weather::iconForCode(cur.weatherCode, cur.isDay), mainR - iconSize, y, iconScale);
+
+  int ty = y + bigH + 2;
+  if (!fc.daily.empty()) {
+    snprintf(buf, sizeof(buf), "%s %d\xC2\xB0 | %d\xC2\xB0", tr(STR_WEATHER_FEELS_LIKE),
+             static_cast<int>(std::lround(cur.apparentTemperature)), static_cast<int>(std::lround(fc.daily[0].tempMax)));
+  } else {
+    snprintf(buf, sizeof(buf), "%s %d\xC2\xB0", tr(STR_WEATHER_FEELS_LIKE),
+             static_cast<int>(std::lround(cur.apparentTemperature)));
+  }
+  renderer.drawText(SMALL_FONT_ID, mainX, ty, renderer.truncatedText(SMALL_FONT_ID, buf, mainR - mainX).c_str());
+  ty += smallH + 2;
+  const std::string desc = renderer.truncatedText(UI_10_FONT_ID, I18N.get(weather_text::descriptionId(cur.weatherCode)),
+                                                  std::max(40, mainR - mainX - (wide ? iconSize : WEATHER_ICON_SIZE) - 8));
+  renderer.drawText(UI_10_FONT_ID, mainX, ty, desc.c_str(), true, EpdFontFamily::BOLD);
+  ty = std::max(ty + lineH + 6, y + (wide ? 0 : WEATHER_ICON_SIZE) + 6);
+
+  // ---- pressure | visibility | clouds ----
+  {
+    const bool miles = cfg.windUnit == weather::WindUnit::Mph;
+    const float visM = avail > 0 ? fc.hourly[first].visibility : -1.0f;
+    const int vis = weather::visibilityUnits(visM, miles);
+    char vals[3][24];
+    const char* names[3] = {tr(STR_WEATHER_PRESSURE), tr(STR_WEATHER_VISIBILITY), tr(STR_WEATHER_CLOUDS)};
+    if (cur.pressure > 0) snprintf(vals[0], sizeof(vals[0]), "%.0f %s", static_cast<double>(cur.pressure), tr(STR_WEATHER_HPA));
+    else snprintf(vals[0], sizeof(vals[0]), "--");
+    if (vis >= 0) snprintf(vals[1], sizeof(vals[1]), "%d %s", vis, miles ? tr(STR_WEATHER_MI) : tr(STR_WEATHER_KM));
+    else snprintf(vals[1], sizeof(vals[1]), "--");
+    if (cur.cloudCover >= 0) snprintf(vals[2], sizeof(vals[2]), "%d%%", cur.cloudCover);
+    else snprintf(vals[2], sizeof(vals[2]), "--");
+    const int colW = (mainR - mainX) / 3;
+    for (int i = 0; i < 3; ++i) {
+      const int mx = mainX + colW * i + colW / 2;
+      drawCentered(renderer, SMALL_FONT_ID, mx, ty, names[i]);
+      drawCentered(renderer, UI_10_FONT_ID, mx, ty + smallH, vals[i], EpdFontFamily::BOLD);
+    }
+    ty += smallH + lineH + 8;
+  }
+
+  // ---- 3-hourly strip ----
+  const auto slots = weather::forecastSlots(fc.hourly, clockOk ? now : 0, offset, 7, 3);
+  const int stripLeft = wide ? mainX : MARGIN;
+  const int stripRight = wide ? mainR : width - MARGIN;
+  int stripY = wide ? ty : std::max(ty, cy + radius + 10);
+  const int cellH = smallH + 32 + lineH + smallH + 8;
+  if (!slots.empty() && stripY + cellH <= upperBottom + 4) {
+    const int cellW = (stripRight - stripLeft) / 7;
+    for (size_t k = 0; k < slots.size(); ++k) {
+      const auto& h = fc.hourly[slots[k]];
+      const int mx = stripLeft + cellW * static_cast<int>(k) + cellW / 2;
+      drawCentered(renderer, SMALL_FONT_ID, mx, stripY, fmtClock(h.time, offset).c_str());
+      drawIconSmall(renderer, weather::iconForCode(h.weatherCode, h.isDay), mx - 16, stripY + smallH + 1);
+      drawCentered(renderer, UI_10_FONT_ID, mx, stripY + smallH + 34, fmtTemp(h.temperature).c_str(), EpdFontFamily::BOLD);
+      if (h.precipitationProbability > 0) {
+        snprintf(buf, sizeof(buf), "%d%%", h.precipitationProbability);
+        drawCentered(renderer, SMALL_FONT_ID, mx, stripY + smallH + 34 + lineH, buf);
+      }
+    }
+    stripY += cellH;
+  }
+
+  // ---- sunrise / sunset / moon ----
+  {
+    const int sx = wide ? MARGIN : MARGIN;
+    const int sy = wide ? cy + radius + 8 : stripY + 2;
+    const int moonR = 20;
+    if (sy + smallH * 3 <= upperBottom + 4 || (!wide && sy + smallH * 2 <= upperBottom + 4)) {
+      int ly = sy;
+      if (!fc.daily.empty() && fc.daily[0].sunrise != 0) {
+        snprintf(buf, sizeof(buf), "%s %s", tr(STR_WEATHER_SUNRISE), fmtClock(fc.daily[0].sunrise, offset).c_str());
+        renderer.drawText(SMALL_FONT_ID, sx, ly, buf);
+        ly += smallH + 1;
+        snprintf(buf, sizeof(buf), "%s %s", tr(STR_WEATHER_SUNSET), fmtClock(fc.daily[0].sunset, offset).c_str());
+        renderer.drawText(SMALL_FONT_ID, sx, ly, buf);
+        ly += smallH + 1;
+      }
+      const float cycle = weather::moonCycle(clockOk ? now : (fc.hourly.empty() ? 0 : fc.hourly[0].time));
+      const char* phase = I18N.get(weather_text::moonPhaseId(weather::moonPhaseFromCycle(cycle)));
+      const int moonX = (wide ? MARGIN + radius * 2 - moonR : width / 2 + 24) ;
+      if (!wide) {
+        drawMoon(renderer, width / 2 + 24 + moonR, sy + moonR, moonR, cycle);
+        renderer.drawText(SMALL_FONT_ID, width / 2 + 24 + moonR * 2 + 8, sy + moonR - smallH / 2,
+                          renderer.truncatedText(SMALL_FONT_ID, phase, width - MARGIN - (width / 2 + 24 + moonR * 2 + 8)).c_str());
+      } else {
+        renderer.drawText(SMALL_FONT_ID, sx, ly, renderer.truncatedText(SMALL_FONT_ID, phase, radius * 2).c_str());
+        (void)moonX;
+      }
+    }
+  }
+
+  // ---- four charts ----
+  if (chartsH >= 70 && count >= 2) {
+    const auto& hr = fc.hourly;
+    Series pres = series(hr, first, count, &weather::Hourly::pressure, 0.0f);
+    Series temp = series(hr, first, count, &weather::Hourly::temperature, -1000.0f);
+    Series hum;
+    for (size_t i = 0; i < count; ++i) hum.values.push_back(static_cast<float>(hr[first + i].humidity));
+    hum.ok = std::all_of(hum.values.begin(), hum.values.end(), [](const float v) { return v >= 0; });
+    Series rain = series(hr, first, count, &weather::Hourly::precipitation, -1.0f);
+
+    auto rangeOf = [](const Series& s, float& lo, float& hi) {
+      lo = hi = s.values.empty() ? 0 : s.values[0];
+      for (const float v : s.values) {
+        lo = std::min(lo, v);
+        hi = std::max(hi, v);
+      }
+    };
+    float lo, hi;
+    rangeOf(pres, lo, hi);
+    const auto presAxis = weather::snapAxis(lo, hi, 4.0f, 8.0f);
+    rangeOf(temp, lo, hi);
+    const auto tempAxis = weather::snapAxis(lo, hi, 2.0f, 8.0f);
+    const weather::FloatAxis humAxis{0.0f, 100.0f};
+    rangeOf(rain, lo, hi);
+    const float rainMax = std::max(1.0f, std::ceil(hi));
+    const weather::FloatAxis rainAxis{0.0f, rainMax};
+
+    char tTemp[40], tRain[40];
+    snprintf(tTemp, sizeof(tTemp), "%s (\xC2\xB0%s)", tr(STR_WEATHER_TEMPERATURE),
+             cfg.tempUnit == weather::TempUnit::Celsius ? "C" : "F");
+    snprintf(tRain, sizeof(tRain), "%s (%s)", tr(STR_WEATHER_RAINFALL), weather::precipUnitSymbol(cfg.precipUnit));
+    char tPres[40];
+    snprintf(tPres, sizeof(tPres), "%s (%s)", tr(STR_WEATHER_PRESSURE), tr(STR_WEATHER_HPA));
+    char tHum[40];
+    snprintf(tHum, sizeof(tHum), "%s (%%)", tr(STR_WEATHER_HUMIDITY));
+    const char* day = tr(STR_WEATHER_DAY_SHORT);
+
+    const int totalW = width - MARGIN * 2;
+    if (wide) {
+      const int cw = (totalW - chartGap * 3) / 4;
+      const int xs[4] = {MARGIN, MARGIN + (cw + chartGap), MARGIN + (cw + chartGap) * 2, MARGIN + (cw + chartGap) * 3};
+      drawChart(renderer, Rect{xs[0], chartsTop, cw, chartsH}, tPres, pres, false, presAxis, 0, day);
+      drawChart(renderer, Rect{xs[1], chartsTop, cw, chartsH}, tTemp, temp, false, tempAxis, 0, day);
+      drawChart(renderer, Rect{xs[2], chartsTop, cw, chartsH}, tHum, hum, false, humAxis, 0, day);
+      drawChart(renderer, Rect{xs[3], chartsTop, cw, chartsH}, tRain, rain, true, rainAxis, rainMax < 3 ? 1 : 0, day);
+    } else {
+      const int cw = (totalW - chartGap) / 2;
+      const int ch = (chartsH - chartGap) / 2;
+      const int x2 = MARGIN + cw + chartGap;
+      const int y2 = chartsTop + ch + chartGap;
+      drawChart(renderer, Rect{MARGIN, chartsTop, cw, ch}, tPres, pres, false, presAxis, 0, day);
+      drawChart(renderer, Rect{x2, chartsTop, cw, ch}, tTemp, temp, false, tempAxis, 0, day);
+      drawChart(renderer, Rect{MARGIN, y2, cw, ch}, tHum, hum, false, humAxis, 0, day);
+      drawChart(renderer, Rect{x2, y2, cw, ch}, tRain, rain, true, rainAxis, rainMax < 3 ? 1 : 0, day);
+    }
+  }
 }

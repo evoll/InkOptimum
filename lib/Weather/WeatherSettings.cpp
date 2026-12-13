@@ -127,7 +127,7 @@ const char* precipUnitSymbol(PrecipUnit u) { return u == PrecipUnit::Inch ? "in"
 
 std::string requestSignature(const Settings& s) {
   char buf[160];
-  snprintf(buf, sizeof(buf), "lat=%.4f|lon=%.4f|t=%s|w=%s|p=%s|d=%u", static_cast<double>(s.latitude),
+  snprintf(buf, sizeof(buf), "v=2|lat=%.4f|lon=%.4f|t=%s|w=%s|p=%s|d=%u", static_cast<double>(s.latitude),
            static_cast<double>(s.longitude), tempUnitParam(s.tempUnit), windUnitParam(s.windUnit),
            precipUnitParam(s.precipUnit), static_cast<unsigned>(s.forecastDays));
   return buf;
@@ -154,8 +154,10 @@ std::string buildForecastUrl(const Settings& s) {
                     "&longitude=" + fmtCoord(s.longitude);
   url +=
       "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,"
-      "wind_direction_10m,is_day,precipitation,uv_index";
-  url += "&hourly=temperature_2m,precipitation,precipitation_probability,weather_code,is_day";
+      "wind_direction_10m,is_day,precipitation,uv_index,pressure_msl,cloud_cover";
+  url +=
+      "&hourly=temperature_2m,precipitation,precipitation_probability,weather_code,is_day,relative_humidity_2m,"
+      "pressure_msl,visibility,cloud_cover";
   url +=
       "&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_sum,sunrise,sunset,"
       "uv_index_max";

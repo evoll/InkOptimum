@@ -1,8 +1,10 @@
 #include "SdHyphenationPack.h"
 
 #include <HalStorage.h>
+#include <esp_heap_caps.h>
 #include <Logging.h>
 
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
@@ -16,9 +18,24 @@ namespace {
 constexpr char kDir[] = "/.inkopt/hyphenation";
 constexpr size_t kMaxLoaded = 2;  // books rarely mix more than two languages
 
+// Pack buffers come from malloc/heap_caps_malloc, so they are released with free().
+struct BufferFree {
+  void operator()(uint8_t* p) const { free(p); }
+};
+using Buffer = std::unique_ptr<uint8_t[], BufferFree>;
+
+// Large packs (German is ~200 KB) go to PSRAM where the board has it; elsewhere they need a free block in internal RAM
+// and a pack that does not fit is simply not loaded (the book is laid out without hyphenation for that language).
+uint8_t* allocatePackBuffer(const size_t size) {
+#ifdef BOARD_HAS_PSRAM
+  if (auto* p = static_cast<uint8_t*>(heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT))) return p;
+#endif
+  return static_cast<uint8_t*>(malloc(size));
+}
+
 struct Loaded {
   std::string tag;  // empty slot = unused; `hyphenator` null = remembered miss
-  std::unique_ptr<uint8_t[]> buffer;
+  Buffer buffer;
   SerializedHyphenationPatterns patterns{};
   std::unique_ptr<LanguageHyphenator> hyphenator;
 };
@@ -36,7 +53,7 @@ std::vector<std::string>& misses() {
 constexpr const char* kCphyDirs[] = {"/.inkopt/hyphenation", "/.crosspoint/hyphenation", "/.crossink/hyphenation"};
 
 // Reads a whole file of at most maxSize bytes into a new buffer; null when absent, too big or short.
-std::unique_ptr<uint8_t[]> readWhole(const std::string& path, const size_t minSize, const size_t maxSize,
+Buffer readWhole(const std::string& path, const size_t minSize, const size_t maxSize,
                                      size_t& sizeOut) {
   if (!Storage.exists(path.c_str())) return nullptr;
   FsFile file;
@@ -46,7 +63,7 @@ std::unique_ptr<uint8_t[]> readWhole(const std::string& path, const size_t minSi
     file.close();
     return nullptr;
   }
-  std::unique_ptr<uint8_t[]> buf(new (std::nothrow) uint8_t[size]);
+  Buffer buf(allocatePackBuffer(size));
   if (!buf) {
     file.close();
     return nullptr;
@@ -59,7 +76,7 @@ std::unique_ptr<uint8_t[]> readWhole(const std::string& path, const size_t minSi
 }
 
 bool loadPack(const std::string& tag, Loaded& out) {
-  std::unique_ptr<uint8_t[]> buf;
+  Buffer buf;
   HyphenationPack::Parsed parsed;
   size_t size = 0;
   const std::string ownPath = std::string(kDir) + "/hyph-" + tag + ".trie";
@@ -117,6 +134,11 @@ const LanguageHyphenator* find(const std::string& primaryTag) {
   c.push_back(std::move(fresh));
   LOG_INF("HYPH", "Loaded SD hyphenation pack: %s", primaryTag.c_str());
   return c.back().hyphenator.get();
+}
+
+void forgetMisses() {
+  misses().clear();
+  cache().clear();  // reload from the card on the next lookup
 }
 
 void install() { setExternalHyphenatorFinder(&find); }

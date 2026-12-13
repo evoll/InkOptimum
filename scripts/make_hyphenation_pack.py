@@ -13,7 +13,7 @@ Scripts: latin, cyrillic (the letter classes the hyphenator knows about).
 import argparse
 import pathlib
 
-MAX_FILE = 160 * 1024
+MAX_FILE = 256 * 1024
 
 
 def build(blob: bytes, script: str, min_prefix: int, min_suffix: int) -> bytes:

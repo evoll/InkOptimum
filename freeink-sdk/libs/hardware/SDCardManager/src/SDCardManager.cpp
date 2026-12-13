@@ -740,3 +740,73 @@ bool SDCardManager::removeDir(const char* path) {
 
   return vol().rmdir(path);
 }
+
+// ---- Formatting ------------------------------------------------------------------------------------------------
+// SdFat's FsFormatter writes FAT32 up to 67,108,864 sectors (32 GB) and exFAT above, the SD Association's scheme.
+// It only needs sectorCount() and writeSector(), so the same call serves the SPI card and the SDMMC block device.
+namespace {
+alignas(16) uint8_t g_formatSector[512];
+}
+
+#if FREEINK_SD_SDMMC
+
+uint64_t SDCardManager::rawCardBytes() {
+  if (!_dev) return 0;
+  return static_cast<uint64_t>(_dev->sectorCount()) * 512ull;
+}
+
+bool SDCardManager::formatCard(print_t* progress) {
+  if (!_dev) return false;
+  if (initialized) syncFilesystem();
+  _vol.end();
+  initialized = false;
+  cachedTotalBytes = 0;
+  cachedUsedBytesValid = false;
+
+  FsFormatter formatter;
+  const bool written = formatter.format(_dev, g_formatSector, progress);
+  if (Serial) Serial.printf("[%lu] [SD] SDMMC format %s\n", millis(), written ? "written" : "FAILED");
+
+  _dev->clearReadError();
+  if (!written || !_vol.begin(_dev)) {
+    startupError_ = StartupError::VolumeMountFailed;
+    return false;
+  }
+  startupError_ = StartupError::None;
+  initialized = true;
+  cachedTotalBytes = static_cast<uint64_t>(vol().clusterCount()) * vol().bytesPerCluster();
+  return true;
+}
+
+#else  // SPI / SdFat
+
+uint64_t SDCardManager::rawCardBytes() {
+  auto* card = sd.card();
+  if (!card || card->errorCode()) return 0;
+  return static_cast<uint64_t>(card->sectorCount()) * 512ull;
+}
+
+bool SDCardManager::formatCard(print_t* progress) {
+  auto* card = sd.card();
+  if (!card || card->errorCode()) return false;
+  if (initialized) syncFilesystem();
+  static_cast<FsVolume&>(sd).end();
+  initialized = false;
+  cachedTotalBytes = 0;
+  cachedUsedBytesValid = false;
+
+  FsFormatter formatter;
+  const bool written = formatter.format(card, g_formatSector, progress);
+  if (Serial) Serial.printf("[%lu] [SD] SPI format %s\n", millis(), written ? "written" : "FAILED");
+
+  if (!written || !sd.volumeBegin()) {
+    startupError_ = StartupError::VolumeMountFailed;
+    return false;
+  }
+  startupError_ = StartupError::None;
+  initialized = true;
+  cachedTotalBytes = static_cast<uint64_t>(vol().clusterCount()) * vol().bytesPerCluster();
+  return true;
+}
+
+#endif

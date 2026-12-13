@@ -1,0 +1,6 @@
+{
+  "name": "ResetPlan",
+  "version": "1.0.0",
+  "description": "Which SD-card paths each factory-reset level removes, and the executor",
+  "build": { "flags": ["-std=gnu++2a"] }
+}

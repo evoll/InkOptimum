@@ -19,6 +19,9 @@
 #include "ButtonRemapActivity.h"
 #include "BookMenuSettingsActivity.h"
 #include "ClearCacheActivity.h"
+#include "HyphenationPackActivity.h"
+#include "ResetDeviceFlow.h"
+#include "SdFormatActivity.h"
 #include "ScreenCalibrationActivity.h"
 #include <TlsTrust.h>
 #include "ClockOffsetActivity.h"
@@ -1127,6 +1130,15 @@ void SettingsActivity::toggleCurrentSetting() {
         break;
       case SettingAction::ClearCache:
         startActivityForResult(std::make_unique<ClearCacheActivity>(renderer, mappedInput), resultHandler);
+        break;
+      case SettingAction::ResetDevice:
+        reset_flow::open(*this, renderer, mappedInput);
+        break;
+      case SettingAction::FormatSd:
+        startActivityForResult(std::make_unique<SdFormatActivity>(renderer, mappedInput, false), resultHandler);
+        break;
+      case SettingAction::HyphenationPacks:
+        startActivityForResult(std::make_unique<HyphenationPackActivity>(renderer, mappedInput), resultHandler);
         break;
       case SettingAction::CheckForUpdates:
         startActivityForResult(std::make_unique<OtaUpdateActivity>(renderer, mappedInput), resultHandler);

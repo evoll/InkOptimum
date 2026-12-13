@@ -49,6 +49,14 @@ class SDCardManager {
   bool ready() const;
   // Returns the total card capacity in bytes. Cached at begin(); 0 if not mounted.
   uint64_t sdTotalBytes() const;
+  // True when the card answered but holds no mountable FAT32/exFAT volume: blank, unpartitioned, or another file
+  // system (ext4, NTFS, ...). A card that failed to answer, or a read error, is NOT this: formatting would not help.
+  bool cardNeedsFormat() const { return !initialized && startupError_ == StartupError::VolumeMountFailed; }
+  // Capacity the card itself reports, usable without a mounted volume. 0 when there is no readable card.
+  uint64_t rawCardBytes();
+  // Writes a new volume over the whole card (FAT32 up to 32 GB, exFAT above) and mounts it. EVERY FILE IS LOST.
+  // Works on a mounted card and on one that begin() could not mount. Returns true when the new volume is mounted.
+  bool formatCard(print_t* progress = nullptr);
   // Returns used space in bytes, cached with a 20-second TTL (freeClusterCount
   // scans the FAT and is too slow to call on every frame). 0 if not mounted or
   // the cluster count cannot be determined.

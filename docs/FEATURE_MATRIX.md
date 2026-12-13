@@ -13,6 +13,10 @@
 | Lua mini-apps (Licorice API subset, /XTApps) | ✔ (без сети/изображений) | stock Licorice (зашифрованные .xtapp) | см. docs/XTAPPS.md; официальные .xtapp не запускаются |
 | DOCX | ✔ | — | `lib/Docx` |
 | RTF | ✔ | — | `lib/Rtf` |
+| Органайзер: заметки, списки, заметки по датам (+ API для приложения-компаньона) | ✔ | — | `lib/Organizer`, `docs/API_V1.md` §4.5 |
+| Пакеты переносов с SD и загрузка с GitHub (de, fr, es, it, pl, sv) | ✔ | — | `HyphenationPackActivity`, `scripts/build_hyphenation_release.py` |
+| Форматирование SD (FAT32/exFAT) из прошивки, в т.ч. при старте для пустой карты | ✔ | — | `SdFormatActivity`, `docs/RESET_AND_SD_FORMAT.md` |
+| Сброс устройства по уровням | ✔ | — | `lib/ResetPlan` |
 | MOBI / AZW / AZW3 (KF8) | ✔ | — | `lib/Mobi` |
 | Подпись прошивки (Ed25519), проверка при обновлении и откате | ✔ | — | `lib/FirmwareSignature`, `lib/Monocypher` |
 | Каталоги плагинов (JSON, события, задания), web-хаб, Dropbox как плагин | ✔ | crosspoint ~ (плагины на SD, без наших каталогов/заданий) | `lib/PluginCatalog/Events/Jobs` |
