@@ -1,4 +1,6 @@
 #pragma once
+#include <BookOrbitStats.h>
+
 #include <functional>
 #include <vector>
 #include <Arduino.h>
@@ -86,6 +88,12 @@ class EpubReaderActivity final : public Activity {
   bool pluginDwellExcluded = false;
   long pluginSessionStartEpoch = 0;
   int pluginSessionStartBp = 0;
+  // BookOrbit per-page events (docs/BOOKORBIT_SYNC.md): one per counted page view, written to the SD queue in batches
+  // and when the reader closes; the sync uploads them.
+  std::vector<bookorbitstats::Event> bookorbitEvents;
+  std::string bookorbitDocument;
+  void noteBookOrbitPage(uint32_t seconds);
+  void flushBookOrbitEvents();
   uint16_t lastAutoPageTurnIntervalSeconds = 0;
   BookReadingStats stats;
   GlobalReadingStats globalStats;

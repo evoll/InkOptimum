@@ -13,7 +13,7 @@
 | Lua mini-apps (Licorice API subset, /XTApps) | ✔ (без сети/изображений) | stock Licorice (зашифрованные .xtapp) | см. docs/XTAPPS.md; официальные .xtapp не запускаются |
 | DOCX | ✔ | — | `lib/Docx` |
 | RTF | ✔ | — | `lib/Rtf` |
-| Синхронизация с BookOrbit: прогресс (KOReader-совместимый), статистика, заметки и закладки | частично: прогресс через KOReader-профиль (не проверено), остальное в плане | CrossInk-Bookorbit | `docs/BOOKORBIT_SYNC.md` |
+| Синхронизация с BookOrbit: прогресс (KOReader-совместимый), статистика, заметки и закладки | прогресс (этап A) и постраничная статистика (этап B) реализованы, не проверены на сервере; заметки и закладки в плане | CrossInk-Bookorbit | `docs/BOOKORBIT_SYNC.md` |
 | Органайзер: заметки, списки, заметки по датам (+ API для приложения-компаньона) | ✔ | — | `lib/Organizer`, `docs/API_V1.md` §4.5 |
 | Пакеты переносов с SD и загрузка с GitHub (de, fr, es, it, pl, sv) | ✔ | — | `HyphenationPackActivity`, `scripts/build_hyphenation_release.py` |
 | Форматирование SD (FAT32/exFAT) из прошивки, в т.ч. при старте для пустой карты | ✔ | — | `SdFormatActivity`, `docs/RESET_AND_SD_FORMAT.md` |

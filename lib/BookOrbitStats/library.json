@@ -1,0 +1,5 @@
+{
+  "name": "BookOrbitStats",
+  "version": "1.0.0",
+  "description": "Per-page reading events queue format and BookOrbit page-stats/sweeps request bodies (pure logic)"
+}

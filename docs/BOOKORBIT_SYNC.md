@@ -100,3 +100,30 @@ setting that starts off, with "never delete on the server" as the first release 
 * The book on the device must be byte-identical to the one BookOrbit holds (the easiest way is to download it from BookOrbit's
   OPDS/catalog).
 * Not verified against a live BookOrbit server.
+
+## 7. Stage B as implemented (reading statistics)
+
+* **Switch.** "Reading Stats" in the KOReader sync settings. It is honoured only for a BookOrbit server (see section 6); for the
+  CrossPoint server it keeps its old meaning.
+* **Recording.** `EpubReaderActivity::recordCurrentPageReadingTime` already measures the dwell on each page with the reader's own
+  rules (idle limit, 2–1800 s, no credit for the page reached by a reverse turn or a jump). The same moment now also queues one
+  event `{start, seconds, progress in basis points}` for the page that was just left. Without a trusted clock nothing is queued: a
+  wrong timestamp would corrupt the server's sessions.
+* **Queue.** `lib/BookOrbitStats` (pure, 9 tests) defines the file format (`BOS1` + 10-byte records, at most 2000 per book, oldest
+  dropped first, torn or foreign files rejected) and the request bodies. `src/util/BookOrbitStatsStore` keeps one file per book,
+  `/.inkopt/bookorbit/<document id>.bos`, written through a temporary file. The reader buffers up to 64 events in RAM and appends
+  them to the queue in one write, and again when the reader closes.
+* **Upload.** `lib/KOReaderSync/BookOrbitSync`: at the end of a manual sync and of sync-on-sleep the queue is sent in batches of
+  100 events to `/plugin/page-stats` (the book being read first; the manual sync also drains up to six other books with a queue),
+  at most 1000 events per book per sync. Accepted batches are removed from the queue. A batch the server rejects as invalid
+  (400/413/422) is discarded so it cannot block the queue; network and authentication errors keep it.
+* **Sweep.** After a successful upload `/plugin/sweeps` is called once, which tells BookOrbit that this device reports measured
+  page timings so it stops estimating sessions from progress pushes.
+* **Wire format.** `page` is the whole-book progress in basis points and `totalPages` is always 10000, so `page/totalPages` is the
+  exact reading fraction on any layout. `deviceId` is `inkopt-` plus the MAC (unique per physical device),
+  `pluginVersion` is `inkoptimum-bo-1` (the server accepts at most 20 characters).
+* **Not done on purpose.** `match-check` (linking a device's file to a library book by title) is not sent: the progress
+  endpoint and page-stats already identify the book by its hash, and an unmatched hash simply stays unmatched on the server.
+  Correcting timestamps of events recorded with an approximate clock (the fork's "era" scheme) is not needed because InkOptimum
+  records only with a trusted clock.
+* Not verified against a live BookOrbit server or on a device.

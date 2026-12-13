@@ -47,6 +47,8 @@
 #include "BookStatsActivity.h"
 #include "DailyReadingStore.h"
 #include "util/ReadingSessionLog.h"
+#include "util/BookOrbitStatsStore.h"
+#include <BookOrbitSync.h>
 #include "util/SleepSync.h"
 #include "ClippingListActivity.h"
 #include "ChapterBuildGate.h"
@@ -990,10 +992,46 @@ void EpubReaderActivity::recordCurrentPageReadingTime(const char* source) {
   uint32_t seconds = 0;
   if (currentPageReadingSecondsForStats(seconds, source)) {
     sessionReadingSeconds = sessionReadingSeconds > UINT32_MAX - seconds ? UINT32_MAX : sessionReadingSeconds + seconds;
-    if (!pluginDwellExcluded && seconds >= 2 && seconds <= 1800) pluginSessionSeconds += seconds;
+    if (!pluginDwellExcluded && seconds >= 2 && seconds <= 1800) {
+      pluginSessionSeconds += seconds;
+      noteBookOrbitPage(seconds);
+    }
     pluginDwellExcluded = false;
   }
   pageShownAtMs = 0UL;
+}
+
+namespace {
+std::string koreaderDocumentFor(const std::string& book);  // defined with the sleep-sync helpers below
+}  // namespace
+
+// One BookOrbit page event per counted page view, stamped with the page that was just left (the callers record before
+// the page changes). Without a trusted clock nothing is recorded: a wrong timestamp would corrupt the server's sessions.
+void EpubReaderActivity::noteBookOrbitPage(uint32_t seconds) {
+  if (!epub || !section || !BookOrbitSync::statsEnabled()) return;
+  const time_t now = time(nullptr);
+  if (now <= 1600000000 || static_cast<uint32_t>(now) < seconds) return;
+  bookorbitstats::Event e;
+  e.start = static_cast<uint32_t>(now) - seconds;
+  e.secs = seconds;
+  e.bp = static_cast<uint16_t>(std::clamp(static_cast<int>(getCurrentBookProgressPercent() * 100.0f + 0.5f), 0, 10000));
+  bookorbitEvents.push_back(e);
+  if (bookorbitEvents.size() >= 64) flushBookOrbitEvents();
+}
+
+void EpubReaderActivity::flushBookOrbitEvents() {
+  if (bookorbitEvents.empty()) return;
+  if (!epub || !BookOrbitSync::statsEnabled()) {
+    bookorbitEvents.clear();
+    return;
+  }
+  if (bookorbitDocument.empty()) bookorbitDocument = koreaderDocumentFor(epub->getPath());
+  if (bookorbitDocument.size() == 32 &&
+      BookOrbitStatsStore::append(bookorbitDocument, bookorbitEvents, static_cast<int64_t>(time(nullptr)))) {
+    bookorbitEvents.clear();
+  } else if (bookorbitEvents.size() > 256) {
+    bookorbitEvents.clear();  // the card keeps failing: do not grow without bound
+  }
 }
 
 void EpubReaderActivity::recordForwardPagePaceSample(uint32_t seconds, const char* source) {
@@ -6236,6 +6274,7 @@ void EpubReaderActivity::captureSleepSyncSnapshot() {
 // reader.exit always; reader.session when at least 10 counted seconds and a trusted start time exist. The counted
 // seconds are the reader's own active-reading counter (page intervals past the idle limit are already excluded).
 void EpubReaderActivity::emitPluginExitEvents() {
+  flushBookOrbitEvents();
   const int endBp = std::clamp(static_cast<int>(getCurrentBookProgressPercent() * 100.0f + 0.5f), 0, 10000);
   const std::string book = epub->getPath();
   PluginEventBus::emit("reader.exit", {{"book", book},

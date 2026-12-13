@@ -777,3 +777,15 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 * `KOReaderSyncActivity`, `EpubReaderActivity` (sync on sleep) and `KOReaderSettingsActivity` use the effective method.
 * `docs/BOOKORBIT_SYNC.md` section 6 documents the setup recipe. Idea and wire facts: BookOrbit's KOReader API and the
   agosez/CrossInk-Bookorbit client (MIT); no code copied. Not tested against a live server or on a device.
+
+## (90) BookOrbit stage B: per-page reading statistics
+
+* New `lib/BookOrbitStats` (pure): queue file format, limits, `deviceTime` formatting and the `page-stats` and `sweeps` request
+  bodies; test `BookOrbitStatsTest` (9 cases, including exact JSON and the 2000-event cap).
+* New `src/util/BookOrbitStatsStore` (SD queue per book under `/.inkopt/bookorbit/`), `lib/KOReaderSync/BookOrbitSync` (upload and
+  sweep over `SecureHttpClient`, TLS trust applied like the other sync code).
+* `EpubReaderActivity`: `noteBookOrbitPage` / `flushBookOrbitEvents` hook the existing page-dwell accounting; flushed every 64
+  events and when the reader closes. `KOReaderSyncActivity::runExtendedSyncBestEffort` and `SleepSync` upload for BookOrbit.
+* Idea and wire facts from BookOrbit's KOReader plugin API and the agosez/CrossInk-Bookorbit client (MIT); no code copied, the
+  per-page queue is a different design (basis-point positions, trusted-clock-only recording).
+* Not tested against a live server or on a device.

@@ -23,6 +23,7 @@
 #include "ChapterXPathResolver.h"
 #include "KOReaderCredentialStore.h"
 #include "CrossPointExtendedSync.h"
+#include <BookOrbitSync.h>
 #include "KOReaderDocumentId.h"
 #include "MappedInputManager.h"
 #include "ReaderUtils.h"
@@ -151,6 +152,15 @@ void KOReaderSyncActivity::runExtendedSyncBestEffort() {
   if (extendedSyncAttempted) return;
   extendedSyncAttempted = true;
 
+  if (BookOrbitSync::statsEnabled()) {
+    // BookOrbit: upload the queued per-page events (this book first, then other books with a queue) and record a sweep.
+    if (ensureDocumentHash()) {
+      const auto r = BookOrbitSync::syncStats(documentHash, true);
+      LOG_INF("KOSync", "BookOrbit stats: ok=%d uploaded=%u remaining=%u", r.ok ? 1 : 0,
+              static_cast<unsigned>(r.uploaded), static_cast<unsigned>(r.remaining));
+    }
+    return;
+  }
   if (!KOREADER_STORE.usesCrossPointSyncServer()) return;
   if (!KOREADER_STORE.getSyncBookmarks() && !KOREADER_STORE.getSyncClippings() && !KOREADER_STORE.getSyncStats()) return;
   if (!ensureDocumentHash()) return;
