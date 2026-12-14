@@ -789,3 +789,14 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 * Idea and wire facts from BookOrbit's KOReader plugin API and the agosez/CrossInk-Bookorbit client (MIT); no code copied, the
   per-page queue is a different design (basis-point positions, trusted-clock-only recording).
 * Not tested against a live server or on a device.
+
+## (91) BookOrbit stage C1: two-way bookmark sync
+
+* New `lib/BookOrbitBookmarks` (pure): md5, identity key `md5("<datetime>|<pos>")`, sidecar file `BOB2`, `bookmarks/exchange` and
+  `exchange-ack` bodies, reply parsing; test `BookOrbitBookmarksTest` (12 cases, md5 vectors, exact JSON, caps, torn files).
+* New `lib/KOReaderSync/BookOrbitBookmarkSync` (device side) hooked into `KOReaderSyncActivity::runExtendedSyncBestEffort`.
+* `BookOrbitSync` gained `Session` (one shared TLS connection, credentials and the profile's extra header, which stage B had
+  forgotten to send), `deviceId()` and `trustedNow()`; `syncStats` takes a session.
+* Conservative semantics: the key list is never sent as complete, so nothing is deleted on the server because of this device.
+* Wire facts from BookOrbit's plugin API and the agosez/CrossInk-Bookorbit client (MIT); no code copied. Highlights are not part
+  of this step. Not tested against a live server or on a device.

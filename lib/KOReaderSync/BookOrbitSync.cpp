@@ -15,12 +15,15 @@
 #include "../../src/InkOptimumSettings.h"
 #include "../../src/util/BookOrbitStatsStore.h"
 #include "KOReaderCredentialStore.h"
+#include "OpdsProfile.h"
 
 namespace BookOrbitSync {
 namespace {
 constexpr char TAG[] = "BOSYNC";
 constexpr int kMaxBatchesPerBook = 10;  // 1000 events; a longer backlog continues on the next sync
 constexpr int kMaxOtherBooks = 6;
+
+}  // namespace
 
 std::string deviceId() {
   uint8_t mac[6] = {};
@@ -35,20 +38,54 @@ int64_t trustedNow() {
   return t > 1600000000 ? static_cast<int64_t>(t) : 0;
 }
 
-bool post(freeink::SecureHttpClient& http, const std::string& path, const std::string& body, int& code) {
-  const std::string url = KOREADER_STORE.getBaseUrl() + path;
-  if (!http.begin(url)) return false;
+Session::Session() {
+  TlsTrust::apply(http);
+  http.setReuse(true);
+  http.setTimeout(12000);
+  http.setUserAgent("InkOptimum-BookOrbit/1");
+}
+
+Session::~Session() { http.end(); }
+
+void Session::headers() {
   http.addHeader("Accept", "application/json");
-  http.addHeader("Content-Type", "application/json");
   http.addHeader("x-auth-user", KOREADER_STORE.getUsername());
   http.addHeader("x-auth-key", KOREADER_STORE.getMd5Password());
+  opds_profile::Header extra;
+  if (opds_profile::parseHeaderLine(KOREADER_STORE.getCustomHeader(), extra) && !extra.empty()) {
+    http.addHeader(extra.name, extra.value);
+  }
+}
+
+bool Session::post(const std::string& path, const std::string& body, std::string& reply, int& code) {
+  code = 0;
+  reply.clear();
+  if (!http.begin(KOREADER_STORE.getBaseUrl() + path)) return false;
+  headers();
+  http.addHeader("Content-Type", "application/json");
   code = http.sendRequest("POST", body);
-  http.getString();  // drain the reply
+  reply = http.getString();
   return code >= 200 && code < 300;
 }
 
+bool Session::get(const std::string& path, std::string& reply, int& code) {
+  code = 0;
+  reply.clear();
+  if (!http.begin(KOREADER_STORE.getBaseUrl() + path)) return false;
+  headers();
+  code = http.GET();
+  reply = http.getString();
+  return code >= 200 && code < 300;
+}
+
+namespace {
+bool post(Session& session, const std::string& path, const std::string& body, int& code) {
+  std::string reply;
+  return session.post(path, body, reply, code);
+}
+
 // Sends the queue of one book. Returns false on the first failed request.
-bool uploadBook(freeink::SecureHttpClient& http, const std::string& hash, const std::string& model, StatsResult& r) {
+bool uploadBook(Session& http, const std::string& hash, const std::string& model, StatsResult& r) {
   for (int batch = 0; batch < kMaxBatchesPerBook; ++batch) {
     const auto events = BookOrbitStatsStore::readFront(hash, bookorbitstats::kBatch);
     if (events.empty()) return true;
@@ -75,6 +112,12 @@ bool uploadBook(freeink::SecureHttpClient& http, const std::string& hash, const 
 bool statsEnabled() { return KOREADER_STORE.usesBookOrbitServer() && KOREADER_STORE.getSyncStats(); }
 
 StatsResult syncStats(const std::string& documentHash, bool others) {
+  if (!statsEnabled() || !KOREADER_STORE.hasCredentials()) return StatsResult{};
+  Session session;
+  return syncStats(session, documentHash, others);
+}
+
+StatsResult syncStats(Session& http, const std::string& documentHash, bool others) {
   StatsResult r;
   if (!statsEnabled() || !KOREADER_STORE.hasCredentials()) return r;
 
@@ -96,12 +139,6 @@ StatsResult syncStats(const std::string& documentHash, bool others) {
     if (BookOrbitStatsStore::queued(h) > 0) anyQueued = true;
   }
   r.attempted = true;
-
-  freeink::SecureHttpClient http;
-  TlsTrust::apply(http);
-  http.setReuse(true);
-  http.setTimeout(12000);
-  http.setUserAgent("InkOptimum-BookOrbit/1");
 
   const std::string model = SETTINGS.getEffectiveDeviceName();
   if (anyQueued) {
@@ -126,7 +163,6 @@ StatsResult syncStats(const std::string& documentHash, bool others) {
       r.ok = false;
     }
   }
-  http.end();
   LOG_INF(TAG, "stats synced: ok=%d uploaded=%u remaining=%u", r.ok ? 1 : 0, static_cast<unsigned>(r.uploaded),
           static_cast<unsigned>(r.remaining));
   return r;

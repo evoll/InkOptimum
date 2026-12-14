@@ -1,0 +1,5 @@
+{
+  "name": "BookOrbitBookmarks",
+  "version": "1.0.0",
+  "description": "BookOrbit bookmark identity (md5 key), sidecar file format and exchange request/response handling (pure logic)"
+}

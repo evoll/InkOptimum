@@ -127,3 +127,33 @@ setting that starts off, with "never delete on the server" as the first release 
   Correcting timestamps of events recorded with an approximate clock (the fork's "era" scheme) is not needed because InkOptimum
   records only with a trusted clock.
 * Not verified against a live BookOrbit server or on a device.
+
+## 8. Stage C1 as implemented (bookmarks, both ways)
+
+Highlights are **not** part of this step (see "Not done" below). Bookmarks were chosen first because the position mapping for
+them already exists and is used for progress sync (`ProgressMapper`), whereas highlights need a text-range resolver that cannot
+be verified without a device.
+
+* **Switch.** "Bookmarks" in the KOReader sync settings, effective only for a BookOrbit server. Runs inside a manual sync, with the
+  book open, over the same TLS connection as the statistics (`BookOrbitSync::Session`, which also sends the profile's extra
+  header, e.g. for Cloudflare Access).
+* **Identity.** BookOrbit identifies a bookmark by `md5("<datetime>|<pos>")` and both parts must never change.
+  InkOptimum bookmarks have no creation time (`Bookmark::timestamp` is reserved), so the identity is minted the first time a
+  bookmark is synced (datetime = the trusted clock, pos = the KOReader xpointer from `ProgressMapper`) and kept in
+  `/.inkopt/bookorbit/<document id>.bmk` (`lib/BookOrbitBookmarks`: format `BOB2`, md5, request bodies and reply parsing; 12 tests,
+  including md5 test vectors). A bookmark is joined to its identity by (spine item, position in 1/10000). Without a trusted clock
+  nothing is synced. At most 128 bookmarks per book are synced and at most 24 new identities are minted per sync (each opens the
+  bookmark's chapter).
+* **Device → server.** Bookmarks whose identity is not yet marked as sent go up in one `bookmarks/exchange` request (16 per sync,
+  the rest follows on the next one). On a book's first exchange, `sidecarState: "new"` is added when the server advertises that
+  capability (`GET /plugin/version`; BookOrbit older than 3.5 rejects the field): the server then returns every bookmark it holds.
+* **Server → device.** Bookmarks created on the web arrive as xpointers, are mapped with `ProgressMapper::toInkOptimum(Fb2)`, added to
+  the book's bookmarks (or matched with an existing one on that page) and acknowledged with the identity this device minted for
+  them (`exchange-ack`). A position that cannot be placed is left unacknowledged and is offered again. The identities are written to
+  the SD card before the acknowledgment, so a lost acknowledgment never duplicates a bookmark.
+* **Deletions.** The key list is never sent as complete (`keysComplete: false`), so the server never deletes a bookmark because it is
+  missing here: **a bookmark deleted on the reader stays on the server** in this release. A bookmark deleted on the web is removed
+  here only when its identity is in the sidecar and marked as sent (this device uploaded or acknowledged it).
+* **Not done.** Highlights (they need a text-range to xpointer resolver, ~470 lines in the fork, and a migration of `ClippingStore`);
+  deletions made on the reader are not propagated; the "known" sidecar state; per-bookmark notes and names.
+* Not verified against a live BookOrbit server or on a device. Please try it first on a test book and a test account.
