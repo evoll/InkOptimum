@@ -157,6 +157,7 @@ add_subdirectory(ble_remote_turn_gate)
 add_subdirectory(${REPO_ROOT}/lib/BlePageTurner/test BlePageTurnerTests)
 
 add_subdirectory(xtapp)
+add_subdirectory(xtapp_conformance)
 add_subdirectory(reading_daily)
 add_subdirectory(reading_sessions)
 add_subdirectory(companion_auth)

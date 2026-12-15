@@ -61,6 +61,12 @@ Copy an app **folder** to the SD card as `/XTApps/<name>/` with at least `manife
   no `string.dump`). Lua heap capped (<= 768 KiB, half of the largest free block), 8 s per-callback watchdog.
 * The renderer is forced to portrait while an app runs.
 
+## Compatibility measurements (inkemu)
+
+`test/xtapp_conformance` runs the 255 conformance checks of github.com/ermakov-oleg/inkemu through this runtime; 101 of
+the 147 that can run here pass. Limits, error codes and the list of what is still different: docs/INKEMU_COMPAT.md.
+Notably `ctx.ui` (the official widget toolkit) is not implemented.
+
 ## Verification
 
 `test/xtapp` (native): manifest/container parsing, JSON, sandbox, state persistence, timers, storage, clock,

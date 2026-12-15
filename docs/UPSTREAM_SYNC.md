@@ -190,3 +190,9 @@ Taken: crosspoint #4659 (TOC soft hyphens), #4664 (SD-font per-family fallbacks)
 
 ### Addendum 2026-12-02
 CrossInk ruled lines: draw side ported (`ReaderRuling.h`, setting `ruledLines`), layout grid not. witchhunt #880 cache cipher: N/A (protected Adobe/LCP books only). Games: deferred by decision, later as separate plugins.
+
+
+### Addendum 2026-12-15
+ermakov-oleg/inkemu (`6349521`, release 0.3.0, MIT): emulator and conformance suite for the stock Licorice Lua host (API 2.33.2).
+Not merged. Used as an oracle: `test/xtapp_conformance` runs its checks through `lib/XtApp`; limits and error codes were taken from
+its API description. Result and the remaining gaps: docs/INKEMU_COMPAT.md (WORK_HISTORY 92).

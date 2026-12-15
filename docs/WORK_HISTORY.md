@@ -800,3 +800,22 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
 * Conservative semantics: the key list is never sent as complete, so nothing is deleted on the server because of this device.
 * Wire facts from BookOrbit's plugin API and the agosez/CrossInk-Bookorbit client (MIT); no code copied. Highlights are not part
   of this step. Not tested against a live server or on a device.
+
+## (92) inkemu: conformance measurement and XtApp contract fixes
+
+* Looked at ermakov-oleg/inkemu (MIT, an emulator and test suite for the stock Licorice Lua host, API 2.33.2). Not merged; it is
+  an oracle. New native tool `test/xtapp_conformance` runs its 255 checks through `lib/XtApp` (supports `wait/tap/key/answer`
+  steps; checks that need pixels, network fixtures, helper files or `observe` are skipped).
+* First measurement: 38 ok / 109 differ / 108 skipped. After the fixes below: 101 / 46 / 108.
+* `lib/XtApp`: `ctx.storage` and `ctx.files` now have separate name rules and the contract limits (262144 bytes per call, 512 files,
+  `limit_exceeded`), `files:append`, `files:read(name, offset, len)`, `{name,size}` list items, `remove` of an absent file is true;
+  `ctx.hash` md5/crc32/hmac_sha256 (new `md5`, `crc32`, `hmacSha256` in `XtAppUtil`); base64 url alphabet and unpadded decode,
+  `url:query`, strict `url:decode`, `random:bytes` 1-1024, 1 MiB input limits; clock `revision`/`offset_minutes`/`date_sep`;
+  `ctx:invalidate`/`defer_full_refresh` argument checks, `ctx.system:act`, `ctx.perf:info` (a Lua prelude stub that hid it was removed);
+  `g:polygon`/`g:polyline` point checks, UTF-8/RTL/length checks on text, `g:pattern`; `ctx.fonts:size` checks; `ctx.net:request`
+  validation (upper-case methods, timeout 1000-60000, header rules, body rules, URL length, `save`) and `keep_wifi` range.
+* Behaviour change: apps that relied on our earlier leniency (lower-case HTTP methods, capitals in `ctx.storage` names, writes over
+  256 KiB, 2-point polygons) now get the stock firmware's error codes. `test/xtapp` updated (net test) and extended
+  (storage/files/encoding/hash cases, hash vectors).
+* Not done: `ctx.ui` (0 of 16 checks), text layout and metrics, per-frame command cap. Details: docs/INKEMU_COMPAT.md.
+* Nothing was run on a device.

@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -169,14 +170,24 @@ TEST(XtApp, NetworkRequestRoundTrip) {
   Fixture fx;
   ASSERT_TRUE(fx.start(R"(
     result = '-'
-    job = ctx.net:request({url = 'https://example.org/a?b=1', method = 'post', body = 'x=1',
-                           headers = {['X-Key'] = 'v', ['Bad Name'] = 'no'}, timeout_ms = 5000}, function(c, r)
+    job = ctx.net:request({url = 'https://example.org/a?b=1', method = 'POST', body = 'x=1',
+                           headers = {['X-Key'] = 'v'}, timeout_ms = 5000}, function(c, r)
       result = r.status .. ':' .. tostring(r.ok) .. ':' .. r.body .. ':' .. r.headers['content-type']
     end)
     assert(job and job.id and job.cancel)
     local none, why = ctx.net:request({url = 'ftp://x'}, function() end)
     assert(none == nil and why == 'invalid_argument')
     assert(not pcall(ctx.net.request, ctx.net, {}, function() end))   -- missing url
+    -- the 2.33 contract: upper-case methods only, a bad header name or a body on GET is refused
+    local function refused(t, code)
+      local a, b = ctx.net:request(t, function() end)
+      assert(a == nil and b == code, tostring(b))
+    end
+    refused({url = 'https://x.test/', method = 'post'}, 'invalid_argument')
+    refused({url = 'https://x.test/', headers = {['Bad Name'] = 'no'}}, 'invalid_argument')
+    refused({url = 'https://x.test/', body = 'x'}, 'invalid_argument')
+    refused({url = 'https://x.test/', timeout_ms = 999}, 'invalid_argument')
+    refused({url = 'https://x.test/', method = 'POST', body = string.rep('x', 65537)}, 'limit_exceeded')
     ctx.net:keep_wifi(300000)
     function on_draw() g:text(0, 0, result) end
   )", R"({"app_id":"n","permissions":["net"]})"));
@@ -187,7 +198,7 @@ TEST(XtApp, NetworkRequestRoundTrip) {
   EXPECT_EQ(r.method, "POST");
   EXPECT_EQ(r.body, "x=1");
   EXPECT_EQ(r.timeoutMs, 5000u);
-  ASSERT_EQ(r.headers.size(), 1u);  // invalid header name dropped
+  ASSERT_EQ(r.headers.size(), 1u);
   EXPECT_EQ(r.headers[0].first, "X-Key");
   EXPECT_FALSE(fx.app->takeNetRequest(r));
   NetResponse resp;
@@ -878,4 +889,51 @@ TEST(XtApp, ReaderStatisticsNeedThePermission) {
   Fixture fx;  // without the permission ctx.reader does not exist
   ASSERT_TRUE(fx.start("assert(ctx.reader == nil)"));
   EXPECT_FALSE(fx.app->failed()) << fx.app->error();
+}
+
+TEST(XtAppUtil, Md5Crc32HmacKnownVectors) {
+  auto hex = [](const std::string& b) {
+    std::string o;
+    char t[3];
+    for (unsigned char c : b) { snprintf(t, sizeof t, "%02x", c); o += t; }
+    return o;
+  };
+  EXPECT_EQ(hex(md5("")), "d41d8cd98f00b204e9800998ecf8427e");
+  EXPECT_EQ(hex(md5("abc")), "900150983cd24fb0d6963f7d28e17f72");
+  EXPECT_EQ(crc32(""), 0);
+  EXPECT_EQ(crc32("123456789"), -873187034);  // 0xCBF43926 as a signed 32-bit value
+  EXPECT_EQ(hex(hmacSha256("Jefe", "what do ya want for nothing?")),
+            "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843");
+  EXPECT_EQ(hex(hmacSha256(std::string(131, '\xaa'), "Test Using Larger Than Block-Size Key - Hash Key First")),
+            "60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54");
+}
+
+TEST(XtApp, StorageAndFilesFollowTheContract) {
+  Fixture fx;
+  ASSERT_TRUE(fx.start(R"(
+    local S, F = ctx.storage, ctx.files
+    assert(S:write('a.txt', 'x') == true)
+    local r, e = S:write('Upper', 'x'); assert(r == nil and e == 'invalid_argument')
+    r, e = S:write('big', string.rep('x', 262145)); assert(r == nil and e == 'limit_exceeded')
+    assert(S:remove('absent') == true)                       -- removing an absent file succeeds
+    assert(F:write('Notes 1.txt', '0123456789') == true)       -- files: capitals and inner spaces are fine
+    assert(F:read('Notes 1.txt', 2, 3) == '234')
+    assert(F:read('Notes 1.txt', 50, 3) == '')
+    r, e = F:read('Notes 1.txt', -1, 3); assert(r == nil and e == 'invalid_argument')
+    r, e = F:read('Notes 1.txt', 0, 65537); assert(r == nil and e == 'limit_exceeded')
+    assert(F:append('log', 'a') == true and F:append('log', 'b') == true and F:read('log') == 'ab')
+    r, e = F:write('CON', 'x'); assert(r == nil and e == 'invalid_argument')
+    local l = F:list(); assert(l[1].name and l[1].size)
+    assert(ctx.hash:crc32('a') == -390611389)
+    assert(ctx.base64:encode('ab', {url = true}) == 'YWI' and ctx.base64:decode('YWI') == 'ab')
+    assert(ctx.url:query({q = 'a b', n = 2}) == 'n=2&q=a%20b')
+    r, e = ctx.url:decode('%zz'); assert(r == nil and e == 'invalid_argument')
+    r, e = ctx.random:bytes(0); assert(r == nil and e == 'invalid_argument')
+    r, e = ctx.system:act('bogus'); assert(r == nil and e == 'invalid_argument')
+    r, e = ctx:invalidate('bogus'); assert(r == nil and e == 'invalid_argument')
+    r, e = g:polygon({1, 1, 2, 2}); assert(r == nil and e == 'invalid_argument')
+    assert(type(ctx.perf:info().tick_us) == 'number')
+    function on_draw() end
+  )"));
+  ASSERT_FALSE(fx.app->failed()) << fx.app->error();
 }

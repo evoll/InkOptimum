@@ -321,10 +321,10 @@ bool safePackageName(const std::string& n) {
   return true;
 }
 
-bool safeFileName(const std::string& n) {
-  if (n.empty() || n.size() > 64 || n[0] == '.') return false;
+bool safeFileName(const std::string& n) {  // ctx.storage names: [a-z0-9._-], 1..64 bytes, no leading/trailing dot
+  if (n.empty() || n.size() > 64 || n.front() == '.' || n.back() == '.') return false;
   for (const char c : n) {
-    if (!(isalnum(static_cast<unsigned char>(c)) || c == '.' || c == '_' || c == '-')) return false;
+    if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-')) return false;
   }
   return true;
 }
@@ -337,6 +337,8 @@ int ctxOff(lua_State* L) {
 
 int cInvalidate(lua_State* L) {
   const int off = ctxOff(L);
+  if (!lua_isnoneornil(L, off + 1) && !(lua_type(L, off + 1) == LUA_TSTRING && !strcmp(lua_tostring(L, off + 1), "full")))
+    return fRetNilErr(L, "invalid_argument");
   const char* mode = lua_isstring(L, off + 1) ? lua_tostring(L, off + 1) : "";
   S(L)->app->redraw_ = true;
   if (!strcmp(mode, "full")) S(L)->app->full_ = true;
@@ -348,6 +350,31 @@ int cFullRefresh(lua_State* L) {  // ctx.display:full_refresh()
   return 0;
 }
 int cNoop(lua_State*) { return 0; }
+int cDeferFullRefresh(lua_State* L) {  // ctx:defer_full_refresh(ms): validated, not acted on (the host decides refreshes)
+  const int off = ctxOff(L);
+  const lua_Number v = lua_isnumber(L, off + 1) ? lua_tonumber(L, off + 1) : 0;
+  if (!lua_isnumber(L, off + 1) || v != std::floor(v) || v < 1 || v > 60000) return fRetNilErr(L, "invalid_argument");
+  return 0;
+}
+int cSystemAct(lua_State* L) {  // ctx.system:act("refresh" | "sleep" | "power_off")
+  if (lua_type(L, 2) != LUA_TSTRING) return luaL_error(L, "string expected");
+  const char* a = lua_tostring(L, 2);
+  if (!strcmp(a, "refresh")) {
+    S(L)->app->redraw_ = true;
+    S(L)->app->full_ = true;
+    return 0;
+  }
+  if (!strcmp(a, "sleep") || !strcmp(a, "power_off")) return fRetNilErr(L, "inactive");  // not offered to apps here
+  return fRetNilErr(L, "invalid_argument");
+}
+int cPerfInfo(lua_State* L) {  // ctx.perf:info(): counters this host does not measure read 0
+  lua_createtable(L, 0, 7);
+  for (const char* k : {"tick_us", "draw_us", "cmd_count", "image_count", "asset_hit", "asset_miss", "draw_frame"}) {
+    lua_pushinteger(L, 0);
+    lua_setfield(L, -2, k);
+  }
+  return 1;
+}
 int cRetFalse(lua_State* L) {
   lua_pushboolean(L, 0);
   return 1;
@@ -464,8 +491,12 @@ void pushClock(lua_State* L) {
   setI("weekday", c.weekday);
   setI("epoch_sec", utc);
   setI("local_sec", local);
+  setI("offset_minutes", s->env->localOffsetSec() / 60);
+  setI("revision", 1);
   lua_pushstring(L, "dmy");
   lua_setfield(L, -2, "date_order");
+  lua_pushstring(L, "/");
+  lua_setfield(L, -2, "date_sep");
   lua_pushboolean(L, 0);
   lua_setfield(L, -2, "hour12");
   lua_pushboolean(L, utc > 0);
@@ -654,7 +685,19 @@ int cFontMeasure(lua_State* L) {  // font:measure(s)
   lua_pushinteger(L, S(L)->cv->textWidth(luaL_optstring(L, 2, ""), sz));
   return 1;
 }
-int cFontsSize(lua_State* L) {  // ctx.fonts:size(n)
+const char* textProblem(const char* t, size_t n);
+int cFontsSize(lua_State* L) {  // ctx.fonts:size(px [, sample]): px 8..96, sample <= 256 bytes of valid text
+  if (!lua_isnoneornil(L, 2)) {
+    if (!lua_isnumber(L, 2)) return luaL_error(L, "number expected");
+    const lua_Number v = lua_tonumber(L, 2);
+    if (v != std::floor(v) || v < 8 || v > 96) return fRetNilErr(L, "invalid_argument");
+  }
+  if (!lua_isnoneornil(L, 3)) {
+    if (lua_type(L, 3) != LUA_TSTRING) return luaL_error(L, "string expected");
+    size_t sn;
+    const char* sm = lua_tolstring(L, 3, &sn);
+    if (sn > 256 || memchr(sm, 0, sn) || textProblem(sm, sn)) return fRetNilErr(L, "invalid_argument");
+  }
   const int n = optInt(L, 2, 24);
   const int pick = n <= 20 ? 0 : (n <= 27 ? 1 : 2);
   lua_getglobal(L, "ctx");
@@ -671,54 +714,123 @@ int cFontsHandle(lua_State* L) {
 
 // ---------------------------------------------------------------- storage (ctx.storage / ctx.files)
 
-constexpr size_t kMaxAppFile = 2 * 1024 * 1024;
+constexpr size_t kMaxAppFile = 262144;  // bytes per write/append call (API contract 2.33)
 constexpr size_t kMaxAppFiles = 512;
+constexpr size_t kMaxReadLen = 65536;
+constexpr int64_t kMaxAppendTarget = 1024 * 1024;  // append rewrites the file in RAM: refuse above this (io_error)
 
+bool filesName(const std::string& n) {  // ctx.files: 1..128 bytes, no / \ : * ? " < > | ~, no leading/trailing dot, no DOS device names
+  if (n.empty() || n.size() > 128 || n.front() == '.' || n.back() == '.' || n.back() == ' ') return false;
+  for (const char c : n) {
+    const unsigned char u = static_cast<unsigned char>(c);
+    if (u < 0x20 || u == 0x7f || strchr("/\\:*?\"<>|~", c)) return false;
+  }
+  std::string base = n.substr(0, n.find('.'));
+  for (char& c : base) c = static_cast<char>(toupper(static_cast<unsigned char>(c)));
+  if (base == "CON" || base == "PRN" || base == "AUX" || base == "NUL") return false;
+  if (base.size() == 4 && (base.compare(0, 3, "COM") == 0 || base.compare(0, 3, "LPT") == 0) && base[3] >= '1' && base[3] <= '9')
+    return false;
+  return true;
+}
+
+template <bool Files>
+bool nameOk(const std::string& n) {
+  return Files ? filesName(n) : safeFileName(n);
+}
+
+template <bool Files>
 int cStRead(lua_State* L) {
   const std::string name = luaL_checkstring(L, 2);
-  if (!safeFileName(name)) return fRetNilErr(L, "invalid_argument");
+  if (!nameOk<Files>(name)) return fRetNilErr(L, "invalid_argument");
+  int64_t off = 0, len = static_cast<int64_t>(kMaxReadLen);
+  if (Files) {
+    off = lua_isnoneornil(L, 3) ? 0 : static_cast<int64_t>(luaL_checkinteger(L, 3));
+    len = lua_isnoneornil(L, 4) ? static_cast<int64_t>(kMaxReadLen) : static_cast<int64_t>(luaL_checkinteger(L, 4));
+    if (off < 0 || len < 1) return fRetNilErr(L, "invalid_argument");
+    if (len > static_cast<int64_t>(kMaxReadLen)) return fRetNilErr(L, "limit_exceeded");
+  }
   std::string data;
   if (!S(L)->env->readFile(name, data)) return fRetNilErr(L, "not_found");
+  if (Files) {
+    if (off >= static_cast<int64_t>(data.size())) {
+      lua_pushliteral(L, "");
+      return 1;
+    }
+    data = data.substr(static_cast<size_t>(off), static_cast<size_t>(len));
+  }
   lua_pushlstring(L, data.data(), data.size());
   return 1;
 }
+template <bool Files>
 int cStWrite(lua_State* L) {
   const std::string name = luaL_checkstring(L, 2);
   size_t n;
   const char* d = luaL_checklstring(L, 3, &n);
-  if (!safeFileName(name)) return fRetNilErr(L, "invalid_argument");
-  if (n > kMaxAppFile) return fRetNilErr(L, "too_large");
+  if (!nameOk<Files>(name)) return fRetNilErr(L, "invalid_argument");
+  if (n > kMaxAppFile) return fRetNilErr(L, "limit_exceeded");
   auto* s = S(L);
-  if (s->env->fileSize(name) < 0 && s->env->listFiles().size() >= kMaxAppFiles) return fRetNilErr(L, "quota");
+  if (s->env->fileSize(name) < 0 && s->env->listFiles().size() >= kMaxAppFiles) return fRetNilErr(L, "limit_exceeded");
   if (!s->env->writeFile(name, std::string(d, n))) return fRetNilErr(L, "io_error");
   lua_pushboolean(L, 1);
   return 1;
 }
-int cStExists(lua_State* L) {
+int cFlAppend(lua_State* L) {  // ctx.files:append(name, data)
   const std::string name = luaL_checkstring(L, 2);
-  lua_pushboolean(L, safeFileName(name) && S(L)->env->fileSize(name) >= 0);
+  size_t n;
+  const char* d = luaL_checklstring(L, 3, &n);
+  if (!filesName(name)) return fRetNilErr(L, "invalid_argument");
+  if (n > kMaxAppFile) return fRetNilErr(L, "limit_exceeded");
+  auto* s = S(L);
+  const int64_t have = s->env->fileSize(name);
+  if (have < 0 && s->env->listFiles().size() >= kMaxAppFiles) return fRetNilErr(L, "limit_exceeded");
+  std::string data;
+  if (have > 0) {
+    if (have > kMaxAppendTarget || !s->env->readFile(name, data)) return fRetNilErr(L, "io_error");
+  }
+  data.append(d, n);
+  if (!s->env->writeFile(name, data)) return fRetNilErr(L, "io_error");
+  lua_pushboolean(L, 1);
   return 1;
 }
+template <bool Files>
+int cStExists(lua_State* L) {
+  const std::string name = luaL_checkstring(L, 2);
+  lua_pushboolean(L, nameOk<Files>(name) && S(L)->env->fileSize(name) >= 0);
+  return 1;
+}
+template <bool Files>
 int cStSize(lua_State* L) {
   const std::string name = luaL_checkstring(L, 2);
-  const int64_t sz = safeFileName(name) ? S(L)->env->fileSize(name) : -1;
+  if (!nameOk<Files>(name)) return fRetNilErr(L, "invalid_argument");
+  const int64_t sz = S(L)->env->fileSize(name);
   if (sz < 0) return fRetNilErr(L, "not_found");
   lua_pushinteger(L, sz);
   return 1;
 }
+template <bool Files>
 int cStRemove(lua_State* L) {
   const std::string name = luaL_checkstring(L, 2);
-  if (!safeFileName(name)) return fRetNilErr(L, "invalid_argument");
-  if (S(L)->env->fileSize(name) < 0) return fRetNilErr(L, "not_found");
-  lua_pushboolean(L, S(L)->env->removeFile(name));
+  if (!nameOk<Files>(name)) return fRetNilErr(L, "invalid_argument");
+  if (S(L)->env->fileSize(name) >= 0 && !S(L)->env->removeFile(name)) return fRetNilErr(L, "io_error");
+  lua_pushboolean(L, 1);  // removing an absent file succeeds
   return 1;
 }
-int cStList(lua_State* L) {
-  const auto names = S(L)->env->listFiles();
+template <bool Files>
+int cStList(lua_State* L) {  // storage: array of names; files: array of {name,size}; both in byte order
+  auto names = S(L)->env->listFiles();
+  std::sort(names.begin(), names.end());
   lua_createtable(L, static_cast<int>(names.size()), 0);
   int i = 1;
   for (const auto& n : names) {
-    lua_pushstring(L, n.c_str());
+    if (Files) {
+      lua_createtable(L, 0, 2);
+      lua_pushstring(L, n.c_str());
+      lua_setfield(L, -2, "name");
+      lua_pushinteger(L, static_cast<lua_Integer>(std::max<int64_t>(0, S(L)->env->fileSize(n))));
+      lua_setfield(L, -2, "size");
+    } else {
+      lua_pushstring(L, n.c_str());
+    }
     lua_rawseti(L, -2, i++);
   }
   return 1;
@@ -788,43 +900,61 @@ int cJsonEncode(lua_State* L) {
 }
 
 const char kB64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-int cB64Encode(lua_State* L) {
+constexpr size_t kMaxEncodeInput = 1048576;
+int cB64Encode(lua_State* L) {  // ctx.base64:encode(bytes [, {url=true}]): url alphabet, no padding
   size_t n;
   const unsigned char* s = reinterpret_cast<const unsigned char*>(luaL_checklstring(L, 2, &n));
+  if (n > kMaxEncodeInput) return fRetNilErr(L, "limit_exceeded");
+  bool url = false;
+  if (lua_istable(L, 3)) {
+    lua_getfield(L, 3, "url");
+    url = lua_toboolean(L, -1) != 0;
+    lua_pop(L, 1);
+  }
   std::string o;
+  o.reserve((n + 2) / 3 * 4);
   for (size_t i = 0; i < n; i += 3) {
     const uint32_t v = (s[i] << 16) | (i + 1 < n ? s[i + 1] << 8 : 0) | (i + 2 < n ? s[i + 2] : 0);
     o += kB64[(v >> 18) & 63];
     o += kB64[(v >> 12) & 63];
-    o += i + 1 < n ? kB64[(v >> 6) & 63] : '=';
-    o += i + 2 < n ? kB64[v & 63] : '=';
+    if (i + 1 < n) o += kB64[(v >> 6) & 63]; else if (!url) o += '=';
+    if (i + 2 < n) o += kB64[v & 63]; else if (!url) o += '=';
+  }
+  if (url) {
+    for (char& c : o) c = c == '+' ? '-' : c == '/' ? '_' : c;
   }
   lua_pushlstring(L, o.data(), o.size());
   return 1;
 }
-int cB64Decode(lua_State* L) {
+int cB64Decode(lua_State* L) {  // standard or url alphabet, padding optional; a length of 4k+1 is invalid
   size_t n;
   const char* s = luaL_checklstring(L, 2, &n);
   std::string o;
   uint32_t acc = 0;
   int bits = 0;
+  size_t chars = 0;
+  while (n > 0 && s[n - 1] == '=') --n;
   for (size_t i = 0; i < n; ++i) {
-    const char* p = strchr(kB64, s[i]);
-    if (s[i] == '=' || s[i] == '\n' || s[i] == '\r' || s[i] == ' ') continue;
-    if (!p || s[i] == 0) return fRetNilErr(L, "invalid_argument");
+    char c = s[i];
+    c = c == '-' ? '+' : c == '_' ? '/' : c;
+    const char* p = c ? strchr(kB64, c) : nullptr;
+    if (!p) return fRetNilErr(L, "invalid_argument");
     acc = (acc << 6) | static_cast<uint32_t>(p - kB64);
+    ++chars;
     bits += 6;
     if (bits >= 8) {
       bits -= 8;
       o += static_cast<char>((acc >> bits) & 0xFF);
     }
   }
+  if (chars % 4 == 1) return fRetNilErr(L, "invalid_argument");
   lua_pushlstring(L, o.data(), o.size());
   return 1;
 }
 int cHexEncode(lua_State* L) {
   size_t n;
   const unsigned char* s = reinterpret_cast<const unsigned char*>(luaL_checklstring(L, 2, &n));
+  if (n > kMaxEncodeInput) return fRetNilErr(L, "limit_exceeded");
   std::string o;
   char b[3];
   for (size_t i = 0; i < n; ++i) {
@@ -852,6 +982,7 @@ int cHexDecode(lua_State* L) {
 int cUrlEncode(lua_State* L) {
   size_t n;
   const unsigned char* s = reinterpret_cast<const unsigned char*>(luaL_checklstring(L, 2, &n));
+  if (n > kMaxEncodeInput) return fRetNilErr(L, "limit_exceeded");
   std::string o;
   for (size_t i = 0; i < n; ++i) {
     if (isalnum(s[i]) || s[i] == '-' || s[i] == '_' || s[i] == '.' || s[i] == '~') {
@@ -865,18 +996,18 @@ int cUrlEncode(lua_State* L) {
   lua_pushlstring(L, o.data(), o.size());
   return 1;
 }
-int cUrlDecode(lua_State* L) {
+int cUrlDecode(lua_State* L) {  // only %XX is decoded ('+' stays '+'); a malformed escape is invalid_argument
   size_t n;
   const char* s = luaL_checklstring(L, 2, &n);
   std::string o;
   for (size_t i = 0; i < n; ++i) {
-    if (s[i] == '%' && i + 2 < n + 0 && isxdigit(static_cast<unsigned char>(s[i + 1])) &&
-        isxdigit(static_cast<unsigned char>(s[i + 2]))) {
+    if (s[i] == '%') {
+      if (i + 2 >= n) return fRetNilErr(L, "invalid_argument");
+      if (!isxdigit(static_cast<unsigned char>(s[i + 1])) || !isxdigit(static_cast<unsigned char>(s[i + 2])))
+        return fRetNilErr(L, "invalid_argument");
       char b[3] = {s[i + 1], s[i + 2], 0};
       o += static_cast<char>(strtol(b, nullptr, 16));
       i += 2;
-    } else if (s[i] == '+') {
-      o += ' ';
     } else {
       o += s[i];
     }
@@ -884,10 +1015,46 @@ int cUrlDecode(lua_State* L) {
   lua_pushlstring(L, o.data(), o.size());
   return 1;
 }
-int cRandomBytes(lua_State* L) {
-  const int n = std::clamp(optInt(L, 2, 16), 0, 4096);
+std::string urlEscape(const std::string& in) {
   std::string o;
-  for (int i = 0; i < n; ++i) o += static_cast<char>(rand() & 0xFF);
+  for (const unsigned char c : in) {
+    if (isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~') {
+      o += static_cast<char>(c);
+    } else {
+      char b[4];
+      snprintf(b, sizeof(b), "%%%02X", c);
+      o += b;
+    }
+  }
+  return o;
+}
+int cUrlQuery(lua_State* L) {  // ctx.url:query({k=v,...}) -> "a=1&b=2" in byte order of the keys, both encoded
+  luaL_checktype(L, 2, LUA_TTABLE);
+  std::vector<std::pair<std::string, std::string>> kv;
+  lua_pushnil(L);
+  while (lua_next(L, 2)) {
+    if (lua_type(L, -2) != LUA_TSTRING) return fRetNilErr(L, "invalid_argument");
+    std::string v;
+    if (lua_type(L, -1) == LUA_TBOOLEAN) v = lua_toboolean(L, -1) ? "true" : "false";
+    else if (lua_type(L, -1) == LUA_TNUMBER || lua_type(L, -1) == LUA_TSTRING) v = lua_tostring(L, -1);
+    else return fRetNilErr(L, "invalid_argument");
+    kv.emplace_back(lua_tostring(L, -2), v);
+    lua_pop(L, 1);
+  }
+  std::sort(kv.begin(), kv.end());
+  std::string o;
+  for (const auto& e : kv) {
+    if (!o.empty()) o += '&';
+    o += urlEscape(e.first) + "=" + urlEscape(e.second);
+  }
+  lua_pushlstring(L, o.data(), o.size());
+  return 1;
+}
+int cRandomBytes(lua_State* L) {  // 1..1024 bytes
+  const lua_Integer n = luaL_checkinteger(L, 2);
+  if (n < 1 || n > 1024) return fRetNilErr(L, "invalid_argument");
+  std::string o;
+  for (lua_Integer i = 0; i < n; ++i) o += static_cast<char>(rand() & 0xFF);
   lua_pushlstring(L, o.data(), o.size());
   return 1;
 }
@@ -1031,6 +1198,7 @@ bool readPoints(lua_State* L, int idx, std::vector<int>& xs, std::vector<int>& y
       lua_pop(L, 3);
     }
   } else {
+    if (n % 2) return false;  // flat arrays hold x,y pairs
     for (lua_Unsigned i = 1; i + 1 <= n; i += 2) {
       lua_rawgeti(L, idx, static_cast<lua_Integer>(i));
       lua_rawgeti(L, idx, static_cast<lua_Integer>(i + 1));
@@ -1040,6 +1208,31 @@ bool readPoints(lua_State* L, int idx, std::vector<int>& xs, std::vector<int>& y
     }
   }
   return true;
+}
+
+// Text rules of the contract: valid UTF-8, no right-to-left characters, at most 8192 bytes per call.
+// Returns nullptr when fine, else the error code.
+const char* textProblem(const char* t, size_t n) {
+  if (n > 8192) return "limit_exceeded";
+  size_t i = 0;
+  while (i < n) {
+    const unsigned char c = static_cast<unsigned char>(t[i]);
+    size_t len = c < 0x80 ? 1 : (c >> 5) == 6 ? 2 : (c >> 4) == 14 ? 3 : (c >> 3) == 30 ? 4 : 0;
+    if (!len || i + len > n) return "invalid_argument";
+    uint32_t cp = len == 1 ? c : c & (0xFF >> (len + 1));
+    for (size_t k = 1; k < len; ++k) {
+      const unsigned char cc = static_cast<unsigned char>(t[i + k]);
+      if ((cc & 0xC0) != 0x80) return "invalid_argument";
+      cp = (cp << 6) | (cc & 0x3F);
+    }
+    if ((len == 2 && cp < 0x80) || (len == 3 && cp < 0x800) || (len == 4 && (cp < 0x10000 || cp > 0x10FFFF)) ||
+        (cp >= 0xD800 && cp <= 0xDFFF))
+      return "invalid_argument";
+    if ((cp >= 0x0590 && cp <= 0x08FF) || (cp >= 0xFB1D && cp <= 0xFDFF) || (cp >= 0xFE70 && cp <= 0xFEFF))
+      return "invalid_argument";
+    i += len;
+  }
+  return nullptr;
 }
 
 int gClear(lua_State* L) {
@@ -1104,7 +1297,9 @@ int gArc(lua_State* L) {
 }
 int gText(lua_State* L) {
   const int x = argInt(L, 2), y = argInt(L, 3);
-  const char* s = luaL_tolstring(L, 4, nullptr);
+  size_t slen = 0;
+  const char* s = luaL_tolstring(L, 4, &slen);
+  if (const char* bad = textProblem(s, slen)) return fRetNilErr(L, bad);
   const int sz = optFontSize(L, 5);
   bool black = true;
   if (lua_istable(L, 5)) {
@@ -1122,7 +1317,9 @@ int gTextBox(lua_State* L) {
   int cnt = 0, i = 2;
   while (cnt < 4 && lua_isnumber(L, i) && lua_type(L, i) == LUA_TNUMBER) nums[cnt++] = argInt(L, i++);
   if (cnt < 3) return luaL_error(L, "text_box: x, y, width expected");
-  const char* text = luaL_tolstring(L, i, nullptr);
+  size_t tlen = 0;
+  const char* text = luaL_tolstring(L, i, &tlen);
+  if (const char* bad = textProblem(text, tlen)) return fRetNilErr(L, bad);
   const int sz = optFontSize(L, i + 1);
   const int x = nums[0], y = nums[1], w = nums[2];
   const int maxH = cnt == 4 ? nums[3] : 100000;
@@ -1176,7 +1373,9 @@ int gMeasure(lua_State* L) {
 int gPolygon(lua_State* L) {
   Canvas& c = *S(L)->cv;
   std::vector<int> xs, ys;
-  if (!readPoints(L, 2, xs, ys) || xs.size() < 2) return 0;
+  if (!readPoints(L, 2, xs, ys)) return fRetNilErr(L, "invalid_argument");
+  if (xs.size() > 128) return fRetNilErr(L, "limit_exceeded");
+  if (xs.size() < 3) return fRetNilErr(L, "invalid_argument");
   const bool fill = fillArg(L, 3);
   const size_t n = xs.size();
   if (fill && n >= 3) {
@@ -1203,7 +1402,9 @@ int gPolygon(lua_State* L) {
 }
 int gPolyline(lua_State* L) {
   std::vector<int> xs, ys;
-  if (!readPoints(L, 2, xs, ys)) return 0;
+  if (!readPoints(L, 2, xs, ys)) return fRetNilErr(L, "invalid_argument");
+  if (xs.size() > 128) return fRetNilErr(L, "limit_exceeded");
+  if (xs.size() < 2) return fRetNilErr(L, "invalid_argument");
   for (size_t i = 0; i + 1 < xs.size(); ++i) S(L)->cv->line(xs[i], ys[i], xs[i + 1], ys[i + 1], true);
   return 0;
 }
@@ -1537,19 +1738,85 @@ int cReaderEmpty(lua_State* L) {  // book_days(): per-book per-day rows are not 
   return 1;
 }
 int cReaderNoCover(lua_State* L) { return fRetNilErr(L, "not_found"); }
+constexpr size_t kMaxHashInput = 1048576;
+int hashPush(lua_State* L, const std::string& h) {
+  lua_pushlstring(L, h.data(), h.size());
+  return 1;
+}
 int cHashSha1(lua_State* L) {
   size_t n;
   const char* d = luaL_checklstring(L, 2, &n);
-  const std::string h = sha1(std::string(d, n));
-  lua_pushlstring(L, h.data(), h.size());
-  return 1;
+  if (n > kMaxHashInput) return fRetNilErr(L, "limit_exceeded");
+  return hashPush(L, sha1(std::string(d, n)));
 }
 int cHashSha256(lua_State* L) {
   size_t n;
   const char* d = luaL_checklstring(L, 2, &n);
-  const std::string h = sha256(std::string(d, n));
-  lua_pushlstring(L, h.data(), h.size());
+  if (n > kMaxHashInput) return fRetNilErr(L, "limit_exceeded");
+  return hashPush(L, sha256(std::string(d, n)));
+}
+int cHashMd5(lua_State* L) {
+  size_t n;
+  const char* d = luaL_checklstring(L, 2, &n);
+  if (n > kMaxHashInput) return fRetNilErr(L, "limit_exceeded");
+  return hashPush(L, md5(std::string(d, n)));
+}
+int cHashCrc32(lua_State* L) {
+  size_t n;
+  const char* d = luaL_checklstring(L, 2, &n);
+  if (n > kMaxHashInput) return fRetNilErr(L, "limit_exceeded");
+  lua_pushinteger(L, crc32(std::string(d, n)));
   return 1;
+}
+int cHashHmac(lua_State* L) {
+  size_t kn, n;
+  const char* k = luaL_checklstring(L, 2, &kn);
+  const char* d = luaL_checklstring(L, 3, &n);
+  if (n > kMaxHashInput || kn > kMaxHashInput) return fRetNilErr(L, "limit_exceeded");
+  return hashPush(L, hmacSha256(std::string(k, kn), std::string(d, n)));
+}
+int gPatternOpts(lua_State* L) {  // g:pattern(x, y, w, h [, {kind='dot'|'line'|'cross', density=0..100, color}])
+  Canvas& c = *S(L)->cv;
+  const int x = argInt(L, 2), y = argInt(L, 3), w = argInt(L, 4), h = argInt(L, 5);
+  std::string kind = "dot";
+  lua_Integer density = 50;
+  bool black = true;
+  if (lua_istable(L, 6)) {
+    lua_getfield(L, 6, "kind");
+    if (!lua_isnil(L, -1)) {
+      if (lua_type(L, -1) != LUA_TSTRING) { lua_pop(L, 1); return fRetNilErr(L, "invalid_argument"); }
+      kind = lua_tostring(L, -1);
+    }
+    lua_pop(L, 1);
+    lua_getfield(L, 6, "density");
+    if (!lua_isnil(L, -1)) {
+      if (!lua_isinteger(L, -1) && !(lua_isnumber(L, -1) && lua_tonumber(L, -1) == std::floor(lua_tonumber(L, -1)))) {
+        lua_pop(L, 1);
+        return fRetNilErr(L, "invalid_argument");
+      }
+      density = static_cast<lua_Integer>(lua_tonumber(L, -1));
+    }
+    lua_pop(L, 1);
+    lua_getfield(L, 6, "color");
+    if (!lua_isnil(L, -1)) black = lua_isboolean(L, -1) ? lua_toboolean(L, -1) : lua_tonumber(L, -1) >= 8;
+    lua_pop(L, 1);
+  }
+  if ((kind != "dot" && kind != "line" && kind != "cross") || density < 0 || density > 100) return fRetNilErr(L, "invalid_argument");
+  static const uint8_t bayer[8][8] = {{0, 32, 8, 40, 2, 34, 10, 42},  {48, 16, 56, 24, 50, 18, 58, 26},
+                                      {12, 44, 4, 36, 14, 46, 6, 38}, {60, 28, 52, 20, 62, 30, 54, 22},
+                                      {3, 35, 11, 43, 1, 33, 9, 41},  {51, 19, 59, 27, 49, 17, 57, 25},
+                                      {15, 47, 7, 39, 13, 45, 5, 37}, {63, 31, 55, 23, 61, 29, 53, 21}};
+  const int yEnd = std::min(y + h, c.height()), xEnd = std::min(x + w, c.width());
+  for (int yy = std::max(0, y); yy < yEnd; ++yy) {
+    for (int xx = std::max(0, x); xx < xEnd; ++xx) {
+      bool on;
+      if (kind == "dot") on = bayer[yy & 7][xx & 7] * 100 < density * 64;
+      else if (kind == "line") on = (yy & 1) == 0;
+      else on = (xx % 3 == 0) || (yy % 3 == 0);
+      if (on) c.pixel(xx, yy, black);
+    }
+  }
+  return 0;
 }
 int gImage(lua_State* L) {  // g:image(img, x, y [, {w=, h=}])
   ImageBox* b = checkImage(L, 2);
@@ -1613,11 +1880,12 @@ int cNetRequest(lua_State* L) {  // ctx.net:request({url, method, body, headers,
   NetRequest r;
   r.url = lua_tostring(L, -1);
   lua_pop(L, 1);
+  if (r.url.size() > 1024) return fRetNilErr(L, "limit_exceeded");
   if (!validUrl(r.url)) return fRetNilErr(L, "invalid_argument");
   lua_getfield(L, 2, "method");
-  if (lua_isstring(L, -1)) {
-    r.method = lua_tostring(L, -1);
-    for (auto& c : r.method) c = static_cast<char>(toupper(static_cast<unsigned char>(c)));
+  if (!lua_isnil(L, -1)) {
+    if (lua_type(L, -1) != LUA_TSTRING) return fRetNilErr(L, "invalid_argument");
+    r.method = lua_tostring(L, -1);  // the contract wants it upper-case and known; no folding
   }
   lua_pop(L, 1);
   if (r.method != "GET" && r.method != "POST" && r.method != "PUT" && r.method != "DELETE" && r.method != "PATCH" &&
@@ -1625,39 +1893,55 @@ int cNetRequest(lua_State* L) {  // ctx.net:request({url, method, body, headers,
     return fRetNilErr(L, "invalid_argument");
   }
   lua_getfield(L, 2, "body");
-  if (lua_isstring(L, -1)) {
+  if (!lua_isnil(L, -1)) {
+    if (lua_type(L, -1) != LUA_TSTRING) return fRetNilErr(L, "invalid_argument");
     size_t n;
     const char* b = lua_tolstring(L, -1, &n);
-    if (n > 256 * 1024) return fRetNilErr(L, "too_large");
+    if (r.method == "GET" || r.method == "HEAD") return fRetNilErr(L, "invalid_argument");
+    if (n > 65536) return fRetNilErr(L, "limit_exceeded");
     r.body.assign(b, n);
   }
   lua_pop(L, 1);
   lua_getfield(L, 2, "timeout_ms");
-  if (lua_isnumber(L, -1)) r.timeoutMs = static_cast<uint32_t>(std::clamp(lua_tonumber(L, -1), 1000.0, 120000.0));
+  if (!lua_isnil(L, -1)) {
+    const lua_Number t = lua_isnumber(L, -1) ? lua_tonumber(L, -1) : -1;
+    if (t != std::floor(t) || t < 1000 || t > 60000) return fRetNilErr(L, "invalid_argument");
+    r.timeoutMs = static_cast<uint32_t>(t);
+  }
   lua_pop(L, 1);
   lua_getfield(L, 2, "headers");
-  if (lua_istable(L, -1)) {
+  if (!lua_isnil(L, -1)) {
+    if (!lua_istable(L, -1)) return fRetNilErr(L, "invalid_argument");
+    size_t total = 0;
     lua_pushnil(L);
     while (lua_next(L, -2)) {
-      if (lua_type(L, -2) == LUA_TSTRING && (lua_type(L, -1) == LUA_TSTRING || lua_type(L, -1) == LUA_TNUMBER)) {
-        const std::string k = lua_tostring(L, -2);
-        bool ok = !k.empty() && k.size() < 64;
-        for (const char c : k) ok = ok && (isalnum(static_cast<unsigned char>(c)) || c == '-' || c == '_');
-        const std::string v = lua_tostring(L, -1);
-        if (ok && v.find_first_of("\r\n") == std::string::npos && v.size() < 4096 && r.headers.size() < 24) {
-          r.headers.emplace_back(k, v);
-        }
+      if (lua_type(L, -2) != LUA_TSTRING || (lua_type(L, -1) != LUA_TSTRING && lua_type(L, -1) != LUA_TNUMBER)) {
+        return fRetNilErr(L, "invalid_argument");
       }
+      size_t vn;
+      const std::string k = lua_tostring(L, -2);
+      const char* vp = lua_tolstring(L, -1, &vn);
+      const std::string v(vp, vn);
+      bool ok = !k.empty() && k.size() <= 64;
+      for (const char c : k) ok = ok && (isalnum(static_cast<unsigned char>(c)) || c == '-' || c == '_');
+      total += k.size() + v.size();
+      if (!ok || v.find_first_of(std::string("\r\n\0", 3)) != std::string::npos || r.headers.size() >= 16 || total > 65535)
+        return fRetNilErr(L, "invalid_argument");
+      r.headers.emplace_back(k, v);
       lua_pop(L, 1);
     }
   }
   lua_pop(L, 1);
   lua_getfield(L, 2, "save");
-  if (lua_istable(L, -1)) {
-    lua_getfield(L, -1, "name");
-    if (lua_isstring(L, -1) && safeFileName(lua_tostring(L, -1))) r.saveName = lua_tostring(L, -1);
-    else if (lua_isstring(L, -1)) return fRetNilErr(L, "invalid_argument");
-    lua_pop(L, 1);
+  if (!lua_isnil(L, -1)) {
+    if (!lua_istable(L, -1)) return fRetNilErr(L, "invalid_argument");
+    lua_getfield(L, -1, "to");
+    lua_getfield(L, -2, "name");
+    const std::string to = lua_type(L, -2) == LUA_TSTRING ? lua_tostring(L, -2) : "";
+    const std::string nm = lua_type(L, -1) == LUA_TSTRING ? lua_tostring(L, -1) : "";
+    lua_pop(L, 2);
+    if ((to == "files" && filesName(nm)) || (to == "storage" && safeFileName(nm))) r.saveName = nm;
+    else return fRetNilErr(L, "invalid_argument");
   }
   lua_pop(L, 1);
   if (s->netJobs.size() >= kMaxNetJobs) return fRetNilErr(L, "busy");
@@ -1737,8 +2021,12 @@ int cNetWebsocket(lua_State* L) {  // ctx.net:websocket({url, timeout_ms}, handl
   return 1;
 }
 
-int cNetKeepWifi(lua_State* L) {  // ctx.net:keep_wifi(ms)
-  if (!lua_isnumber(L, 2)) return luaL_error(L, "bad argument #1 to 'keep_wifi' (number expected)");
+int cNetKeepWifi(lua_State* L) {  // ctx.net:keep_wifi(ms): integer -1..2147483647
+  if (lua_type(L, 2) != LUA_TNUMBER) return luaL_error(L, "bad argument #1 to 'keep_wifi' (number expected)");
+  {
+    const lua_Number v = lua_tonumber(L, 2);
+    if (v != std::floor(v) || v < -1 || v > 2147483647.0) return fRetNilErr(L, "invalid_argument");
+  }
   S(L)->app->keepWifiMs_ = static_cast<uint32_t>(std::clamp(lua_tonumber(L, 2), 0.0, 3600000.0));
   return 0;
 }
@@ -1759,7 +2047,6 @@ int msgHandler(lua_State* L) {
 const char kPrelude[] = R"LUA(
 local ctx = ...
 ctx.i18n = { locale = 'en', t = function(_, k) return k end }
-ctx.perf = { info = function() return {} end }
 local function open_text(self, name)
   local s = self:read(name)
   if not s then return nil, 'not_found' end
@@ -1852,6 +2139,7 @@ void buildGlobals(lua_State* L, App::Impl* im, const Manifest& m, const std::str
   setFn(L, "measure_text", gMeasure);
   setFn(L, "polygon", gPolygon);
   setFn(L, "polyline", gPolyline);
+  setFn(L, "pattern", gPatternOpts);
   setFn(L, "pattern_rect", gPattern);
   setFn(L, "fill_pattern", gPattern);
   setFn(L, "image", gImage);
@@ -1869,7 +2157,7 @@ void buildGlobals(lua_State* L, App::Impl* im, const Manifest& m, const std::str
   setFn(L, "set_tick_rate", cSetTickRate);
   setFn(L, "after", cAfter);
   setFn(L, "cancel", cCancel);
-  setFn(L, "defer_full_refresh", cNoop);
+  setFn(L, "defer_full_refresh", cDeferFullRefresh);
   setFn(L, "save_state", cSave);
   setFn(L, "save", cSave);
 
@@ -1968,6 +2256,10 @@ void buildGlobals(lua_State* L, App::Impl* im, const Manifest& m, const std::str
   }
   lua_setfield(L, -2, "log");
 
+  lua_newtable(L);  // perf
+  setFn(L, "info", cPerfInfo);
+  lua_setfield(L, -2, "perf");
+
   lua_newtable(L);  // gc
   setFn(L, "collect", cGcCollect);
   setFn(L, "count", cGcCount);
@@ -1985,6 +2277,7 @@ void buildGlobals(lua_State* L, App::Impl* im, const Manifest& m, const std::str
   lua_newtable(L);  // system
   setFn(L, "can_open", cSysCanOpen);
   setFn(L, "open", cSysOpen);
+  setFn(L, "act", cSystemAct);
   if (m.lockscreenEnabled && !im->lockMode) setFn(L, "set_as_lockscreen_app", cLockSetDefault);
   lua_setfield(L, -2, "system");
 
@@ -2031,14 +2324,19 @@ void buildGlobals(lua_State* L, App::Impl* im, const Manifest& m, const std::str
   lua_setfield(L, -2, "input");
 
   for (const char* tn : {"storage", "files"}) {
+    const bool files = tn[0] == 'f';
     lua_newtable(L);
-    setFn(L, "read", cStRead);
-    setFn(L, "write", cStWrite);
-    setFn(L, "exists", cStExists);
-    setFn(L, "size", cStSize);
-    setFn(L, "remove", cStRemove);
-    setFn(L, "list", cStList);
-    setFn(L, "usage", cStUsage);
+    setFn(L, "read", files ? cStRead<true> : cStRead<false>);
+    setFn(L, "write", files ? cStWrite<true> : cStWrite<false>);
+    setFn(L, "exists", files ? cStExists<true> : cStExists<false>);
+    setFn(L, "size", files ? cStSize<true> : cStSize<false>);
+    setFn(L, "remove", files ? cStRemove<true> : cStRemove<false>);
+    setFn(L, "list", files ? cStList<true> : cStList<false>);
+    if (files) {
+      setFn(L, "append", cFlAppend);
+    } else {
+      setFn(L, "usage", cStUsage);
+    }
     lua_pushstring(L, ("/AppFiles/" + m.appId).c_str());
     lua_setfield(L, -2, "path");
     lua_setfield(L, -2, tn);
@@ -2065,6 +2363,9 @@ void buildGlobals(lua_State* L, App::Impl* im, const Manifest& m, const std::str
   lua_newtable(L);
   setFn(L, "sha1", cHashSha1);
   setFn(L, "sha256", cHashSha256);
+  setFn(L, "md5", cHashMd5);
+  setFn(L, "crc32", cHashCrc32);
+  setFn(L, "hmac_sha256", cHashHmac);
   lua_setfield(L, -2, "hash");
 
   lua_newtable(L);
@@ -2106,6 +2407,7 @@ void buildGlobals(lua_State* L, App::Impl* im, const Manifest& m, const std::str
   lua_newtable(L);
   setFn(L, "encode", cUrlEncode);
   setFn(L, "decode", cUrlDecode);
+  setFn(L, "query", cUrlQuery);
   lua_setfield(L, -2, "url");
   lua_newtable(L);
   setFn(L, "uuid", cRandomUuid);
