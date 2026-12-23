@@ -65,7 +65,8 @@ Copy an app **folder** to the SD card as `/XTApps/<name>/` with at least `manife
 
 `test/xtapp_conformance` runs the 255 conformance checks of github.com/ermakov-oleg/inkemu through this runtime; 101 of
 the 147 that can run here pass. Limits, error codes and the list of what is still different: docs/INKEMU_COMPAT.md.
-Notably `ctx.ui` (the official widget toolkit) is not implemented.
+`ctx.ui` (the official widget toolkit) is available on boards with PSRAM (X4 Classic, X4 Pro); on X3/X4
+`ctx.capabilities.ui` is false.
 
 ## Verification
 

@@ -371,6 +371,19 @@ struct XtAppActivity::GfxCanvas final : xtapp::Canvas {
 };
 
 
+namespace {
+// With PSRAM the mini-app heap lives there and ctx.ui fits; without it (X3, X4) it does not.
+void applyMemoryLimits(xtapp::Limits& lim, size_t internalCap) {
+  if (psramFound()) {
+    lim.memoryBytes = std::clamp<size_t>(ESP.getFreePsram() / 2, 512 * 1024, 2 * 1024 * 1024);
+    lim.ui = true;
+  } else {
+    lim.memoryBytes = std::clamp<size_t>(ESP.getMaxAllocHeap() / 2, 64 * 1024, internalCap);
+    lim.ui = false;
+  }
+}
+}  // namespace
+
 bool XtAppActivity::drawLockscreen(GfxRenderer& renderer) {
   if (!SETTINGS.lockscreenApp[0]) return false;
   const std::string dir = XtAppLocator::findDir(SETTINGS.lockscreenApp);
@@ -380,8 +393,8 @@ bool XtAppActivity::drawLockscreen(GfxRenderer& renderer) {
   DeviceEnv env(dir);
   GfxCanvas canvas(renderer);
   xtapp::Limits lim;
-  lim.memoryBytes = std::clamp<size_t>(ESP.getMaxAllocHeap() / 2, 64 * 1024, 512 * 1024);
-  if (ESP.getMaxAllocHeap() < 80 * 1024) return false;  // not enough heap for a Lua state on the C3
+  applyMemoryLimits(lim, 512 * 1024);
+  if (!psramFound() && ESP.getMaxAllocHeap() < 80 * 1024) return false;  // not enough heap for a Lua state on the C3
   bool ok = false;
   {
     xtapp::App app(env, canvas, lim);
@@ -443,7 +456,7 @@ void XtAppActivity::startApp() {
     startError_ = "manifest.json not found";
   } else {
     xtapp::Limits lim;
-    lim.memoryBytes = std::clamp<size_t>(ESP.getMaxAllocHeap() / 2, 64 * 1024, 768 * 1024);
+    applyMemoryLimits(lim, 768 * 1024);
     app_ = std::make_unique<xtapp::App>(*env_, *canvas_, lim);
     std::lock_guard<std::mutex> lock(luaMutex_);
     if (!app_->start(manifest)) startError_ = app_->error();

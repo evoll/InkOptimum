@@ -11,7 +11,7 @@
 |---|---|---|---|
 | FB3 / FB3.ZIP (собственный парсер) | ✔ | — | `lib/Fb3` |
 | Lua mini-apps (Licorice API subset, /XTApps) | ✔ (без сети/изображений) | stock Licorice (зашифрованные .xtapp) | см. docs/XTAPPS.md; официальные .xtapp не запускаются |
-| Проверка совместимости XtApp с контрактом API 2.33 | inkemu (ermakov-oleg, MIT) | ✔ `test/xtapp_conformance`: 101 из 147 проверок проходят, лимиты/коды ошибок storage, files, hash, net, url, base64 приведены к контракту | `ctx.ui` не реализован; список расхождений в docs/INKEMU_COMPAT.md; на устройстве не проверялось |
+| Проверка совместимости XtApp с контрактом API 2.33 | inkemu (ermakov-oleg, MIT) | ✔ `test/xtapp_conformance`: 135 из 166 проверок проходят, лимиты/коды ошибок storage, files, hash, net, url, base64 приведены к контракту | `ctx.ui` только на платах с PSRAM; список расхождений в docs/INKEMU_COMPAT.md; на устройстве не проверялось |
 | DOCX | ✔ | — | `lib/Docx` |
 | RTF | ✔ | — | `lib/Rtf` |
 | Синхронизация с BookOrbit: прогресс (KOReader-совместимый), статистика, заметки и закладки | прогресс (A), постраничная статистика (B) и закладки (C1) и выделения (C2) в обе стороны реализованы, не проверены на сервере и устройстве | CrossInk-Bookorbit | `docs/BOOKORBIT_SYNC.md` |

@@ -1,7 +1,8 @@
 # inkemu and mini-app (XtApp) compatibility
 
 Source: github.com/ermakov-oleg/inkemu (MIT), an emulator and test harness for Lua apps written for the **stock
-Xteink X4 Pro firmware** ("XT Licorice", API 2.33). We did not copy its code. We use two things from it:
+Xteink X4 Pro firmware** ("XT Licorice", API 2.33). We use three things from it (the third, since 2026-12-23, is its `ctx.ui` Lua library,
+copied under its MIT licence into `lib/XtApp/ui`):
 
 1. **The API description** (`docs/reference/api.md`, `differences.md`, `spec/deviations.md`): the exact limits and error
    codes of the official host, in some places measured on a real firmware (26112001).
@@ -85,3 +86,8 @@ Nothing in this list was tested on a device; only the native runtime and the con
 
 `spec/contract.lock` in inkemu pins the contract tag (`api-2.33.2`) and section hashes. When it moves, re-run the runner
 and compare the table above; the upstream log is `docs/UPSTREAM_SYNC.md`.
+
+### Update 2026-12-23: `ctx.ui`
+All sections: 135 ok / 31 differ / 89 skipped. Section 16: 30 ok, 4 differ (`field_option_type`, integers beyond 32 bits in
+`layout_errors`, and `progress` and `skins_validation`, which need PNG decoding the test host does not have), 18 need
+pixels or unsupported steps. PSRAM boards only (WORK_HISTORY 95).

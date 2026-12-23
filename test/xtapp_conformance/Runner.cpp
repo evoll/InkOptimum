@@ -126,7 +126,7 @@ Result runCheck(const fs::path&, const fs::path& lua, const fs::path& prelude) {
   JValue spec;
   std::string err;
   if (!parseJson(slurp(lua.parent_path() / (lua.stem().string() + ".json")), spec, &err)) return {"FAIL", "bad json: " + err};
-  for (const char* k : {"pixels", "fixtures", "files"})
+  for (const char* k : {"pixels", "fixtures"})
     if (const JValue* v = spec.get(k)) {
       if (v->type == JValue::Type::Arr ? !v->a.empty() : !v->o.empty()) return {"skipped", std::string("needs ") + k};
     }
@@ -170,6 +170,13 @@ Result runCheck(const fs::path&, const fs::path& lua, const fs::path& prelude) {
     if (e.path().extension() == ".lua" && e.path().stem().string().find('.') != std::string::npos &&
         e.path().stem().string().rfind(lua.stem().string() + ".", 0) == 0)
       env.pkg[e.path().filename().string()] = slurp(e.path());
+  // "files": {name in the package: helper file next to the check}
+  if (const JValue* files = spec.get("files"))
+    for (const auto& kv : files->o) {
+      const fs::path helper = lua.parent_path() / kv.second.s;
+      if (!fs::is_regular_file(helper)) return {"skipped", "needs files"};
+      env.pkg[kv.first] = slurp(helper);
+    }
   Limits lim;
   lim.memoryBytes = 16u * 1024 * 1024;  // the checks build 1 MiB strings
   App app(env, cv, lim);

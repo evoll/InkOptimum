@@ -147,6 +147,8 @@ struct NetResponse {
 struct Limits {
   size_t memoryBytes = 768 * 1024;  // Lua heap budget
   uint32_t callbackMs = 8000;       // per-callback watchdog
+  // ctx.ui takes about 140 KB of Lua heap once an app touches it, so hosts without that much memory leave it out.
+  bool ui = true;
 };
 
 class App {

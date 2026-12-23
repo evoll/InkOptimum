@@ -937,3 +937,24 @@ TEST(XtApp, StorageAndFilesFollowTheContract) {
   )"));
   ASSERT_FALSE(fx.app->failed()) << fx.app->error();
 }
+
+TEST(XtAppUi, BuiltOnFirstUseAndAbsentWithoutMemory) {
+  const std::string lua =
+      "function on_draw(ctx, g) g:clear(0) if ctx.capabilities.ui then local u = ctx.ui:create() u:begin_frame(g) "
+      "u:button('ok', { x = 10, y = 10, w = 120, h = 48, text = 'OK' }) u:end_frame() ctx.log.info('focus ' .. tostring(u:focused())) "
+      "else ctx.log.info('no ui ' .. tostring(ctx.ui)) end end";
+  for (const bool ui : {true, false}) {
+    MemEnv env;
+    MemCanvas cv;
+    env.pkg["index.lua"] = lua;
+    Limits lim;
+    lim.ui = ui;
+    App app(env, cv, lim);
+    ASSERT_TRUE(app.start(R"({"app_id":"u","entry":"index.lua","api":"2.33"})")) << app.error();
+    app.draw();
+    EXPECT_FALSE(app.failed()) << app.error();
+    ASSERT_FALSE(env.logs.empty());
+    EXPECT_NE(env.logs.back().find(ui ? "focus " : "no ui nil"), std::string::npos) << env.logs.back();
+    EXPECT_EQ(cv.count() > 0, ui);
+  }
+}

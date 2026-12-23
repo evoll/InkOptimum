@@ -849,3 +849,17 @@ identity sidecar, request bodies and placement of a highlight on a page. 11 nati
 Clippings received from the server have no word positions (`Clipping::unplaced`): the reader finds them on the page by
 text, the clipping list shows a percentage and jumps by share of the chapter. The clippings file format is unchanged.
 Details and limits: docs/BOOKORBIT_SYNC.md, section 9. Not tried on a device or a server.
+
+## 95. ctx.ui for mini-apps (2026-12-23)
+
+`ctx.ui` is the Lua library of inkemu (github.com/ermakov-oleg/inkemu, `crates/inkcore/src/ctx/inkui`, MIT, licence in
+`lib/XtApp/ui/LICENSE`), embedded by `scripts/embed_xtapp_ui.py` into `lib/XtApp/XtAppUiLib.generated.h`. It is compiled
+when an app first touches `ctx.ui`, in an environment of its own. Added for it: `font:layout`, `bold` in `font:measure`;
+`g:text_box` now shares the wrap of `font:layout` (a word wider than the box is split, `line_gap` works).
+
+Memory: about 217 KB of Lua heap on a 64-bit host, an estimated 140 KB on the chip. So it is offered only on boards with
+PSRAM (X4 Classic, X4 Pro), where the whole mini-app heap now lives in PSRAM (512 KB to 2 MB). On X3/X4
+`ctx.capabilities.ui` is false and `ctx.ui` is nil.
+
+inkemu checks: all sections 101 ok / 46 differ before, 135 / 31 now (the runner now also provides helper files); section
+16 (`ctx.ui`) 30 of the 34 that run. Not tried on a device.

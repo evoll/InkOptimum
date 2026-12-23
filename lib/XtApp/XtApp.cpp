@@ -16,6 +16,14 @@ extern "C" {
 }
 
 #include "XtAppJson.h"
+// The ctx.ui library is only built where it can run: boards with PSRAM, and the native tests.
+#if defined(BOARD_HAS_PSRAM) || !defined(ARDUINO)
+#define XTAPP_HAS_UI 1
+#include "XtAppUiLib.generated.h"
+#endif
+#ifdef BOARD_HAS_PSRAM
+#include <esp_heap_caps.h>
+#endif
 #include "XtAppUtil.h"
 
 namespace xtapp {
@@ -110,7 +118,12 @@ void* luaAlloc(void* ud, void* ptr, size_t osize, size_t nsize) {
     return nullptr;
   }
   if (h->used - osize + nsize > h->limit) return nullptr;
+#ifdef BOARD_HAS_PSRAM
+  // The mini-app heap lives in PSRAM; internal RAM stays for the network stack and the display.
+  void* np = heap_caps_realloc_prefer(ptr, nsize, 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT, MALLOC_CAP_DEFAULT);
+#else
   void* np = realloc(ptr, nsize);
+#endif
   if (np) h->used = h->used - osize + nsize;
   return np;
 }
@@ -129,6 +142,7 @@ struct App::Impl {
   Canvas* baseCanvas = nullptr;  // cv is swapped to a LayerCanvas during layer:draw
   Limits limits;
   Heap heap;
+  bool uiEnabled = true;
   lua_State* L = nullptr;
   const void* ctxPtr = nullptr;
   const void* gPtr = nullptr;
@@ -682,9 +696,16 @@ int optFontSize(lua_State* L, int optsIdx) {
 }
 int cFontMeasure(lua_State* L) {  // font:measure(s)
   const int sz = fontSizeOf(L, 1);
-  lua_pushinteger(L, S(L)->cv->textWidth(luaL_optstring(L, 2, ""), sz));
+  int width = S(L)->cv->textWidth(luaL_optstring(L, 2, ""), sz);
+  if (lua_istable(L, 3)) {
+    lua_getfield(L, 3, "bold");
+    if (lua_toboolean(L, -1) && width > 0) ++width;
+    lua_pop(L, 1);
+  }
+  lua_pushinteger(L, width);
   return 1;
 }
+int cFontLayout(lua_State* L);  // font:layout(text, w, h [, opts]) -> lines, height, consumed
 const char* textProblem(const char* t, size_t n);
 int cFontsSize(lua_State* L) {  // ctx.fonts:size(px [, sample]): px 8..96, sample <= 256 bytes of valid text
   if (!lua_isnoneornil(L, 2)) {
@@ -1310,6 +1331,67 @@ int gText(lua_State* L) {
   S(L)->cv->text(x, y, s, sz, black);
   return 0;
 }
+struct TextLine {
+  std::string text;
+  size_t end = 0;  // bytes of the source used up to and including this line and the separator that ended it
+};
+
+// Word wrap shared by g:text_box and font:layout: breaks at spaces and newlines, splits a word wider than the box.
+std::vector<TextLine> wrapText(Canvas& c, std::string_view text, int sz, int w) {
+  std::vector<TextLine> out;
+  std::string line;
+  const size_t n = text.size();
+  auto fits = [&](const std::string& s) { return c.textWidth(s.c_str(), sz) <= w; };
+  size_t i = 0;
+  while (i < n) {
+    if (text[i] == '\n') {
+      out.push_back({line, ++i});
+      line.clear();
+      continue;
+    }
+    if (text[i] == ' ') {
+      ++i;
+      continue;
+    }
+    size_t j = i;
+    while (j < n && text[j] != ' ' && text[j] != '\n') ++j;
+    std::string word(text.substr(i, j - i));
+    const std::string cand = line.empty() ? word : line + " " + word;
+    if (fits(cand)) {
+      line = cand;
+      i = j;
+      continue;
+    }
+    if (!line.empty()) {
+      out.push_back({line, i});
+      line.clear();
+      continue;
+    }
+    size_t take = word.size();  // one word wider than the box: cut at a code point, at least one per line
+    while (take > 0 && (!fits(word.substr(0, take)) || (static_cast<uint8_t>(word[take]) & 0xC0) == 0x80)) --take;
+    if (take == 0) {
+      take = 1;
+      while (take < word.size() && (static_cast<uint8_t>(word[take]) & 0xC0) == 0x80) ++take;
+    }
+    i += take;
+    if (take == word.size()) {
+      line = word;
+    } else {
+      out.push_back({word.substr(0, take), i});
+    }
+  }
+  if (!line.empty()) out.push_back({line, n});
+  return out;
+}
+
+int lineGap(lua_State* L, int opts) {
+  if (!lua_istable(L, opts)) return 0;
+  lua_getfield(L, opts, "line_gap");
+  const int gap = static_cast<int>(std::clamp<lua_Number>(lua_tonumber(L, -1), 0, 1000));
+  lua_pop(L, 1);
+  return gap;
+}
+
 int gTextBox(lua_State* L) {
   // g:text_box(x, y, w, [h,] text [, opts]) -> height used
   Canvas& c = *S(L)->cv;
@@ -1325,38 +1407,37 @@ int gTextBox(lua_State* L) {
   const int maxH = cnt == 4 ? nums[3] : 100000;
   const int lh = c.lineHeight(sz);
   int cy = y;
-  std::string line;
-  auto flush = [&]() {
-    if (cy + lh - y <= maxH) c.text(x, cy, line.c_str(), sz, true);
-    cy += lh;
-    line.clear();
-  };
-  std::string word;
-  auto addWord = [&]() {
-    if (word.empty()) return;
-    const std::string cand = line.empty() ? word : line + " " + word;
-    if (!line.empty() && c.textWidth(cand.c_str(), sz) > w) {
-      flush();
-      line = word;
-    } else {
-      line = cand;
-    }
-    word.clear();
-  };
-  for (const char* p = text; *p; ++p) {
-    if (*p == '\n') {
-      addWord();
-      flush();
-    } else if (*p == ' ') {
-      addWord();
-    } else {
-      word += *p;
-    }
+  const int gap = lineGap(L, i + 1);
+  for (const TextLine& line : wrapText(c, std::string_view(text, tlen), sz, w)) {
+    if (cy + lh - y <= maxH) c.text(x, cy, line.text.c_str(), sz, true);
+    cy += lh + gap;
   }
-  addWord();
-  if (!line.empty()) flush();
+  if (cy > y) cy -= gap;
   lua_pushinteger(L, cy - y);
   return 1;
+}
+int cFontLayout(lua_State* L) {
+  Canvas& c = *S(L)->cv;
+  const int sz = fontSizeOf(L, 1);
+  size_t len = 0;
+  const char* text = luaL_checklstring(L, 2, &len);
+  if (len > 65536) return fRetNilErr(L, "limit_exceeded");
+  const int w = argInt(L, 3), h = argInt(L, 4);
+  if (w < 1 || h < 0) return fRetNilErr(L, "invalid_argument");
+  const int lh = c.lineHeight(sz), gap = lineGap(L, 5);
+  int lines = 0, height = 0;
+  size_t consumed = 0;
+  for (const TextLine& line : wrapText(c, std::string_view(text, len), sz, w)) {
+    const int next = height + lh + (lines ? gap : 0);
+    if (next > h) break;
+    height = next;
+    ++lines;
+    consumed = line.end;
+  }
+  lua_pushinteger(L, lines);
+  lua_pushinteger(L, height);
+  lua_pushinteger(L, static_cast<lua_Integer>(consumed));
+  return 3;
 }
 int gSize(lua_State* L) {
   lua_pushinteger(L, S(L)->cv->width());
@@ -2069,6 +2150,77 @@ ctx.package.open_text = open_text
 ctx.data.open_text = open_text
 )LUA";
 
+#ifdef XTAPP_HAS_UI
+// ------------------------------------------------------------------------------------------------ ctx.ui
+
+// host.is_image(v): an image object of this runtime.
+int cUiIsImage(lua_State* L) {
+  lua_pushboolean(L, luaL_testudata(L, 1, kImageMeta) != nullptr);
+  return 1;
+}
+
+// ctx.ui is a library written in Lua (lib/XtApp/ui). It is compiled the first time an app touches ctx.ui, into a private
+// environment: apps that do not use it pay nothing, and an app that patches string or table does not reach into it.
+// Upvalues: api minor, touchscreen.
+int cUiLoad(lua_State* L) {  // __index(ctx, key)
+  if (lua_type(L, 2) != LUA_TSTRING || std::strcmp(lua_tostring(L, 2), "ui") != 0) return 0;
+  lua_settop(L, 2);
+  lua_newtable(L);  // 3: env
+  for (const char* name : {"error", "getmetatable", "ipairs", "next", "pairs", "pcall", "rawequal", "rawget", "rawset",
+                           "select", "setmetatable", "tonumber", "tostring", "type"}) {
+    lua_getglobal(L, name);
+    lua_setfield(L, 3, name);
+  }
+  for (const char* lib : {"math", "string", "table", "utf8"}) {
+    lua_newtable(L);
+    lua_getglobal(L, lib);
+    lua_pushnil(L);
+    while (lua_next(L, -2) != 0) {
+      lua_pushvalue(L, -2);
+      lua_insert(L, -2);
+      lua_rawset(L, -5);
+    }
+    lua_pop(L, 1);
+    lua_setfield(L, 3, lib);
+  }
+  lua_newtable(L);  // host
+  lua_pushvalue(L, lua_upvalueindex(1));
+  lua_setfield(L, -2, "api_minor");
+  lua_pushvalue(L, lua_upvalueindex(2));
+  lua_setfield(L, -2, "pointer");
+  lua_pushstring(L, "fonts");
+  lua_rawget(L, 1);
+  lua_setfield(L, -2, "fonts");
+  lua_pushstring(L, "input");
+  lua_rawget(L, 1);
+  lua_setfield(L, -2, "input");
+  lua_pushcfunction(L, cUiIsImage);
+  lua_setfield(L, -2, "is_image");
+  lua_setfield(L, 3, "host");
+
+  for (const auto& file : uilib::kFiles) {
+    if (luaL_loadbufferx(L, file.source, std::strlen(file.source), file.name, "t") != LUA_OK) return lua_error(L);
+    lua_pushvalue(L, 3);
+    lua_setupvalue(L, -2, 1);  // _ENV
+    lua_call(L, 0, 0);
+  }
+
+  // The namespace object: its only member is the colon-checked create().
+  static const char kNamespace[] =
+      "local create, error = ... local ui = {} "
+      "function ui.create(self, opts) if self ~= ui then error('call ctx.ui:create with a colon', 2) end "
+      "return create(opts) end return ui";
+  if (luaL_loadbufferx(L, kNamespace, sizeof(kNamespace) - 1, "=ctx.ui", "t") != LUA_OK) return lua_error(L);
+  lua_getfield(L, 3, "create");
+  lua_getglobal(L, "error");
+  lua_call(L, 2, 1);
+  lua_pushvalue(L, 2);
+  lua_pushvalue(L, -2);
+  lua_rawset(L, 1);  // ctx.ui is an ordinary field from now on
+  return 1;
+}
+#endif  // XTAPP_HAS_UI
+
 }  // namespace
 
 // ------------------------------------------------------------------------------------------------ App
@@ -2080,6 +2232,11 @@ App::App(Env& env, Canvas& canvas, Limits limits) : impl_(new Impl) {
   impl_->baseCanvas = &canvas;
   impl_->limits = limits;
   impl_->heap.limit = limits.memoryBytes;
+#ifdef XTAPP_HAS_UI
+  impl_->uiEnabled = limits.ui;
+#else
+  impl_->uiEnabled = false;
+#endif
   impl_->budgetMs = limits.callbackMs;
 }
 
@@ -2173,13 +2330,15 @@ void buildGlobals(lua_State* L, App::Impl* im, const Manifest& m, const std::str
     lua_pushboolean(L, 1);
     lua_setfield(L, -2, k);
   }
-  for (const char* k : {"image_transform", "pattern", "ttf", "frontlight", "ui", "ui_ttf_fonts",
+  for (const char* k : {"image_transform", "pattern", "ttf", "frontlight", "ui_ttf_fonts",
                         "ui_image_transform"}) {
     lua_pushboolean(L, 0);
     lua_setfield(L, -2, k);
   }
   lua_pushboolean(L, m.lockscreenEnabled ? 1 : 0);
   lua_setfield(L, -2, "lockscreen");
+  lua_pushboolean(L, im->uiEnabled ? 1 : 0);
+  lua_setfield(L, -2, "ui");
   lua_setfield(L, -2, "capabilities");
 
   const int sw = im->cv->width(), sh = im->cv->height();
@@ -2213,6 +2372,7 @@ void buildGlobals(lua_State* L, App::Impl* im, const Manifest& m, const std::str
     lua_pushinteger(L, im->cv->lineHeight(f.size) * 4 / 5);
     lua_setfield(L, -2, "ascent");
     setFn(L, "measure", cFontMeasure);
+    setFn(L, "layout", cFontLayout);
     lua_setfield(L, -2, f.name);
   }
   setFn(L, "size", cFontsSize);
@@ -2422,6 +2582,17 @@ void buildGlobals(lua_State* L, App::Impl* im, const Manifest& m, const std::str
     lua_newtable(L);
   }
   lua_setfield(L, -2, "state");
+
+#ifdef XTAPP_HAS_UI
+  if (im->uiEnabled) {
+    lua_createtable(L, 0, 1);  // ctx.ui is built on first use
+    lua_pushinteger(L, m.apiMajor == 2 ? m.apiMinor : (m.apiMajor > 2 ? 99 : 0));
+    lua_pushboolean(L, 1);  // the same as ctx.input.pointer
+    lua_pushcclosure(L, cUiLoad, 2);
+    lua_setfield(L, -2, "__index");
+    lua_setmetatable(L, -2);
+  }
+#endif
 
   lua_pushvalue(L, -1);
   lua_setglobal(L, "ctx");
