@@ -1,0 +1,5 @@
+{
+  "name": "BookOrbitHighlights",
+  "version": "1.0.0",
+  "description": "BookOrbit highlight exchange: text-to-xpointer resolver, placement of a highlight on a page, sidecar and wire format (pure logic)"
+}

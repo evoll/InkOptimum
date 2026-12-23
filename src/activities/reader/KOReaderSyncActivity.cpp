@@ -24,6 +24,7 @@
 #include "KOReaderCredentialStore.h"
 #include "CrossPointExtendedSync.h"
 #include <BookOrbitBookmarkSync.h>
+#include <BookOrbitHighlightSync.h>
 #include <BookOrbitSync.h>
 #include "KOReaderDocumentId.h"
 #include "MappedInputManager.h"
@@ -156,12 +157,17 @@ void KOReaderSyncActivity::runExtendedSyncBestEffort() {
   if (KOREADER_STORE.usesBookOrbitServer()) {
     // BookOrbit: bookmarks both ways, then the queued per-page events (this book first, then other books with a queue)
     // and a sweep. One TLS connection serves all of it.
-    if (ensureDocumentHash() && (BookOrbitBookmarkSync::enabled() || BookOrbitSync::statsEnabled())) {
+    if (ensureDocumentHash() && (BookOrbitBookmarkSync::enabled() || BookOrbitHighlightSync::enabled() || BookOrbitSync::statsEnabled())) {
       BookOrbitSync::Session session;
       if (BookOrbitBookmarkSync::enabled()) {
         const auto b = BookOrbitBookmarkSync::sync(session, documentHash, epub, epubPath);
         LOG_INF("KOSync", "BookOrbit bookmarks: ok=%d uploaded=%u added=%u removed=%u", b.ok ? 1 : 0,
                 static_cast<unsigned>(b.uploaded), static_cast<unsigned>(b.added), static_cast<unsigned>(b.removed));
+      }
+      if (BookOrbitHighlightSync::enabled()) {
+        const auto h = BookOrbitHighlightSync::sync(session, documentHash, epub, epubPath);
+        LOG_INF("KOSync", "BookOrbit highlights: ok=%d uploaded=%u added=%u removed=%u", h.ok ? 1 : 0,
+                static_cast<unsigned>(h.uploaded), static_cast<unsigned>(h.added), static_cast<unsigned>(h.removed));
       }
       if (BookOrbitSync::statsEnabled()) {
         const auto r = BookOrbitSync::syncStats(session, documentHash, true);

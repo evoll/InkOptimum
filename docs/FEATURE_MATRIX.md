@@ -14,7 +14,7 @@
 | Проверка совместимости XtApp с контрактом API 2.33 | inkemu (ermakov-oleg, MIT) | ✔ `test/xtapp_conformance`: 101 из 147 проверок проходят, лимиты/коды ошибок storage, files, hash, net, url, base64 приведены к контракту | `ctx.ui` не реализован; список расхождений в docs/INKEMU_COMPAT.md; на устройстве не проверялось |
 | DOCX | ✔ | — | `lib/Docx` |
 | RTF | ✔ | — | `lib/Rtf` |
-| Синхронизация с BookOrbit: прогресс (KOReader-совместимый), статистика, заметки и закладки | прогресс (A), постраничная статистика (B) и закладки в обе стороны (C1) реализованы, не проверены на сервере; выделения в плане | CrossInk-Bookorbit | `docs/BOOKORBIT_SYNC.md` |
+| Синхронизация с BookOrbit: прогресс (KOReader-совместимый), статистика, заметки и закладки | прогресс (A), постраничная статистика (B) и закладки (C1) и выделения (C2) в обе стороны реализованы, не проверены на сервере и устройстве | CrossInk-Bookorbit | `docs/BOOKORBIT_SYNC.md` |
 | Органайзер: заметки, списки, заметки по датам (+ API для приложения-компаньона) | ✔ | — | `lib/Organizer`, `docs/API_V1.md` §4.5 |
 | Пакеты переносов с SD и загрузка с GitHub (de, fr, es, it, pl, sv) | ✔ | — | `HyphenationPackActivity`, `scripts/build_hyphenation_release.py` |
 | Форматирование SD (FAT32/exFAT) из прошивки, в т.ч. при старте для пустой карты | ✔ | — | `SdFormatActivity`, `docs/RESET_AND_SD_FORMAT.md` |

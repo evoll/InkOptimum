@@ -14,6 +14,11 @@ struct Clipping {
   uint32_t timestamp = 0;
   char chapterTitle[48] = {};
   char text[513] = {};
+
+  // A highlight that came from a server has no word positions: it is found on the page by its text. pageNumber out of
+  // pageCount then only says roughly where in the chapter it is.
+  static constexpr uint16_t kUnplaced = UINT16_MAX;
+  bool unplaced() const { return startWordIndex == kUnplaced && endWordIndex == kUnplaced; }
 };
 
 struct ClippingQuote {
@@ -42,6 +47,7 @@ class ClippingStore {
   // Merge an item received from remote sync without treating the matching
   // range as a user toggle and without appending it to the Kindle export.
   bool upsertFromSync(const Clipping& clipping);
+  bool replaceAt(size_t index, const Clipping& clipping);
   void clearAll();
 
   // Scans /.inkopt/clippings/ and lists every book that has clippings (header only, no record parsing).

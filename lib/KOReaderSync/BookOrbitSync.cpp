@@ -1,3 +1,4 @@
+#include <ArduinoJson.h>
 #include "BookOrbitSync.h"
 
 #include <HalStorage.h>
@@ -76,6 +77,81 @@ bool Session::get(const std::string& path, std::string& reply, int& code) {
   code = http.GET();
   reply = http.getString();
   return code >= 200 && code < 300;
+}
+
+bool Session::postStreamed(const std::string& path, const std::string& body,
+                           const std::function<void(const uint8_t*, size_t)>& onData, int& code) {
+  code = 0;
+  if (!http.begin(KOREADER_STORE.getBaseUrl() + path)) return false;
+  headers();
+  http.addHeader("Content-Type", "application/json");
+  code = http.sendRequest("POST", reinterpret_cast<const uint8_t*>(body.data()), body.size(),
+                          [&onData](const uint8_t* data, size_t size) {
+                            onData(data, size);
+                            return true;
+                          });
+  return code >= 200 && code < 300;
+}
+
+std::string sidecarPath(const std::string& documentHash, const char* extension) {
+  return "/.inkopt/bookorbit/" + documentHash + extension;
+}
+
+bool readSidecar(const std::string& path, std::string& blob, bool& existed) {
+  blob.clear();
+  existed = Storage.exists(path.c_str());
+  if (!existed) return true;
+  HalFile f;
+  if (!Storage.openFileForRead(TAG, path, f)) return false;
+  const size_t size = f.size();
+  if (size > 64 * 1024) {
+    f.close();
+    return false;
+  }
+  blob.resize(size);
+  const int got = size ? f.read(&blob[0], size) : 0;
+  f.close();
+  if (got < 0 || static_cast<size_t>(got) != size) {
+    blob.clear();
+    return false;
+  }
+  return true;
+}
+
+bool writeSidecar(const std::string& path, const std::string& blob) {
+  if (!Storage.ensureDirectoryExists("/.inkopt") || !Storage.ensureDirectoryExists("/.inkopt/bookorbit")) return false;
+  const std::string tmp = path + ".tmp";
+  HalFile f;
+  if (!Storage.openFileForWrite(TAG, tmp, f)) return false;
+  const size_t wrote = f.write(blob.data(), blob.size());
+  f.close();
+  if (wrote != blob.size()) {
+    Storage.remove(tmp.c_str());
+    return false;
+  }
+  if (Storage.exists(path.c_str())) Storage.remove(path.c_str());
+  return Storage.rename(tmp.c_str(), path.c_str());
+}
+
+bool supportsSidecarState(Session& session) {
+  static int known = 0;  // 0 = not asked yet, 1 = listed, 2 = not listed
+  if (known != 0) return known == 1;
+  std::string reply;
+  int code = 0;
+  if (!session.get("/plugin/version", reply, code)) {
+    if (code == 404) known = 2;  // answered: no capabilities listed
+    return false;                // a transport error is not an answer; ask again next time
+  }
+  JsonDocument filter;
+  filter["capabilities"] = true;
+  JsonDocument doc;
+  if (deserializeJson(doc, reply, DeserializationOption::Filter(filter)) != DeserializationError::Ok) return false;
+  bool yes = false;
+  for (JsonVariantConst name : doc["capabilities"].as<JsonArrayConst>()) {
+    if (std::string(name | "") == "sidecarState") yes = true;
+  }
+  known = yes ? 1 : 2;
+  return yes;
 }
 
 namespace {

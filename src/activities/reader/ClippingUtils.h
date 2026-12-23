@@ -1,9 +1,11 @@
 #pragma once
 
+#include <BookOrbitHighlights.h>
 #include <Epub/Page.h>
 #include <GfxRenderer.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -134,13 +136,32 @@ inline void drawSavedWordHighlight(GfxRenderer& renderer, const Page& page, cons
 
 inline void drawSavedHighlights(GfxRenderer& renderer, const Page& page, const std::vector<Clipping>& clippings,
                                 uint16_t spineIndex, uint16_t pageNumber, int fontId, int marginLeft, int marginTop,
-                                bool foregroundBlack, uint8_t highlightStyle = 0) {
+                                bool foregroundBlack, uint8_t highlightStyle = 0, uint16_t sectionPageCount = 0) {
   if (clippings.empty()) return;
   const auto words = collectWords(page);
   if (words.empty()) return;
 
   for (const auto& clipping : clippings) {
     if (clipping.spineIndex != spineIndex) continue;
+    if (clipping.unplaced()) {
+      // Look for the text only near where it should be, so that a repeated phrase is not marked all over the chapter.
+      const float here = sectionPageCount ? static_cast<float>(pageNumber) / sectionPageCount : 0.0f;
+      const float there = static_cast<float>(clipping.pageNumber) / std::max<uint16_t>(1, clipping.pageCount);
+      const float reach = std::max(0.08f, sectionPageCount ? 3.0f / sectionPageCount : 1.0f);
+      if (std::fabs(here - there) > reach) continue;
+      std::vector<std::string> texts;
+      texts.reserve(words.size());
+      for (const auto& ref : words) {
+        texts.push_back(static_cast<const PageLine&>(*page.elements[ref.elementIndex]).getBlock()->getWords()[ref.wordIndex]);
+      }
+      size_t first = 0;
+      size_t last = 0;
+      if (!bookorbithighlights::findOnPage(clipping.text, texts, first, last)) continue;
+      for (size_t i = first; i <= last && i < words.size(); ++i) {
+        drawSavedWordHighlight(renderer, page, words[i], fontId, marginLeft, marginTop, foregroundBlack, highlightStyle);
+      }
+      continue;
+    }
     const uint16_t firstPage = std::min(clipping.pageNumber, clipping.endPageNumber);
     const uint16_t lastPage = std::max(clipping.pageNumber, clipping.endPageNumber);
     if (pageNumber < firstPage || pageNumber > lastPage) continue;

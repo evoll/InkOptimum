@@ -130,9 +130,7 @@ setting that starts off, with "never delete on the server" as the first release 
 
 ## 8. Stage C1 as implemented (bookmarks, both ways)
 
-Highlights are **not** part of this step (see "Not done" below). Bookmarks were chosen first because the position mapping for
-them already exists and is used for progress sync (`ProgressMapper`), whereas highlights need a text-range resolver that cannot
-be verified without a device.
+Highlights came later (section 9). Bookmarks were done first because their position mapping already existed.
 
 * **Fixed 2026-12-22.** Positions are mapped as a fraction of the chapter. The first version read the page count of an unloaded section, so bookmarks pointed at chapter starts in both directions (WORK_HISTORY 93).
 * **Switch.** "Bookmarks" in the KOReader sync settings, effective only for a BookOrbit server. Runs inside a manual sync, with the
@@ -155,6 +153,26 @@ be verified without a device.
 * **Deletions.** The key list is never sent as complete (`keysComplete: false`), so the server never deletes a bookmark because it is
   missing here: **a bookmark deleted on the reader stays on the server** in this release. A bookmark deleted on the web is removed
   here only when its identity is in the sidecar and marked as sent (this device uploaded or acknowledged it).
-* **Not done.** Highlights (they need a text-range to xpointer resolver, ~470 lines in the fork, and a migration of `ClippingStore`);
-  deletions made on the reader are not propagated; the "known" sidecar state; per-bookmark notes and names.
 * Not verified against a live BookOrbit server or on a device. Please try it first on a test book and a test account.
+
+## 9. Stage C2 as implemented (highlights, both ways), 2026-12-23
+Not tried on a device or against a server.
+
+* **Switch.** "Highlights" (clippings) in the KOReader sync settings, effective only for a BookOrbit server. Runs inside a
+  manual sync, after the bookmarks. EPUB only: FB2 is converted on the device and positions inside the conversion mean
+  nothing to the server. Needs a set clock.
+* **Device to server.** The text of a clipping is located in the chapter (`lib/BookOrbitHighlights/HighlightResolver`,
+  ported from the MIT fork) and sent with its xpointer pair. Up to 8 highlights per sync; at most 16 are looked up. A text
+  that cannot be found is retried on the next sync. Matching ignores spaces, soft hyphens and hyphens.
+* **Server to device.** A highlight made on the web is stored as a clipping without word positions and is found on the
+  page by its text while reading, near the place its xpointer points to. It survives font and layout changes. The list of
+  clippings shows it with a percentage; opening it jumps to that share of the chapter. Up to 16 per sync.
+* **Edits** of note or colour are acknowledged and ignored; a changed text range replaces the local text.
+* **Deletions.** Deleted on the web: removed here, only when the server is known to have had it. Deleted on the reader: stays
+  on the server (the key list is never sent as complete).
+* **Identity** is kept in `/.inkopt/bookorbit/<hash>.hlt`, at most 128 highlights per book. It is written before upload.
+* **Memory.** The server reply is read as a stream, one entry at a time; an entry over 8 KB is left for later (it is offered
+  again every sync).
+* **Limits to check on real books:** a highlight repeated near the same place may be marked twice; one that shares less
+  than 16 letters with a page is not drawn on that page; the web interface may show text cut to 512 bytes for long
+  highlights made on the reader.

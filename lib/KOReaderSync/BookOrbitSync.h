@@ -2,7 +2,9 @@
 
 #include <SecureHttpClient.h>
 
+#include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <string>
 
 // BookOrbit extras on top of the KOReader-compatible progress sync: the per-page reading events queued on the SD card are
@@ -28,11 +30,23 @@ class Session {
   // `path` is relative to the KOReader API root (e.g. "/plugin/page-stats"). The reply body is read in full.
   bool post(const std::string& path, const std::string& body, std::string& reply, int& code);
   bool get(const std::string& path, std::string& reply, int& code);
+  // Like post(), but the reply body is handed over piece by piece instead of being held in memory.
+  bool postStreamed(const std::string& path, const std::string& body,
+                    const std::function<void(const uint8_t*, size_t)>& onData, int& code);
 
  private:
   freeink::SecureHttpClient http;
   void headers();
 };
+
+// Per-book identity files of the bookmark and highlight exchange, kept in /.inkopt/bookorbit/.
+std::string sidecarPath(const std::string& documentHash, const char* extension);
+// A missing file is a success with `existed` false and an empty blob.
+bool readSidecar(const std::string& path, std::string& blob, bool& existed);
+bool writeSidecar(const std::string& path, const std::string& blob);
+
+// True when the server lists the "sidecarState" capability (BookOrbit 3.5+); older servers reject the field.
+bool supportsSidecarState(Session& session);
 
 struct StatsResult {
   bool attempted = false;  // BookOrbit with statistics on, and something to do

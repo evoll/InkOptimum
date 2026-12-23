@@ -3297,8 +3297,16 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
               if (const auto* jump = std::get_if<ClippingJumpResult>(&result.data)) {
                 RenderLock lock(*this);
                 currentSpineIndex = jump->spineIndex;
-                nextPageNumber = jump->pageNumber;
-                pendingPageJump = jump->pageNumber;
+                if (jump->fraction >= 0.0f) {
+                  // No page number yet: the same route as a percent jump once the chapter is laid out.
+                  nextPageNumber = 0;
+                  pendingPageJump.reset();
+                  pendingSpineProgress = jump->fraction;
+                  pendingPercentJump = true;
+                } else {
+                  nextPageNumber = jump->pageNumber;
+                  pendingPageJump = jump->pageNumber;
+                }
                 section.reset();
                 armReadingPaceWarmup("clipping_jump");
                 pauseReadingPaceTimer("clipping_jump");
@@ -5458,7 +5466,8 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int fo
       ClippingUtils::drawSavedHighlights(renderer, *page, clippings.getClippings(),
                                          static_cast<uint16_t>(currentSpineIndex),
                                          static_cast<uint16_t>(section->currentPage), fontId,
-                                         orientedMarginLeft, pageRenderY, foregroundBlack, SETTINGS.savedHighlightStyle);
+                                         orientedMarginLeft, pageRenderY, foregroundBlack, SETTINGS.savedHighlightStyle,
+                                         static_cast<uint16_t>(section->pageCount));
     }
   };
 

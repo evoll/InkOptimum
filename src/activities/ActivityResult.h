@@ -92,6 +92,7 @@ struct ClippingSelectionResult {
 struct ClippingJumpResult {
   uint16_t spineIndex = 0;
   uint16_t pageNumber = 0;
+  float fraction = -1.0f;  // >= 0: jump to this share of the chapter instead of to pageNumber
 };
 
 struct ReadingStatsResult {

@@ -14,6 +14,14 @@
 #include "util/TouchListNavigation.h"
 
 namespace {
+ClippingJumpResult jumpTo(const Clipping& clip) {
+  ClippingJumpResult jump{clip.spineIndex, clip.pageNumber};
+  if (clip.unplaced()) jump.fraction = static_cast<float>(clip.pageNumber) / std::max<uint16_t>(clip.pageCount, 1);
+  return jump;
+}
+}  // namespace
+
+namespace {
 constexpr int ROW_HEIGHT = 78;
 constexpr int LIST_GAP = 6;
 constexpr unsigned long DELETE_HOLD_MS = 1000;
@@ -127,7 +135,7 @@ void ClippingListActivity::loop() {
     }
     if (!clips.empty() && selectedIndex_ >= 0 && selectedIndex_ < static_cast<int>(clips.size())) {
       const auto& clip = clips[static_cast<size_t>(selectedIndex_)];
-      setResult(ClippingJumpResult{clip.spineIndex, clip.pageNumber});
+      setResult(jumpTo(clip));
       finish();
     }
     return;
@@ -172,7 +180,7 @@ void ClippingListActivity::loop() {
       if (row >= 0 && row < perPage && index >= 0 && index < total) {
         selectedIndex_ = index;
         const auto& clip = clips[static_cast<size_t>(selectedIndex_)];
-        setResult(ClippingJumpResult{clip.spineIndex, clip.pageNumber});
+        setResult(jumpTo(clip));
         finish();
         return;
       }
@@ -222,7 +230,10 @@ void ClippingListActivity::render(RenderLock&&) {
       const auto chapterText = renderer.truncatedText(SMALL_FONT_ID, chapter, renderer.getScreenWidth() - 120);
       renderer.drawText(SMALL_FONT_ID, 18, y + 34, chapterText.c_str(), !selected);
       char page[32];
-      if (clip.endPageNumber > clip.pageNumber) {
+      if (clip.unplaced()) {
+        snprintf(page, sizeof(page), "%u%%",
+                 static_cast<unsigned>(clip.pageNumber * 100u / std::max<uint16_t>(clip.pageCount, 1)));
+      } else if (clip.endPageNumber > clip.pageNumber) {
         snprintf(page, sizeof(page), "%u-%u/%u", static_cast<unsigned>(clip.pageNumber + 1),
                  static_cast<unsigned>(clip.endPageNumber + 1),
                  static_cast<unsigned>(std::max<uint16_t>(clip.pageCount, 1)));

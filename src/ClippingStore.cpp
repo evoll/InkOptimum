@@ -224,7 +224,8 @@ bool ClippingStore::appendKindleExport(const Clipping& clipping) const {
 
 ClippingStore::AddResult ClippingStore::add(const Clipping& clipping) {
   const auto sameRange = [&clipping](const Clipping& existing) {
-    return existing.spineIndex == clipping.spineIndex &&
+    // Highlights without word positions have no range to compare.
+    return !clipping.unplaced() && existing.spineIndex == clipping.spineIndex &&
            existing.pageNumber == clipping.pageNumber &&
            existing.endPageNumber == clipping.endPageNumber &&
            existing.startWordIndex == clipping.startWordIndex &&
@@ -259,6 +260,12 @@ bool ClippingStore::removeAt(const size_t index) {
   return save();
 }
 
+bool ClippingStore::replaceAt(const size_t index, const Clipping& clipping) {
+  if (index >= clippings_.size()) return false;
+  clippings_[index] = clipping;
+  return save();
+}
+
 bool ClippingStore::upsertFromSync(const Clipping& clipping) {
   const auto sameIdentity = [&clipping](const Clipping& existing) {
     return existing.timestamp == clipping.timestamp && std::strcmp(existing.text, clipping.text) == 0;
@@ -270,7 +277,8 @@ bool ClippingStore::upsertFromSync(const Clipping& clipping) {
   }
 
   const auto sameRange = [&clipping](const Clipping& existing) {
-    return existing.spineIndex == clipping.spineIndex && existing.pageNumber == clipping.pageNumber &&
+    // Highlights without word positions have no range to compare.
+    return !clipping.unplaced() && existing.spineIndex == clipping.spineIndex && existing.pageNumber == clipping.pageNumber &&
            existing.endPageNumber == clipping.endPageNumber && existing.startWordIndex == clipping.startWordIndex &&
            existing.endWordIndex == clipping.endWordIndex;
   };

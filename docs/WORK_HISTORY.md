@@ -837,3 +837,15 @@ duplicate already synced bookmarks.
 
 **From crosspoint:** Wi-Fi scan retry (#4752); kerning applied once in the font converters (`68c22f1`).
 Full list of repositories and candidates: docs/UPSTREAM_SYNC.md, addendum 2026-12-22.
+
+## 94. BookOrbit highlights, both ways (2026-12-23)
+
+`lib/BookOrbitHighlights` (new): text-to-xpointer resolver ported from agosez/CrossInk-Bookorbit
+(`HighlightPositionResolver`, `XPathBuildCommon.h`, MIT, notice kept in `HighlightResolver.h`), streaming reply reader,
+identity sidecar, request bodies and placement of a highlight on a page. 11 native tests in `test/bookorbit_highlights`.
+`lib/KOReaderSync/BookOrbitHighlightSync` runs the exchange; shared sidecar and capability helpers moved to
+`BookOrbitSync`, which also got a streamed POST.
+
+Clippings received from the server have no word positions (`Clipping::unplaced`): the reader finds them on the page by
+text, the clipping list shows a percentage and jumps by share of the chapter. The clippings file format is unchanged.
+Details and limits: docs/BOOKORBIT_SYNC.md, section 9. Not tried on a device or a server.

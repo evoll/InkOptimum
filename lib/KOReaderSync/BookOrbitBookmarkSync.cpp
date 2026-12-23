@@ -1,9 +1,7 @@
 #include "BookOrbitBookmarkSync.h"
 
-#include <ArduinoJson.h>
 #include <BookOrbitBookmarks.h>
 #include <BookOrbitStats.h>
-#include <HalStorage.h>
 #include <Logging.h>
 
 #include <algorithm>
@@ -19,58 +17,15 @@
 
 namespace BookOrbitBookmarkSync {
 using BookOrbitSync::deviceId;
+using BookOrbitSync::sidecarPath;
 using BookOrbitSync::Session;
 using BookOrbitSync::trustedNow;
 
 namespace {
 constexpr char TAG[] = "BOBM";
-constexpr char DIR[] = "/.inkopt/bookorbit";
 constexpr size_t kMaxMintPerSync = 24;  // each new identity opens the bookmark's chapter
 
 namespace bb = bookorbitbookmarks;
-
-// 0 = unknown, 1 = the server lists the sidecarState capability, 2 = it does not (BookOrbit older than 3.5).
-int s_sidecarCapability = 0;
-
-std::string sidecarPath(const std::string& hash) { return std::string(DIR) + "/" + hash + ".bmk"; }
-
-bool loadSidecar(const std::string& hash, std::string& blob, bool& existed) {
-  blob.clear();
-  const std::string path = sidecarPath(hash);
-  existed = Storage.exists(path.c_str());
-  if (!existed) return true;
-  HalFile f;
-  if (!Storage.openFileForRead(TAG, path, f)) return false;
-  const size_t size = f.size();
-  if (size > 64 * 1024) {
-    f.close();
-    return false;
-  }
-  blob.resize(size);
-  const int got = size ? f.read(&blob[0], size) : 0;
-  f.close();
-  if (got < 0 || static_cast<size_t>(got) != size) {
-    blob.clear();
-    return false;
-  }
-  return true;
-}
-
-bool saveSidecar(const std::string& hash, const std::string& blob) {
-  if (!Storage.ensureDirectoryExists("/.inkopt") || !Storage.ensureDirectoryExists(DIR)) return false;
-  const std::string path = sidecarPath(hash);
-  const std::string tmp = path + ".tmp";
-  HalFile f;
-  if (!Storage.openFileForWrite(TAG, tmp, f)) return false;
-  const size_t wrote = f.write(blob.data(), blob.size());
-  f.close();
-  if (wrote != blob.size()) {
-    Storage.remove(tmp.c_str());
-    return false;
-  }
-  if (Storage.exists(path.c_str())) Storage.remove(path.c_str());
-  return Storage.rename(tmp.c_str(), path.c_str());
-}
 
 bool isFb2Backed(const std::string& epubPath) { return Fb2::resolveOriginalPath(epubPath) != epubPath; }
 
@@ -102,26 +57,6 @@ std::string positionOf(const Bookmark& bm, const std::shared_ptr<Epub>& epub, co
   }
   return ProgressMapper::toKOReader(epub, pos).xpath;
 }
-
-bool probeSidecarCapability(Session& session) {
-  if (s_sidecarCapability != 0) return s_sidecarCapability == 1;
-  std::string reply;
-  int code = 0;
-  if (!session.get("/plugin/version", reply, code)) {
-    if (code == 404) s_sidecarCapability = 2;  // answered: no capabilities listed
-    return false;                               // a transport error is not an answer; ask again next time
-  }
-  JsonDocument filter;
-  filter["capabilities"] = true;
-  JsonDocument doc;
-  if (deserializeJson(doc, reply, DeserializationOption::Filter(filter)) != DeserializationError::Ok) return false;
-  bool yes = false;
-  for (JsonVariantConst name : doc["capabilities"].as<JsonArrayConst>()) {
-    if (std::string(name | "") == "sidecarState") yes = true;
-  }
-  s_sidecarCapability = yes ? 1 : 2;
-  return yes;
-}
 }  // namespace
 
 bool enabled() { return KOREADER_STORE.usesBookOrbitServer() && KOREADER_STORE.getSyncBookmarks(); }
@@ -145,7 +80,7 @@ Result sync(Session& session, const std::string& documentHash, const std::shared
 
   std::string blob;
   bool sidecarExisted = false;
-  if (!loadSidecar(documentHash, blob, sidecarExisted)) {
+  if (!BookOrbitSync::readSidecar(sidecarPath(documentHash, ".bmk"), blob, sidecarExisted)) {
     LOG_ERR(TAG, "sidecar unreadable, bookmark sync skipped this time");
     r.ok = false;
     return r;
@@ -203,7 +138,7 @@ Result sync(Session& session, const std::string& documentHash, const std::shared
   // A book this device has never exchanged bookmarks for asks the server for everything it holds ("new": deletes
   // nothing). Servers older than BookOrbit 3.5 reject the field, so it is only sent when advertised.
   std::string sidecarState;
-  if (!sidecarExisted && probeSidecarCapability(session)) sidecarState = "new";
+  if (!sidecarExisted && BookOrbitSync::supportsSidecarState(session)) sidecarState = "new";
 
   const std::string body = bb::buildExchangeBody(deviceId(), SETTINGS.getEffectiveDeviceName(), now, documentHash,
                                                  sidecarState, changes);
@@ -307,7 +242,7 @@ Result sync(Session& session, const std::string& documentHash, const std::shared
 
   // The identities are written before the acknowledgment: if the ack is lost the server offers the same entries again
   // and they are found in the sidecar instead of being added twice.
-  if (!saveSidecar(documentHash, bb::serializeSidecar(records))) {
+  if (!BookOrbitSync::writeSidecar(sidecarPath(documentHash, ".bmk"), bb::serializeSidecar(records))) {
     LOG_ERR(TAG, "sidecar could not be written");
     r.ok = false;
     return r;
