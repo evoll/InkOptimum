@@ -81,6 +81,13 @@ class WifiSelectionActivity final : public Activity {
 
   // Connection timeout
   static constexpr unsigned long CONNECTION_TIMEOUT_MS = 15000;
+
+  // A refused scan is asked for again this many times before an empty list is shown (crosspoint #4752).
+  static constexpr uint8_t SCAN_RETRIES = 3;
+  static constexpr unsigned long SCAN_RETRY_DELAY_MS = 500;
+  static constexpr unsigned long SCAN_REFUSED_WITHIN_MS = 5000;
+  uint8_t scanRetriesLeft = 0;
+  unsigned long scanRequestedAt = 0;
   static constexpr unsigned long CONNECTION_STATUS_LOG_INTERVAL_MS = 2000;
   unsigned long connectionStartTime = 0;
   unsigned long lastConnectionStatusLogTime = 0;
@@ -96,6 +103,7 @@ class WifiSelectionActivity final : public Activity {
   void renderForgetPrompt(const Rect* screen, const ThemeMetrics* metrics) const;
 
   void startWifiScan();
+  void requestScan();
   void processWifiScanResults();
   void selectNetwork(int index);
   void attemptConnection();

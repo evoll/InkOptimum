@@ -819,3 +819,21 @@ Source: CrossInk 2.0.0 (finished EPUBs shown with a check in the File Browser). 
   (storage/files/encoding/hash cases, hash vectors).
 * Not done: `ctx.ui` (0 of 16 checks), text layout and metrics, per-frame command cap. Details: docs/INKEMU_COMPAT.md.
 * Nothing was run on a device.
+
+## 93. BookOrbit bookmark positions fixed; references refreshed (2026-12-22)
+
+**Bug in entry 91.** `BookOrbitBookmarkSync` took the page count from a `Section` that was never loaded, so it was 0.
+Bookmarks went to the server pointing at the start of their chapter (or at their paragraph when the chapter position
+could not be resolved), and bookmarks created on the web arrived at the chapter start. Both directions now map the
+position as a fraction of the chapter. Not testable natively and not tried on a device or a server.
+
+Bookmarks already uploaded by the older build keep the wrong position on the server. To redo them: delete them in the
+BookOrbit web interface, then delete `/.inkopt/bookorbit/*.bmk` on the card, then sync. In that order: with the `.bmk`
+file gone, the web deletions are not applied to the bookmarks on the reader.
+
+**Still present:** `CrossPointExtendedSync` (CrossPoint server bookmarks) reads the page count the same way. It is not
+changed here, because a bookmark's identifier there is the hash of its position, and changing the position would
+duplicate already synced bookmarks.
+
+**From crosspoint:** Wi-Fi scan retry (#4752); kerning applied once in the font converters (`68c22f1`).
+Full list of repositories and candidates: docs/UPSTREAM_SYNC.md, addendum 2026-12-22.

@@ -8,7 +8,6 @@
 
 #include "BookOrbitSync.h"
 
-class GfxRenderer;
 
 // Two-way bookmark sync with a BookOrbit server (docs/BOOKORBIT_SYNC.md, section 8). Runs inside a manual sync, with the
 // book open. Conservative by design:
@@ -29,6 +28,6 @@ struct Result {
 bool enabled();
 
 Result sync(BookOrbitSync::Session& session, const std::string& documentHash, const std::shared_ptr<Epub>& epub,
-            const std::string& epubPath, GfxRenderer& renderer);
+            const std::string& epubPath);
 
 }  // namespace BookOrbitBookmarkSync

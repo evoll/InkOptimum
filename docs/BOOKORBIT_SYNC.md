@@ -134,6 +134,7 @@ Highlights are **not** part of this step (see "Not done" below). Bookmarks were 
 them already exists and is used for progress sync (`ProgressMapper`), whereas highlights need a text-range resolver that cannot
 be verified without a device.
 
+* **Fixed 2026-12-22.** Positions are mapped as a fraction of the chapter. The first version read the page count of an unloaded section, so bookmarks pointed at chapter starts in both directions (WORK_HISTORY 93).
 * **Switch.** "Bookmarks" in the KOReader sync settings, effective only for a BookOrbit server. Runs inside a manual sync, with the
   book open, over the same TLS connection as the statistics (`BookOrbitSync::Session`, which also sends the profile's extra
   header, e.g. for Cloudflare Access).

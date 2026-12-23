@@ -196,3 +196,31 @@ CrossInk ruled lines: draw side ported (`ReaderRuling.h`, setting `ruledLines`),
 ermakov-oleg/inkemu (`6349521`, release 0.3.0, MIT): emulator and conformance suite for the stock Licorice Lua host (API 2.33.2).
 Not merged. Used as an oracle: `test/xtapp_conformance` runs its checks through `lib/XtApp`; limits and error codes were taken from
 its API description. Result and the remaining gaps: docs/INKEMU_COMPAT.md (WORK_HISTORY 92).
+
+
+### Addendum 2026-12-22: all references refreshed
+| Repo | Head | New since last check | Result |
+|---|---|---|---|
+| inkmod | `93f433c` | 2 | README/funding only, nothing to take |
+| crosspoint-reader | `0096f2a` | 83 | two fixes taken, see below |
+| witchhunt-reader | `a42860f2` | 822 | not reviewed commit by commit; latest are button sampling, sleep image and board (Picco, EEGO A4) work |
+| Paperio-Reader | `d4deb76a` | 16 | releases 2.3.5-2.3.7: downloadable game store (games deferred), X4 Classic menu memory and status line; nothing taken |
+| papyrix-reader | `417d63d` | 85 | nothing taken yet, candidates below |
+| bookorbit (server) | `d977950a` | 71 | wire format of progress and bookmarks unchanged; no code copied (AGPL) |
+| freeink-sdk | `0a46301` | 189 | reviewed only at the head (boards we do not ship, UI line breaks); SDK pin NOT moved |
+| folio-firmware | `46ab012` | 2 | nothing taken |
+| touch-licorice-apps | `779680b` | 98 | app repository, nothing to merge |
+| CrossInk, agosez/CrossInk-Bookorbit, inkemu | `d53849e1`, `762246f`, `6349521` | 0 | unchanged |
+
+Taken from crosspoint: #4752 (a Wi-Fi scan the driver refuses at once is retried), `68c22f1` (font converters no longer
+apply kerning twice for fonts with both `kern` and GPOS tables; affects fonts generated from now on).
+Already present or not applicable: #4636, #4740, #4724, #4732, #4860.
+Candidates, each conflicts with our code and needs a hand port: `e652cc2` EPUB cache collisions, `57c17e4` 100% only at
+the end, `ff7c756` footnotes, `83e76c7` KOReader XPointer resume, `68414b1` status bar title overlap, `1d34d57` font
+manifest streaming, `b22ca4a`/`bd663a1` glyph anti-aliasing, `f446f5e` PNG Adler32, `63f1df6` power click, `1ecda60`
+next-page prerender, `5454800` frontlight edge swipes, `c62f24c` go-to-percent keypad, `c584cb6` page-turn queue,
+`7286c81` S3 image speed, `e204e68` cache migration, `b70297b` OPDS truncation warning.
+Candidates from papyrix: `8f3d0b9` report unsaved bookmarks, `8466de8` incomplete folder listing, `1c6d750`/`c51bc8b`
+interrupted-save protection, FB2/EPUB parsing fixes.
+BookOrbit server changes that matter for the highlight exchange (not written yet): no length limit on annotation text
+and note, capability `annotationExchangeLongText`, fixes for merged and deeply nested highlights.

@@ -3,16 +3,16 @@
 #include <ArduinoJson.h>
 #include <BookOrbitBookmarks.h>
 #include <BookOrbitStats.h>
-#include <GfxRenderer.h>
 #include <HalStorage.h>
 #include <Logging.h>
 
 #include <algorithm>
+#include <cmath>
+#include <cstdlib>
 #include <vector>
 
 #include "../../src/BookmarkStore.h"
 #include "../../src/InkOptimumSettings.h"
-#include "Epub/Section.h"
 #include "Fb2.h"
 #include "KOReaderCredentialStore.h"
 #include "ProgressMapper.h"
@@ -79,17 +79,18 @@ std::string chapterTitleForSpine(const std::shared_ptr<Epub>& epub, int spine) {
   return toc >= 0 ? epub->getTocItem(toc).title : std::string();
 }
 
-// The KOReader xpointer of the first position on the bookmarked page, "" when it cannot be built.
-std::string positionOf(const Bookmark& bm, const std::shared_ptr<Epub>& epub, const std::string& epubPath,
-                       GfxRenderer& renderer) {
+// Positions are mapped as a fraction of the chapter, not as a page: outside the reader no section is laid out, so there is
+// no page count to use (an unloaded Section reports 0 pages, which put every bookmark at the chapter start).
+constexpr int kFractionScale = 10000;
+constexpr float kSamePlace = 0.003f;  // bookmarks of one spine item closer than this are one bookmark
+
+// The KOReader xpointer of the bookmarked position, "" when it cannot be built.
+std::string positionOf(const Bookmark& bm, const std::shared_ptr<Epub>& epub, const std::string& epubPath) {
   if (!epub || bm.spineIndex >= epub->getSpineItemsCount()) return "";
-  Section section(epub, bm.spineIndex, renderer);
-  const int pageCount = std::max<int>(1, section.pageCount);
-  const int page = std::clamp(static_cast<int>(bm.progress * static_cast<float>(pageCount) + 0.0001f), 0, pageCount - 1);
   InkOptimumPosition pos{};
   pos.spineIndex = bm.spineIndex;
-  pos.pageNumber = page;
-  pos.totalPages = pageCount;
+  pos.pageNumber = bb::quantize(bm.progress);
+  pos.totalPages = kFractionScale + 1;  // the mapper reads pageNumber / (totalPages - 1)
   if (bm.paragraphIndex != UINT16_MAX && bm.paragraphIndex > 0) {
     pos.paragraphIndex = bm.paragraphIndex;
     pos.hasParagraphIndex = true;
@@ -126,7 +127,7 @@ bool probeSidecarCapability(Session& session) {
 bool enabled() { return KOREADER_STORE.usesBookOrbitServer() && KOREADER_STORE.getSyncBookmarks(); }
 
 Result sync(Session& session, const std::string& documentHash, const std::shared_ptr<Epub>& epub,
-            const std::string& epubPath, GfxRenderer& renderer) {
+            const std::string& epubPath) {
   Result r;
   if (!enabled() || !KOREADER_STORE.hasCredentials() || !epub || !bookorbitstats::isDocumentHash(documentHash)) return r;
   const int64_t now = trustedNow();
@@ -170,7 +171,7 @@ Result sync(Session& session, const std::string& documentHash, const std::shared
     const uint16_t q = bb::quantize(bm.progress);
     if (bb::findRecord(records, bm.spineIndex, q) >= 0) continue;
     if (records.size() >= bb::kMaxRecords) break;
-    const std::string pos = positionOf(bm, epub, epubPath, renderer);
+    const std::string pos = positionOf(bm, epub, epubPath);
     if (pos.empty() || pos.size() > bb::kMaxPos) continue;
     bb::Record rec;
     rec.spine = bm.spineIndex;
@@ -234,22 +235,35 @@ Result sync(Session& session, const std::string& documentHash, const std::shared
 
   for (const bb::IncomingAdd& in : reply.adds) {
     const KOReaderPosition ko{in.pos, 0.0f};
-    InkOptimumPosition pos = isFb2Backed(epubPath) ? ProgressMapper::toInkOptimumFb2(epub, ko, epub->getCachePath())
-                                                   : ProgressMapper::toInkOptimum(epub, ko);
-    if (pos.spineIndex < 0 || pos.spineIndex >= epub->getSpineItemsCount()) continue;  // may resolve later: unacked
-    const int pageCount = std::max(1, pos.totalPages);
-    const float progress =
-        static_cast<float>(std::clamp(pos.pageNumber, 0, pageCount - 1)) / static_cast<float>(pageCount);
+    // The mapper needs a page count to place a position inside its chapter; give it the fraction scale.
+    int hintSpine = 0;
+    const size_t frag = in.pos.find("/body/DocFragment[");
+    if (frag != std::string::npos) hintSpine = std::max(0, atoi(in.pos.c_str() + frag + 18) - 1);
+    InkOptimumPosition pos = isFb2Backed(epubPath)
+                                 ? ProgressMapper::toInkOptimumFb2(epub, ko, epub->getCachePath(), 0, kFractionScale)
+                                 : ProgressMapper::toInkOptimum(epub, ko, hintSpine, kFractionScale);
+    if (pos.spineIndex < 0 || pos.spineIndex >= epub->getSpineItemsCount() || pos.totalPages <= 0) {
+      continue;  // may resolve later: unacked
+    }
+    const float progress = std::clamp(static_cast<float>(pos.pageNumber) / static_cast<float>(pos.totalPages), 0.0f, 0.9999f);
     const uint16_t spine = static_cast<uint16_t>(pos.spineIndex);
-    const uint16_t q = bb::quantize(progress);
+    uint16_t q = bb::quantize(progress);
+    bool haveLocal = false;
+    for (const Bookmark& bm : store.getBookmarks()) {
+      if (bm.spineIndex == spine && std::fabs(bm.progress - progress) < kSamePlace) {
+        q = bb::quantize(bm.progress);  // join the identity to the bookmark that is already there
+        haveLocal = true;
+        break;
+      }
+    }
 
     int idx = bb::findRecord(records, spine, q);
     if (idx < 0) {
       if (records.size() >= bb::kMaxRecords) continue;  // no room for its identity: leave it for later
-      if (!store.hasBookmarkForPage(spine, progress, pageCount)) {
+      if (!haveLocal) {
         const std::string chapter = chapterTitleForSpine(epub, spine);
         const uint16_t para = pos.hasParagraphIndex ? pos.paragraphIndex : UINT16_MAX;
-        if (store.addBookmark(spine, progress, pageCount, chapter.c_str(), para, in.title.c_str()) !=
+        if (store.addBookmark(spine, progress, kFractionScale, chapter.c_str(), para, in.title.c_str()) !=
             BookmarkStore::AddResult::Added) {
           continue;
         }

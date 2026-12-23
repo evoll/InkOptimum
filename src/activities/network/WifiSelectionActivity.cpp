@@ -376,8 +376,14 @@ void WifiSelectionActivity::startWifiScan() {
   LOG_INF("WIFI", "Starting WiFi scan (mode=%d status=%d/%s heap=%u maxAlloc=%u)", static_cast<int>(WiFi.getMode()),
           static_cast<int>(WiFi.status()), wifiStatusName(WiFi.status()), ESP.getFreeHeap(), ESP.getMaxAllocHeap());
   WiFi.mode(WIFI_STA);
+  scanRetriesLeft = SCAN_RETRIES;
+  requestScan();
+}
+
+void WifiSelectionActivity::requestScan() {
   WiFi.disconnect();
   delay(100);
+  scanRequestedAt = millis();
 
   // Start async scan
   const int scanStartResult = WiFi.scanNetworks(true);  // true = async scan
@@ -393,6 +399,16 @@ void WifiSelectionActivity::processWifiScanResults() {
   }
 
   if (scanResult == WIFI_SCAN_FAILED) {
+    // The radio refuses a scan while it is still busy with a join that just failed. Ask again first: a refused
+    // scan fails at once; one that ran and timed out is not repeated.
+    const unsigned long sinceRequest = millis() - scanRequestedAt;
+    if (scanRetriesLeft > 0 && sinceRequest < SCAN_REFUSED_WITHIN_MS) {
+      if (sinceRequest < SCAN_RETRY_DELAY_MS) return;
+      scanRetriesLeft--;
+      LOG_INF("WIFI", "WiFi scan failed, retrying (%u left)", static_cast<unsigned>(scanRetriesLeft));
+      requestScan();
+      return;
+    }
     LOG_INF("WIFI", "WiFi scan failed");
     state = WifiSelectionState::NETWORK_LIST;
     requestUpdate();

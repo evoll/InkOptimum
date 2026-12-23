@@ -159,7 +159,7 @@ void KOReaderSyncActivity::runExtendedSyncBestEffort() {
     if (ensureDocumentHash() && (BookOrbitBookmarkSync::enabled() || BookOrbitSync::statsEnabled())) {
       BookOrbitSync::Session session;
       if (BookOrbitBookmarkSync::enabled()) {
-        const auto b = BookOrbitBookmarkSync::sync(session, documentHash, epub, epubPath, renderer);
+        const auto b = BookOrbitBookmarkSync::sync(session, documentHash, epub, epubPath);
         LOG_INF("KOSync", "BookOrbit bookmarks: ok=%d uploaded=%u added=%u removed=%u", b.ok ? 1 : 0,
                 static_cast<unsigned>(b.uploaded), static_cast<unsigned>(b.added), static_cast<unsigned>(b.removed));
       }
