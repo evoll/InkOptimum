@@ -1,5 +1,11 @@
 #include "CrossPointExtendedSync.h"
 
+#include <BookOrbitBookmarks.h>
+
+#include <cstdlib>
+
+#include "BookmarkPlaces.h"
+
 #include <ArduinoJson.h>
 #include <GfxRenderer.h>
 #include <HalStorage.h>
@@ -27,7 +33,6 @@
 #include "KOReaderCredentialStore.h"
 #include "ProgressMapper.h"
 #include "../../src/activities/reader/GlobalReadingStats.h"
-#include "Epub/Section.h"
 
 namespace {
 constexpr char TAG[] = "KOSX";
@@ -135,10 +140,13 @@ bool containsId(const std::vector<std::string>& ids, const std::string& id) {
   return std::find(ids.begin(), ids.end(), id) != ids.end();
 }
 
+using bookmarkplaces::Place;
+
 void loadKnownIds(const std::string& documentHash, std::vector<std::string>& bookmarks,
-                  std::vector<std::string>& clippings) {
+                  std::vector<std::string>& clippings, std::vector<Place>& places) {
   bookmarks.clear();
   clippings.clear();
+  places.clear();
   const String json = Storage.readFile(statePath(documentHash).c_str());
   if (json.isEmpty()) return;
   JsonDocument doc;
@@ -151,16 +159,29 @@ void loadKnownIds(const std::string& documentHash, std::vector<std::string>& boo
     const char* s = v.as<const char*>();
     if (s && *s) clippings.emplace_back(s);
   }
+  for (JsonObjectConst v : doc["bookmark_places"].as<JsonArrayConst>()) {
+    const char* id = v["id"] | "";
+    const char* x = v["x"] | "";
+    if (*id && *x) bookmarkplaces::put(places, {v["s"] | 0, v["q"] | 0, id, x});
+  }
 }
 
 bool saveKnownIds(const std::string& documentHash, const std::vector<std::string>& bookmarks,
-                  const std::vector<std::string>& clippings) {
+                  const std::vector<std::string>& clippings, const std::vector<Place>& places) {
   if (!Storage.ensureDirectoryExists("/.inkopt") || !Storage.ensureDirectoryExists(STATE_DIR)) return false;
   JsonDocument doc;
   JsonArray b = doc["bookmark_ids"].to<JsonArray>();
   for (const auto& id : bookmarks) b.add(id);
   JsonArray c = doc["clipping_ids"].to<JsonArray>();
   for (const auto& id : clippings) c.add(id);
+  JsonArray p = doc["bookmark_places"].to<JsonArray>();
+  for (const Place& place : places) {
+    JsonObject o = p.add<JsonObject>();
+    o["s"] = place.spine;
+    o["q"] = place.q;
+    o["id"] = place.id;
+    o["x"] = place.xpath;
+  }
 
   const std::string path = statePath(documentHash);
   const std::string tmp = path + ".tmp";
@@ -192,73 +213,99 @@ std::string chapterTitleForSpine(const std::shared_ptr<Epub>& epub, int spine) {
 
 bool isFb2Backed(const std::string& epubPath) { return Fb2::resolveOriginalPath(epubPath) != epubPath; }
 
+// Positions are mapped as a fraction of the chapter, not as a page: outside the reader no section is laid out, so there
+// is no page count to use (an unloaded Section reports 0 pages, which put every bookmark at the chapter start).
 BookmarkWire encodeBookmark(const Bookmark& bm, const std::shared_ptr<Epub>& epub, const std::string& epubPath,
-                            GfxRenderer& renderer) {
+                            std::vector<Place>& places) {
   BookmarkWire out;
   if (!epub || bm.spineIndex >= epub->getSpineItemsCount()) return out;
+  const uint16_t q = bookorbitbookmarks::quantize(bm.progress);
 
-  Section section(epub, bm.spineIndex, renderer);
-  const int pageCount = std::max<int>(1, section.pageCount);
-  int page = static_cast<int>(bm.progress * static_cast<float>(pageCount) + 0.0001f);
-  page = std::clamp(page, 0, pageCount - 1);
-
-  InkOptimumPosition pos{};
-  pos.spineIndex = bm.spineIndex;
-  pos.pageNumber = page;
-  pos.totalPages = pageCount;
-  if (bm.paragraphIndex != UINT16_MAX && bm.paragraphIndex > 0) {
-    pos.paragraphIndex = bm.paragraphIndex;
-    pos.hasParagraphIndex = true;
-  }
-
-  KOReaderPosition ko;
-  if (isFb2Backed(epubPath)) {
-    int sourceOrdinal = bm.spineIndex + 1;
-    Fb2::getOriginalSectionOrdinal(epub->getCachePath(), bm.spineIndex, sourceOrdinal);
-    out.xpath = ProgressMapper::generateFb2SourceXPath(epub, epub->getCachePath(), pos, sourceOrdinal);
-    ko = ProgressMapper::toKOReader(epub, pos);
+  int at = bookmarkplaces::find(places, bm.spineIndex, q);
+  Place place;
+  if (at >= 0) {
+    place = places[static_cast<size_t>(at)];
   } else {
-    ko = ProgressMapper::toKOReader(epub, pos);
-    out.xpath = ko.xpath;
+    InkOptimumPosition pos{};
+    pos.spineIndex = bm.spineIndex;
+    pos.pageNumber = q;
+    pos.totalPages = bookmarkplaces::kScale + 1;  // the mapper reads pageNumber / (totalPages - 1)
+    if (bm.paragraphIndex != UINT16_MAX && bm.paragraphIndex > 0) {
+      pos.paragraphIndex = bm.paragraphIndex;
+      pos.hasParagraphIndex = true;
+    }
+    if (isFb2Backed(epubPath)) {
+      int sourceOrdinal = bm.spineIndex + 1;
+      Fb2::getOriginalSectionOrdinal(epub->getCachePath(), bm.spineIndex, sourceOrdinal);
+      place.xpath = ProgressMapper::generateFb2SourceXPath(epub, epub->getCachePath(), pos, sourceOrdinal);
+    } else {
+      place.xpath = ProgressMapper::toKOReader(epub, pos).xpath;
+    }
+    if (place.xpath.empty()) return out;
+    place.spine = bm.spineIndex;
+    place.q = q;
+    place.id = sha256Id16(place.xpath);
+    bookmarkplaces::put(places, place);
   }
-  if (out.xpath.empty()) return out;
-  out.id = sha256Id16(out.xpath);
-  out.percentage = ko.percentage;
+
+  out.id = place.id;
+  out.xpath = place.xpath;
+  out.percentage = epub->calculateProgress(bm.spineIndex, static_cast<float>(q) / bookmarkplaces::kScale);
   out.summary = bm.snippet;
   out.name = bm.name;
   out.si = bm.spineIndex;
-  out.pc = pageCount;
-  out.pp = page;
+  out.pc = bookmarkplaces::kScale + 1;
+  out.pp = q;
   return out;
 }
 
 bool removeBookmarkById(BookmarkStore& store, const std::string& targetId, const std::shared_ptr<Epub>& epub,
-                        const std::string& epubPath, GfxRenderer& renderer) {
+                        const std::string& epubPath, std::vector<Place>& places) {
   const auto& items = store.getBookmarks();
   for (size_t i = 0; i < items.size(); ++i) {
-    const BookmarkWire wire = encodeBookmark(items[i], epub, epubPath, renderer);
+    const BookmarkWire wire = encodeBookmark(items[i], epub, epubPath, places);
     if (!wire.id.empty() && wire.id == targetId) return store.removeBookmarkAt(i, false);
   }
   return true;
 }
 
+// Adds a server bookmark, or joins its identity to the local one at the same place. True when a bookmark was added.
 bool upsertRemoteBookmark(BookmarkStore& store, const BookmarkWire& remote, const std::shared_ptr<Epub>& epub,
-                          const std::string& epubPath) {
+                          const std::string& epubPath, std::vector<Place>& places,
+                          const std::vector<std::string>& serverIds) {
   if (remote.xpath.empty()) return false;
   const KOReaderPosition ko{remote.xpath, remote.percentage};
-  InkOptimumPosition pos{};
-  if (isFb2Backed(epubPath))
-    pos = ProgressMapper::toInkOptimumFb2(epub, ko, epub->getCachePath());
-  else
-    pos = ProgressMapper::toInkOptimum(epub, ko);
-  if (pos.spineIndex < 0 || pos.spineIndex >= epub->getSpineItemsCount()) return false;
-  const int pageCount = std::max(1, pos.totalPages);
-  const float progress = static_cast<float>(std::clamp(pos.pageNumber, 0, pageCount - 1)) / static_cast<float>(pageCount);
+  int hintSpine = 0;
+  const size_t frag = remote.xpath.find("/body/DocFragment[");
+  if (frag != std::string::npos) hintSpine = std::max(0, atoi(remote.xpath.c_str() + frag + 18) - 1);
+  // The mapper needs a page count to place a position inside its chapter; give it the fraction scale.
+  const InkOptimumPosition pos =
+      isFb2Backed(epubPath)
+          ? ProgressMapper::toInkOptimumFb2(epub, ko, epub->getCachePath(), 0, bookmarkplaces::kScale)
+          : ProgressMapper::toInkOptimum(epub, ko, hintSpine, bookmarkplaces::kScale);
+  if (pos.spineIndex < 0 || pos.spineIndex >= epub->getSpineItemsCount() || pos.totalPages <= 0) return false;
+  const float progress =
+      std::clamp(static_cast<float>(pos.pageNumber) / static_cast<float>(pos.totalPages), 0.0f, 0.9999f);
+  const uint16_t spine = static_cast<uint16_t>(pos.spineIndex);
+  const uint16_t q = bookorbitbookmarks::quantize(progress);
+
+  for (const Bookmark& bm : store.getBookmarks()) {
+    const uint16_t localQ = bookorbitbookmarks::quantize(bm.progress);
+    if (bm.spineIndex != spine || !bookmarkplaces::isNear(localQ, q)) continue;
+    // Already bookmarked here. Take the server's identity unless the server also knows the local one.
+    const BookmarkWire mine = encodeBookmark(bm, epub, epubPath, places);
+    if (std::find(serverIds.begin(), serverIds.end(), mine.id) == serverIds.end()) {
+      bookmarkplaces::put(places, {spine, localQ, remote.id, remote.xpath});
+    }
+    return false;
+  }
+
   const std::string chapter = chapterTitleForSpine(epub, pos.spineIndex);
   const uint16_t para = pos.hasParagraphIndex ? pos.paragraphIndex : UINT16_MAX;
-  const auto result = store.addBookmark(static_cast<uint16_t>(pos.spineIndex), progress, pageCount, chapter.c_str(), para,
+  const auto result = store.addBookmark(spine, progress, bookmarkplaces::kScale, chapter.c_str(), para,
                                         remote.summary.c_str());
-  if (result == BookmarkStore::AddResult::LimitReached) return false;
+  if (result != BookmarkStore::AddResult::Added) return false;
+  bookmarkplaces::put(places, {spine, q, remote.id, remote.xpath});
   // The new bookmark is the last one. A server label fills an empty name only; a local name is never overwritten.
   if (remote.hasName && !remote.name.empty() && store.getBookmarks().back().name[0] == '\0') {
     store.renameBookmarkAt(store.getBookmarks().size() - 1, remote.name);
@@ -669,6 +716,7 @@ CrossPointExtendedSync::Result CrossPointExtendedSync::sync(const std::string& d
                                                              const std::string& epubPath,
                                                              GfxRenderer& renderer) {
   Result result;
+  (void)renderer;  // bookmarks are mapped without a page layout
   if (!KOREADER_STORE.usesCrossPointSyncServer() || documentHash.empty() || !epub) return result;
 
   freeink::SecureHttpClient http;
@@ -683,7 +731,8 @@ CrossPointExtendedSync::Result CrossPointExtendedSync::sync(const std::string& d
 
   std::vector<std::string> knownBookmarks;
   std::vector<std::string> knownClippings;
-  loadKnownIds(documentHash, knownBookmarks, knownClippings);
+  std::vector<Place> places;
+  loadKnownIds(documentHash, knownBookmarks, knownClippings, places);
 
   std::vector<std::string> finalBookmarkIds;
   std::vector<std::string> finalClippingIds;
@@ -695,7 +744,7 @@ CrossPointExtendedSync::Result CrossPointExtendedSync::sync(const std::string& d
     } else {
       std::vector<BookmarkWire> local;
       for (const auto& bm : localStore.getBookmarks()) {
-        BookmarkWire w = encodeBookmark(bm, epub, epubPath, renderer);
+        BookmarkWire w = encodeBookmark(bm, epub, epubPath, places);
         if (!w.id.empty()) local.push_back(std::move(w));
       }
       std::vector<std::string> currentIds;
@@ -707,18 +756,22 @@ CrossPointExtendedSync::Result CrossPointExtendedSync::sync(const std::string& d
       if (!fetchBookmarks(http, documentHash, remote, delta)) {
         result.bookmarksOk = false;
       } else {
+        std::vector<std::string> serverIds;
+        for (const auto& r : remote) {
+          if (!r.deleted) serverIds.push_back(r.id);
+        }
         for (const auto& r : remote) {
           if (containsId(locallyDeleted, r.id)) continue;  // local delete wins this round
           if (r.deleted) {
-            removeBookmarkById(localStore, r.id, epub, epubPath, renderer);
+            removeBookmarkById(localStore, r.id, epub, epubPath, places);
           } else if (!containsId(currentIds, r.id)) {
-            if (upsertRemoteBookmark(localStore, r, epub, epubPath)) currentIds.push_back(r.id);
+            if (upsertRemoteBookmark(localStore, r, epub, epubPath, places, serverIds)) currentIds.push_back(r.id);
           } else if (r.hasName && !r.name.empty()) {
             // Known bookmark: take the server's label only where the local one is empty.
             const auto& items = localStore.getBookmarks();
             for (size_t i = 0; i < items.size(); ++i) {
               if (items[i].name[0] != '\0') continue;
-              if (encodeBookmark(items[i], epub, epubPath, renderer).id == r.id) {
+              if (encodeBookmark(items[i], epub, epubPath, places).id == r.id) {
                 localStore.renameBookmarkAt(i, r.name);
                 break;
               }
@@ -729,7 +782,7 @@ CrossPointExtendedSync::Result CrossPointExtendedSync::sync(const std::string& d
         local.clear();
         currentIds.clear();
         for (const auto& bm : localStore.getBookmarks()) {
-          BookmarkWire w = encodeBookmark(bm, epub, epubPath, renderer);
+          BookmarkWire w = encodeBookmark(bm, epub, epubPath, places);
           if (!w.id.empty()) {
             currentIds.push_back(w.id);
             local.push_back(std::move(w));
@@ -741,6 +794,12 @@ CrossPointExtendedSync::Result CrossPointExtendedSync::sync(const std::string& d
           tomb.deleted = true;
           local.push_back(std::move(tomb));
         }
+        // Places of bookmarks that are gone are dropped: a new bookmark there gets a fresh identity.
+        bookmarkplaces::retain(places, [&](const uint16_t spine, const uint16_t q) {
+          return std::any_of(localStore.getBookmarks().begin(), localStore.getBookmarks().end(), [&](const Bookmark& b) {
+            return b.spineIndex == spine && bookorbitbookmarks::quantize(b.progress) == q;
+          });
+        });
         if (!putBookmarks(http, documentHash, local, delta)) result.bookmarksOk = false;
         if (result.bookmarksOk) {
           finalBookmarkIds = currentIds;
@@ -861,7 +920,7 @@ CrossPointExtendedSync::Result CrossPointExtendedSync::sync(const std::string& d
   // Only advance local delete-tracking state for categories that completed.
   if (!result.bookmarksOk) finalBookmarkIds = knownBookmarks;
   if (!result.clippingsOk) finalClippingIds = knownClippings;
-  if (!saveKnownIds(documentHash, finalBookmarkIds, finalClippingIds)) {
+  if (!saveKnownIds(documentHash, finalBookmarkIds, finalClippingIds, places)) {
     LOG_ERR(TAG, "Could not persist extended-sync state");
   }
   return result;

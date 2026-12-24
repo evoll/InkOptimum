@@ -878,3 +878,17 @@ Source: the two items left open after entries 91 and 94; the BookOrbit plugin AP
 - `inter_12_ipa_fallback` removed; SD reading fonts take missing phonetic glyphs from the 14 pt fallback, so at small
   reading sizes these glyphs look larger than before.
 - Native tests only; not tried on a device or a server.
+
+## 97. CrossPoint sync: bookmarks no longer go to the start of the chapter, 2026-12-24
+
+Source: the defect noted while fixing the same thing for BookOrbit (entry 93). `lib/KOReaderSync`.
+
+- Outside the reader no chapter is laid out, so both directions saw a page count of 0 or 1: uploaded bookmarks pointed at
+  the chapter start (with equal ids inside one chapter), downloaded ones landed there.
+- Positions are now mapped as a fraction of the chapter.
+- The server identity of a bookmark (id and xpointer) is stored per place in the sync state file (`bookmark_places`,
+  `BookmarkPlaces.h`) and reused; a bookmark received from the server keeps the server's id.
+- Migration needs no step: on the next sync the old chapter-start ids are no longer among the current ones, so they are
+  deleted on the server and the corrected ones are uploaded. Other devices on the same server follow.
+- Not repaired: bookmarks that earlier builds downloaded to a chapter start stay where they are on this device.
+- Native tests only (identity table); the sync itself was not run against a server.

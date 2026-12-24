@@ -1,0 +1,4 @@
+add_executable(BookmarkPlacesTest BookmarkPlacesTest.cpp)
+target_include_directories(BookmarkPlacesTest PRIVATE ${REPO_ROOT}/lib/KOReaderSync)
+target_link_libraries(BookmarkPlacesTest PRIVATE GTest::gtest_main)
+gtest_discover_tests(BookmarkPlacesTest)
