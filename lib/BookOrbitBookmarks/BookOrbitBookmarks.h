@@ -40,11 +40,13 @@ struct Record {
 
 uint16_t quantize(float progress);
 
-// Sidecar blob: "BOB2", u16 count, then per record spine u16, progressQ u16, epoch u32, flags u8, posLen u16, pos.
+// Sidecar blob: "BOB3", u8 flags, u16 count, then per record spine u16, progressQ u16, epoch u32, flags u8,
+// posLen u16, pos. `complete` (header flag) means every link the server holds for this device has a record here; only
+// then may a key list be called complete. The older "BOB2" layout (no header flags) is read as not complete.
 // An empty blob is a valid empty sidecar. `ok` is false for a foreign or torn blob, which must not be mistaken for
 // "this book never synced".
-std::vector<Record> parseSidecar(const std::string& blob, bool& ok);
-std::string serializeSidecar(const std::vector<Record>& records);
+std::vector<Record> parseSidecar(const std::string& blob, bool& ok, bool* complete = nullptr);
+std::string serializeSidecar(const std::vector<Record>& records, bool complete = false);
 
 int findRecord(const std::vector<Record>& records, uint16_t spine, uint16_t progressQ);
 int findByKey(const std::vector<Record>& records, const std::string& key);
@@ -52,12 +54,31 @@ int findByKey(const std::vector<Record>& records, const std::string& key);
 // Adds or replaces the record of (spine, progressQ). False when full or the position is unusable.
 bool putRecord(std::vector<Record>& records, const Record& record);
 
-// Drops records whose bookmark is gone (`keep` lists the (spine, progressQ) pairs that still exist locally).
+// A bookmark place: spine item and position inside it.
 struct Ref {
   uint16_t spine;
   uint16_t progressQ;
 };
-size_t retain(std::vector<Record>& records, const std::vector<Ref>& keep);
+bool contains(const std::vector<Ref>& refs, uint16_t spine, uint16_t progressQ);
+
+// The log of bookmarks the user deleted on the device, one "spine progressQ" pair per line.
+std::vector<Ref> parseDeletionLog(const std::string& text);
+std::string serializeDeletionLog(const std::vector<Ref>& refs);
+
+// Drops the records that were never uploaded and whose bookmark is gone. Records the server knows are kept even when
+// the bookmark is missing: absence alone is not a deletion (a lost bookmark file must not empty the server).
+void dropUnsentGone(std::vector<Record>& records, const std::vector<Ref>& local);
+
+// When the sidecar is full, makes room by forgetting sent records without a bookmark. True when anything was forgotten,
+// after which the sidecar is no longer complete.
+bool evictGone(std::vector<Record>& records, const std::vector<Ref>& local);
+
+struct Key {
+  std::string key;
+  std::string datetime;
+};
+// The keys of every record except those in `deleted`.
+std::vector<Key> keysWithout(const std::vector<Record>& records, const std::vector<Ref>& deleted);
 
 struct Change {
   std::string datetime;
@@ -66,11 +87,11 @@ struct Change {
 };
 
 // The first request for a book. `sidecar` is "new", "known" or "" (leave the field out: a server older than BookOrbit
-// 3.5 rejects it). This firmware never sends its key list and always says keysComplete=false: the server then skips
-// deletion processing, so a bookmark deleted here is never deleted there by accident.
+// 3.5 rejects it). With `keys` == nullptr the request says keysComplete=false and the server skips deletion processing.
+// With a list it says the list is complete: the server deletes every bookmark linked to this device that is not in it.
 std::string buildExchangeBody(const std::string& deviceId, const std::string& deviceModel, int64_t now,
                               const std::string& documentHash, const std::string& sidecar,
-                              const std::vector<Change>& changes);
+                              const std::vector<Change>& changes, const std::vector<Key>* keys = nullptr);
 
 struct IncomingAdd {
   uint32_t serverId = 0;

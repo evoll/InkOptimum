@@ -33,6 +33,7 @@ class KOReaderCredentialStore {
   bool sendMetadata = false;
   bool syncBookmarks = false;
   bool syncClippings = false;
+  bool deleteRemoteBookmarks = false;
   bool syncStats = false;
   bool syncOnSleep = false;
   KOReaderSyncBehavior syncBehavior = KOReaderSyncBehavior::SMART;
@@ -99,6 +100,9 @@ class KOReaderCredentialStore {
 
   void setSyncBookmarks(bool enabled) { syncBookmarks = enabled; }
   bool getSyncBookmarks() const { return syncBookmarks; }
+  // BookOrbit only, off by default: a bookmark the user deletes here is deleted on the server too.
+  void setDeleteRemoteBookmarks(bool enabled) { deleteRemoteBookmarks = enabled; }
+  bool getDeleteRemoteBookmarks() const { return deleteRemoteBookmarks; }
   void setSyncClippings(bool enabled) { syncClippings = enabled; }
   bool getSyncClippings() const { return syncClippings; }
   void setSyncStats(bool enabled) { syncStats = enabled; }

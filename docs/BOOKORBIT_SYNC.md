@@ -150,9 +150,17 @@ Highlights came later (section 9). Bookmarks were done first because their posit
   the book's bookmarks (or matched with an existing one on that page) and acknowledged with the identity this device minted for
   them (`exchange-ack`). A position that cannot be placed is left unacknowledged and is offered again. The identities are written to
   the SD card before the acknowledgment, so a lost acknowledgment never duplicates a bookmark.
-* **Deletions.** The key list is never sent as complete (`keysComplete: false`), so the server never deletes a bookmark because it is
-  missing here: **a bookmark deleted on the reader stays on the server** in this release. A bookmark deleted on the web is removed
-  here only when its identity is in the sidecar and marked as sent (this device uploaded or acknowledged it).
+* **Deletions.** A bookmark deleted on the web is removed here. In the other direction there is a separate switch,
+  "Delete bookmarks on server" (`deleteRemoteBookmarks`), **off by default**:
+  - Only a deletion the user makes (reader, bookmark lists, web page of the device, "delete all") is sent. It is logged in
+    `/.inkopt/bookorbit/del/`. A missing bookmark file, a reset or a deleted book never counts as a deletion.
+  - Turning the switch on clears the log, so earlier deletions are not sent.
+  - A key list is called complete only in a sync that has something to delete, and only for a sidecar known to hold all
+    of this device's links. A sidecar written by an earlier build is first exchanged once as `new` (nothing is deleted,
+    links are rebuilt), so its deletions go out with the following sync.
+  - Needs a server that advertises `sidecarState` (BookOrbit 3.5+); otherwise nothing is deleted.
+  - Moving or renaming a book before syncing loses the pending deletions (the bookmarks stay on the server).
+
 * Not verified against a live BookOrbit server or on a device. Please try it first on a test book and a test account.
 
 ## 9. Stage C2 as implemented (highlights, both ways), 2026-12-23

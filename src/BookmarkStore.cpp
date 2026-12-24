@@ -1,4 +1,5 @@
 #include "BookmarkStore.h"
+#include <BookOrbitBookmarks.h>
 
 #include "BookmarkAnchor.h"
 
@@ -381,13 +382,60 @@ void BookmarkStore::removeBookmarkForPage(uint16_t spineIndex, float pageProgres
   });
   if (it == bookmarks.end()) return;
 
+  logDeletion(*it);
   bookmarks.erase(it);
   dirty = true;
   saveToFile();
 }
 
-bool BookmarkStore::removeBookmarkAt(size_t index) {
+namespace {
+// Kept only on devices that have synced with BookOrbit (the directory exists then).
+constexpr char kOrbitDir[] = "/.inkopt/bookorbit";
+constexpr char kDeletionDir[] = "/.inkopt/bookorbit/del";
+constexpr size_t kMaxDeletionLogBytes = 2048;
+
+std::string deletionLogPath(const std::string& storeFilePath) {
+  const size_t slash = storeFilePath.find_last_of('/');
+  return std::string(kDeletionDir) + "/" + storeFilePath.substr(slash == std::string::npos ? 0 : slash + 1);
+}
+}  // namespace
+
+std::string BookmarkStore::readDeletionLog() const {
+  if (storeFilePath.empty()) return "";
+  const std::string path = deletionLogPath(storeFilePath);
+  if (!Storage.exists(path.c_str())) return "";
+  return std::string(Storage.readFile(path.c_str()).c_str());
+}
+
+void BookmarkStore::writeDeletionLog(const std::string& text) const {
+  if (storeFilePath.empty()) return;
+  const std::string path = deletionLogPath(storeFilePath);
+  if (text.empty()) {
+    if (Storage.exists(path.c_str())) Storage.remove(path.c_str());
+    return;
+  }
+  if (!Storage.ensureDirectoryExists(kDeletionDir)) return;
+  Storage.writeFile(path.c_str(), String(text.c_str()));
+}
+
+void BookmarkStore::clearDeletionLogs() {
+  if (!Storage.exists(kDeletionDir)) return;
+  for (const auto& name : Storage.listFiles(kDeletionDir, 500)) {
+    Storage.remove((std::string(kDeletionDir) + "/" + name.c_str()).c_str());
+  }
+}
+
+void BookmarkStore::logDeletion(const Bookmark& bookmark) const {
+  if (storeFilePath.empty() || !Storage.exists(kOrbitDir)) return;
+  std::string log = readDeletionLog();
+  if (log.size() >= kMaxDeletionLogBytes) return;  // a deletion that is not logged stays on the server
+  log += std::to_string(bookmark.spineIndex) + " " + std::to_string(bookorbitbookmarks::quantize(bookmark.progress)) + "\n";
+  writeDeletionLog(log);
+}
+
+bool BookmarkStore::removeBookmarkAt(size_t index, const bool byUser) {
   if (index >= bookmarks.size()) return false;
+  if (byUser) logDeletion(bookmarks[index]);
 
   bookmarks.erase(bookmarks.begin() + index);
   dirty = true;
@@ -445,6 +493,7 @@ void BookmarkStore::clearAll() {
     }
     LOG_DBG("BKS", "Bookmark file deleted");
   }
+  for (const Bookmark& bm : bookmarks) logDeletion(bm);
   bookmarks.clear();
   dirty = false;
 }

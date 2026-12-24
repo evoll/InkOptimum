@@ -863,3 +863,18 @@ PSRAM (X4 Classic, X4 Pro), where the whole mini-app heap now lives in PSRAM (51
 
 inkemu checks: all sections 101 ok / 46 differ before, 135 / 31 now (the runner now also provides helper files); section
 16 (`ctx.ui`) 30 of the 34 that run. Not tried on a device.
+
+## 96. Bookmark deletion to BookOrbit (opt-in) and one IPA fallback size, 2026-12-24
+
+Source: the two items left open after entries 91 and 94; the BookOrbit plugin API (`keys`, `keysComplete`,
+`sidecarState`), no server code used.
+
+- New switch "Delete bookmarks on server", off by default (`KOReaderCredentialStore`, settings screen, en/ru).
+- `BookmarkStore` logs the user's deletions per book; `BookOrbitBookmarkSync` sends a complete key list only when there
+  is something to delete. Sync-applied removals are not logged. Details: `BOOKORBIT_SYNC.md` section 8.
+- Sidecar format `BOB3` adds a "complete" flag; `BOB2` files are read and exchanged once as `new`. An older firmware
+  skips bookmark sync for a `BOB3` file instead of overwriting it.
+- Records of uploaded bookmarks are now kept when the bookmark is missing (absence is not a deletion).
+- `inter_12_ipa_fallback` removed; SD reading fonts take missing phonetic glyphs from the 14 pt fallback, so at small
+  reading sizes these glyphs look larger than before.
+- Native tests only; not tried on a device or a server.

@@ -86,7 +86,8 @@ Result sync(Session& session, const std::string& documentHash, const std::shared
     return r;
   }
   bool sidecarOk = true;
-  std::vector<bb::Record> records = bb::parseSidecar(blob, sidecarOk);
+  bool complete = false;
+  std::vector<bb::Record> records = bb::parseSidecar(blob, sidecarOk, &complete);
   if (!sidecarOk) {
     // A foreign or damaged sidecar is never overwritten silently: leave it for the user to look at.
     LOG_ERR(TAG, "sidecar is not in the expected format; bookmark sync skipped");
@@ -94,10 +95,19 @@ Result sync(Session& session, const std::string& documentHash, const std::shared
     return r;
   }
 
-  // Forget identities of bookmarks that no longer exist here (they stay on the server: see the header).
-  std::vector<bb::Ref> refs;
-  for (const Bookmark& bm : store.getBookmarks()) refs.push_back({bm.spineIndex, bb::quantize(bm.progress)});
-  bb::retain(records, refs);
+  std::vector<bb::Ref> local;
+  for (const Bookmark& bm : store.getBookmarks()) local.push_back({bm.spineIndex, bb::quantize(bm.progress)});
+  bb::dropUnsentGone(records, local);
+  if (bb::evictGone(records, local)) complete = false;
+
+  // The user's deletions on this device, without the places bookmarked again since.
+  const bool propagate = KOREADER_STORE.getDeleteRemoteBookmarks();
+  std::vector<bb::Ref> deletions;
+  if (propagate) {
+    for (const bb::Ref& ref : bb::parseDeletionLog(store.readDeletionLog())) {
+      if (!bb::contains(local, ref.spine, ref.progressQ)) deletions.push_back(ref);
+    }
+  }
 
   // Mint an identity for every bookmark that has none yet.
   size_t minted = 0;
@@ -136,12 +146,26 @@ Result sync(Session& session, const std::string& documentHash, const std::shared
   }
 
   // A book this device has never exchanged bookmarks for asks the server for everything it holds ("new": deletes
-  // nothing). Servers older than BookOrbit 3.5 reject the field, so it is only sent when advertised.
+  // nothing). The same is done once before deletions can be sent for a book whose sidecar may lack some of the server's
+  // links. Servers older than BookOrbit 3.5 reject the field, so it is only sent when advertised.
   std::string sidecarState;
-  if (!sidecarExisted && BookOrbitSync::supportsSidecarState(session)) sidecarState = "new";
+  bool sendKeys = false;
+  if (!sidecarExisted || propagate) {
+    if (BookOrbitSync::supportsSidecarState(session)) {
+      if (!sidecarExisted || !complete) {
+        sidecarState = "new";
+      } else {
+        for (const bb::Ref& ref : deletions) {
+          if (bb::findRecord(records, ref.spine, ref.progressQ) >= 0) sendKeys = true;
+        }
+        if (sendKeys) sidecarState = "known";  // deleting every bookmark must not read as a lost copy
+      }
+    }
+  }
+  const std::vector<bb::Key> keys = sendKeys ? bb::keysWithout(records, deletions) : std::vector<bb::Key>();
 
   const std::string body = bb::buildExchangeBody(deviceId(), SETTINGS.getEffectiveDeviceName(), now, documentHash,
-                                                 sidecarState, changes);
+                                                 sidecarState, changes, sendKeys ? &keys : nullptr);
   std::string replyText;
   int code = 0;
   if (!session.post("/plugin/bookmarks/exchange", body, replyText, code)) {
@@ -164,6 +188,17 @@ Result sync(Session& session, const std::string& documentHash, const std::shared
   for (const size_t i : changeRecords) records[i].sent = true;
   r.uploaded = static_cast<uint32_t>(changeRecords.size());
   r.morePending = reply.more;
+  if (sidecarState == "new") complete = true;
+  if (sendKeys) {
+    // The server has processed the deletions: forget those identities.
+    for (const bb::Ref& ref : deletions) {
+      const int idx = bb::findRecord(records, ref.spine, ref.progressQ);
+      if (idx >= 0) {
+        records.erase(records.begin() + idx);
+        ++r.deletedRemote;
+      }
+    }
+  }
 
   std::vector<bb::Applied> acks;
   std::vector<uint32_t> deletedIds;
@@ -187,6 +222,16 @@ Result sync(Session& session, const std::string& documentHash, const std::shared
     for (const Bookmark& bm : store.getBookmarks()) {
       if (bm.spineIndex == spine && std::fabs(bm.progress - progress) < kSamePlace) {
         q = bb::quantize(bm.progress);  // join the identity to the bookmark that is already there
+        haveLocal = true;
+        break;
+      }
+    }
+
+    // A bookmark the user has just deleted is not brought back: it is acknowledged, and deleted by the next sync.
+    for (const bb::Ref& ref : deletions) {
+      if (!haveLocal && ref.spine == spine &&
+          std::abs(static_cast<int>(ref.progressQ) - static_cast<int>(q)) < static_cast<int>(kSamePlace * kFractionScale)) {
+        q = ref.progressQ;
         haveLocal = true;
         break;
       }
@@ -231,7 +276,7 @@ Result sync(Session& session, const std::string& documentHash, const std::shared
       const auto& list = store.getBookmarks();
       for (size_t i = 0; i < list.size(); ++i) {
         if (list[i].spineIndex == rec.spine && bb::quantize(list[i].progress) == rec.progressQ) {
-          if (store.removeBookmarkAt(i)) ++r.removed;
+          if (store.removeBookmarkAt(i, false)) ++r.removed;
           break;
         }
       }
@@ -242,10 +287,19 @@ Result sync(Session& session, const std::string& documentHash, const std::shared
 
   // The identities are written before the acknowledgment: if the ack is lost the server offers the same entries again
   // and they are found in the sidecar instead of being added twice.
-  if (!BookOrbitSync::writeSidecar(sidecarPath(documentHash, ".bmk"), bb::serializeSidecar(records))) {
+  if (!BookOrbitSync::writeSidecar(sidecarPath(documentHash, ".bmk"), bb::serializeSidecar(records, complete))) {
     LOG_ERR(TAG, "sidecar could not be written");
     r.ok = false;
     return r;
+  }
+  if (propagate) {
+    // Keep the deletions that still have an identity (the server may hold them); the rest are settled.
+    std::vector<bb::Ref> pending;
+    // With more server changes waiting, a deleted bookmark may still be offered: keep the whole log until then.
+    for (const bb::Ref& ref : deletions) {
+      if (reply.more || bb::findRecord(records, ref.spine, ref.progressQ) >= 0) pending.push_back(ref);
+    }
+    store.writeDeletionLog(bb::serializeDeletionLog(pending));
   }
   const std::string ackBody =
       bb::buildAckBody(deviceId(), SETTINGS.getEffectiveDeviceName(), now, documentHash, acks, deletedIds);
@@ -253,8 +307,9 @@ Result sync(Session& session, const std::string& documentHash, const std::shared
     LOG_ERR(TAG, "bookmarks/exchange-ack failed: HTTP %d", code);
     r.ok = false;
   }
-  LOG_INF(TAG, "bookmarks: uploaded=%u added=%u removed=%u more=%d", static_cast<unsigned>(r.uploaded),
-          static_cast<unsigned>(r.added), static_cast<unsigned>(r.removed), r.morePending ? 1 : 0);
+  LOG_INF(TAG, "bookmarks: uploaded=%u added=%u removed=%u deletedRemote=%u more=%d",
+          static_cast<unsigned>(r.uploaded), static_cast<unsigned>(r.added), static_cast<unsigned>(r.removed),
+          static_cast<unsigned>(r.deletedRemote), r.morePending ? 1 : 0);
   return r;
 }
 

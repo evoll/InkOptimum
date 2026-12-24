@@ -1208,3 +1208,4 @@ STR_SD_DO_NOT_REMOVE: "Не вынимайте карту и не выключа
 STR_SD_FORMAT_OK: "Карта отформатирована"
 STR_SD_FORMAT_FAILED: "Не удалось отформатировать"
 STR_SD_FORMAT_FAILED_HINT: "Повторите или используйте другую карту"
+STR_DELETE_REMOTE_BOOKMARKS: "Удалять закладки на сервере"

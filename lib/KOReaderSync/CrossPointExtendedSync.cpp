@@ -237,7 +237,7 @@ bool removeBookmarkById(BookmarkStore& store, const std::string& targetId, const
   const auto& items = store.getBookmarks();
   for (size_t i = 0; i < items.size(); ++i) {
     const BookmarkWire wire = encodeBookmark(items[i], epub, epubPath, renderer);
-    if (!wire.id.empty() && wire.id == targetId) return store.removeBookmarkAt(i);
+    if (!wire.id.empty() && wire.id == targetId) return store.removeBookmarkAt(i, false);
   }
   return true;
 }

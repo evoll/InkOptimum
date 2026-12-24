@@ -170,8 +170,6 @@ EpdFontFamily ui10BoldFamily(&ui10BoldFont, &ui10BoldFont);
 EpdFontFamily ui12BoldFamily(&ui12BoldFont, &ui12BoldFont);
 EpdFontFamily ui14BoldFamily(&ui14BoldFont, &ui14BoldFont);
 
-EpdFont ipaFallback12Font(&inter_12_ipa_fallback);
-EpdFontFamily ipaFallback12Family(&ipaFallback12Font);
 
 EpdFont ipaFallback14Font(&inter_14_ipa_fallback);
 EpdFontFamily ipaFallback14Family(&ipaFallback14Font);
@@ -998,13 +996,12 @@ void setupDisplayAndFonts(bool seamless = false) {
   renderer.insertFont(UI_12_FONT_ID, ui12FontFamily);
   renderer.insertFont(UI_14_FONT_ID, ui14FontFamily);
   renderer.insertFont(SMALL_FONT_ID, smallFontFamily);
-  renderer.insertFont(IPA_FALLBACK_12_FONT_ID, ipaFallback12Family);
   renderer.insertFont(IPA_FALLBACK_14_FONT_ID, ipaFallback14Family);
   renderer.insertFont(BITTER_12_FONT_ID, bitter12Family);
 
   // Missing glyphs in a user reading font are drawn from the IPA-capable
   // built-in Inter fallback. Normal glyphs stay in the selected book font.
-  renderer.setMissingGlyphFallbackFonts(IPA_FALLBACK_12_FONT_ID, IPA_FALLBACK_14_FONT_ID);
+  renderer.setMissingGlyphFallbackFonts(IPA_FALLBACK_14_FONT_ID, IPA_FALLBACK_14_FONT_ID);
   // Chinese/Japanese/Korean interface text (and the language names in the language list) borrows its
   // ideographs from the SD reading font; with no CJK font loaded those characters show as missing glyphs.
   renderer.setUiCjkEnabled(true);

@@ -22,6 +22,7 @@ struct Result {
   uint32_t uploaded = 0;  // local bookmarks sent to the server
   uint32_t added = 0;     // bookmarks created on the web and added here
   uint32_t removed = 0;   // bookmarks deleted on the web and removed here
+  uint32_t deletedRemote = 0;  // bookmarks deleted here and reported to the server
   bool morePending = false;
 };
 

@@ -7,6 +7,8 @@
 
 #include <cstring>
 
+#include "BookmarkStore.h"
+
 #include "KOReaderAuthActivity.h"
 #include "KOReaderCredentialStore.h"
 #include "KOReaderProfileStore.h"
@@ -25,11 +27,12 @@ std::string trimCredentialField(std::string value) {
   return value.substr(start, end - start);
 }
 
-constexpr int MENU_ITEMS = 11;
+constexpr int MENU_ITEMS = 12;
 const StrId menuNames[MENU_ITEMS] = {StrId::STR_USERNAME, StrId::STR_PASSWORD, StrId::STR_SYNC_SERVER_URL,
                                      StrId::STR_DOCUMENT_MATCHING, StrId::STR_SEND_DOCUMENT_METADATA,
                                      StrId::STR_BOOKMARKS, StrId::STR_CLIPPINGS, StrId::STR_READING_STATS,
-                                     StrId::STR_SYNC_ON_SLEEP, StrId::STR_AUTHENTICATE, StrId::STR_KO_PROFILE};
+                                     StrId::STR_SYNC_ON_SLEEP, StrId::STR_AUTHENTICATE, StrId::STR_KO_PROFILE,
+                                     StrId::STR_DELETE_REMOTE_BOOKMARKS};
 }  // namespace
 
 void KOReaderSettingsActivity::onEnter() {
@@ -158,6 +161,13 @@ void KOReaderSettingsActivity::handleSelection() {
     // Server profile: cycle through the profiles created in the web settings.
     KOREADER_PROFILES.activateNext();
     requestUpdate();
+  } else if (selectedIndex == 11) {
+    const bool enable = !KOREADER_STORE.getDeleteRemoteBookmarks();
+    // Only deletions made from now on are sent, not ones from before the switch was turned on.
+    if (enable) BookmarkStore::clearDeletionLogs();
+    KOREADER_STORE.setDeleteRemoteBookmarks(enable);
+    KOREADER_STORE.saveToFile();
+    requestUpdate();
   }
 }
 
@@ -203,6 +213,8 @@ void KOReaderSettingsActivity::render(RenderLock&&) {
         } else if (index == 10) {
           const auto& name = KOREADER_PROFILES.activeName();
           return name.empty() ? std::string(tr(STR_NOT_SET)) : name;
+        } else if (index == 11) {
+          return KOREADER_STORE.getDeleteRemoteBookmarks() ? std::string(tr(STR_YES)) : std::string(tr(STR_NO));
         }
         return std::string(tr(STR_NOT_SET));
       },

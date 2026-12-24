@@ -100,12 +100,52 @@ TEST(BookOrbitBookmarks, CapIsEnforced) {
   EXPECT_TRUE(putRecord(v, rec(3, 0, 1800000001, true, "/body/y")));  // replacing is still fine
 }
 
-TEST(BookOrbitBookmarks, RetainDropsDeletedBookmarks) {
+TEST(BookOrbitBookmarks, OnlyUnsentRecordsAreForgottenWithTheirBookmark) {
   std::vector<Record> v{rec(1, 10, 1800000000, true, "/a"), rec(2, 20, 1800000000, true, "/b"),
                         rec(3, 30, 1800000000, false, "/c")};
-  EXPECT_EQ(retain(v, {{1, 10}, {3, 30}}), 1u);
+  dropUnsentGone(v, {{1, 10}});
   ASSERT_EQ(v.size(), 2u);
-  EXPECT_EQ(v[1].spine, 3);
+  EXPECT_EQ(v[1].spine, 2);  // the server has it: a missing bookmark alone is not a deletion
+  EXPECT_FALSE(evictGone(v, {{1, 10}}));
+}
+
+TEST(BookOrbitBookmarks, AFullSidecarForgetsGoneRecords) {
+  std::vector<Record> v;
+  for (size_t i = 0; i < kMaxRecords; ++i) {
+    ASSERT_TRUE(putRecord(v, rec(static_cast<uint16_t>(i), 0, 1800000000, true, "/body/x")));
+  }
+  EXPECT_TRUE(evictGone(v, {{0, 0}}));
+  EXPECT_EQ(v.size(), 1u);
+}
+
+TEST(BookOrbitBookmarks, DeletionLogRoundTripsAndIgnoresATornLine) {
+  const auto refs = parseDeletionLog("1 10\n2 20\n1 10\njunk\n3 3");
+  ASSERT_EQ(refs.size(), 2u);
+  EXPECT_EQ(serializeDeletionLog(refs), "1 10\n2 20\n");
+}
+
+TEST(BookOrbitBookmarks, CompleteFlagIsKeptAndTheOldLayoutIsNotComplete) {
+  const std::vector<Record> v{rec(1, 10, 1800000000, true, "/a")};
+  bool ok = false;
+  bool complete = false;
+  parseSidecar(serializeSidecar(v, true), ok, &complete);
+  EXPECT_TRUE(ok);
+  EXPECT_TRUE(complete);
+  std::string old = serializeSidecar(v, true);
+  old = "BOB2" + old.substr(5);
+  EXPECT_EQ(parseSidecar(old, ok, &complete).size(), 1u);
+  EXPECT_TRUE(ok);
+  EXPECT_FALSE(complete);
+}
+
+TEST(BookOrbitBookmarks, KeyListLeavesOutDeletedBookmarks) {
+  const std::vector<Record> v{rec(1, 10, 1800000000, true, "/a"), rec(2, 20, 1800000000, false, "/b")};
+  const auto keys = keysWithout(v, {{1, 10}});
+  ASSERT_EQ(keys.size(), 1u);
+  EXPECT_EQ(keys[0].key, identityKey(keys[0].datetime, "/b"));
+  const std::string body = buildExchangeBody("d", "m", 0, std::string(32, 'a'), "known", {}, &keys);
+  EXPECT_NE(body.find("\"keysComplete\":true"), std::string::npos);
+  EXPECT_NE(body.find(keys[0].key), std::string::npos);
 }
 
 TEST(BookOrbitBookmarks, FindByKeyUsesTheMintedIdentity) {

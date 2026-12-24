@@ -18,6 +18,7 @@ bool save(const KOReaderCredentialStore& store, const char* path) {
   doc["matchMethod"] = static_cast<uint8_t>(store.getMatchMethod());
   doc["sendMetadata"] = store.getSendMetadata();
   doc["syncBookmarks"] = store.getSyncBookmarks();
+  doc["deleteRemoteBookmarks"] = store.getDeleteRemoteBookmarks();
   doc["syncClippings"] = store.getSyncClippings();
   doc["syncStats"] = store.getSyncStats();
   doc["syncOnSleep"] = store.getSyncOnSleep();
@@ -85,6 +86,7 @@ bool load(KOReaderCredentialStore& store, const char* json, bool* needsResave) {
   // the already-stable progress sync path byte-for-byte unchanged until the
   // user explicitly enables bookmarks/clippings/stats.
   store.setSyncBookmarks(doc["syncBookmarks"] | false);
+  store.setDeleteRemoteBookmarks(doc["deleteRemoteBookmarks"] | false);
   store.setSyncClippings(doc["syncClippings"] | false);
   store.setSyncStats(doc["syncStats"] | false);
   store.setSyncOnSleep(doc["syncOnSleep"] | false);

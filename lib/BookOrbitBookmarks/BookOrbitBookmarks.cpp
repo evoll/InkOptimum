@@ -190,16 +190,18 @@ uint16_t quantize(float progress) {
   return q >= 10000.0f ? 10000 : static_cast<uint16_t>(q);
 }
 
-std::vector<Record> parseSidecar(const std::string& blob, bool& ok) {
+std::vector<Record> parseSidecar(const std::string& blob, bool& ok, bool* complete) {
   std::vector<Record> out;
   ok = true;
+  if (complete) *complete = false;
   if (blob.empty()) return out;
-  if (blob.size() < 6 || std::memcmp(blob.data(), "BOB2", 4) != 0) {
+  const bool v3 = blob.size() >= 7 && std::memcmp(blob.data(), "BOB3", 4) == 0;
+  if (!v3 && (blob.size() < 6 || std::memcmp(blob.data(), "BOB2", 4) != 0)) {
     ok = false;
     return out;
   }
-  const size_t count = get16(blob.data() + 4);
-  size_t off = 6;
+  size_t off = v3 ? 7 : 6;
+  const size_t count = get16(blob.data() + off - 2);
   if (count > kMaxRecords) {
     ok = false;
     return out;
@@ -228,11 +230,13 @@ std::vector<Record> parseSidecar(const std::string& blob, bool& ok) {
     ok = false;
     return {};
   }
+  if (complete && v3) *complete = (static_cast<uint8_t>(blob[4]) & 1) != 0;
   return out;
 }
 
-std::string serializeSidecar(const std::vector<Record>& records) {
-  std::string s = "BOB2";
+std::string serializeSidecar(const std::vector<Record>& records, bool complete) {
+  std::string s = "BOB3";
+  s.push_back(static_cast<char>(complete ? 1 : 0));
   put16(s, static_cast<uint16_t>(std::min(records.size(), kMaxRecords)));
   for (size_t i = 0; i < records.size() && i < kMaxRecords; ++i) {
     const Record& r = records[i];
@@ -273,27 +277,77 @@ bool putRecord(std::vector<Record>& records, const Record& record) {
   return true;
 }
 
-size_t retain(std::vector<Record>& records, const std::vector<Ref>& keep) {
+bool contains(const std::vector<Ref>& refs, uint16_t spine, uint16_t progressQ) {
+  return std::any_of(refs.begin(), refs.end(),
+                     [&](const Ref& r) { return r.spine == spine && r.progressQ == progressQ; });
+}
+
+std::vector<Ref> parseDeletionLog(const std::string& text) {
+  std::vector<Ref> out;
+  size_t at = 0;
+  while (at < text.size()) {
+    size_t end = text.find('\n', at);
+    if (end == std::string::npos) break;  // a torn last line is ignored
+    unsigned spine = 0;
+    unsigned q = 0;
+    const std::string line = text.substr(at, end - at);
+    if (std::sscanf(line.c_str(), "%u %u", &spine, &q) == 2 && spine <= 0xFFFF && q <= 0xFFFF &&
+        !contains(out, static_cast<uint16_t>(spine), static_cast<uint16_t>(q))) {
+      out.push_back({static_cast<uint16_t>(spine), static_cast<uint16_t>(q)});
+    }
+    at = end + 1;
+  }
+  return out;
+}
+
+std::string serializeDeletionLog(const std::vector<Ref>& refs) {
+  std::string s;
+  for (const Ref& r : refs) s += std::to_string(r.spine) + " " + std::to_string(r.progressQ) + "\n";
+  return s;
+}
+
+void dropUnsentGone(std::vector<Record>& records, const std::vector<Ref>& local) {
+  records.erase(std::remove_if(records.begin(), records.end(),
+                               [&](const Record& r) { return !r.sent && !contains(local, r.spine, r.progressQ); }),
+                records.end());
+}
+
+bool evictGone(std::vector<Record>& records, const std::vector<Ref>& local) {
+  if (records.size() < kMaxRecords) return false;
   const size_t before = records.size();
   records.erase(std::remove_if(records.begin(), records.end(),
-                               [&](const Record& r) {
-                                 return std::none_of(keep.begin(), keep.end(), [&](const Ref& k) {
-                                   return k.spine == r.spine && k.progressQ == r.progressQ;
-                                 });
-                               }),
+                               [&](const Record& r) { return !contains(local, r.spine, r.progressQ); }),
                 records.end());
-  return before - records.size();
+  return records.size() != before;
+}
+
+std::vector<Key> keysWithout(const std::vector<Record>& records, const std::vector<Ref>& deleted) {
+  std::vector<Key> out;
+  out.reserve(records.size());
+  for (const Record& r : records) {
+    if (contains(deleted, r.spine, r.progressQ)) continue;
+    const std::string datetime = formatDateTime(r.epoch);
+    out.push_back({identityKey(datetime, r.pos), datetime});
+  }
+  return out;
 }
 
 std::string buildExchangeBody(const std::string& deviceId, const std::string& deviceModel, int64_t now,
                               const std::string& documentHash, const std::string& sidecar,
-                              const std::vector<Change>& changes) {
+                              const std::vector<Change>& changes, const std::vector<Key>* keys) {
   JsonDocument doc;
   deviceFields(doc, deviceId, deviceModel, now);
   JsonObject book = doc["books"].add<JsonObject>();
   book["hash"] = documentHash;
-  book["keysComplete"] = false;
-  book["keys"].to<JsonArray>();
+  book["keysComplete"] = keys != nullptr;
+  JsonArray keyList = book["keys"].to<JsonArray>();
+  if (keys) {
+    for (const Key& k : *keys) {
+      JsonObject e = keyList.add<JsonObject>();
+      e["k"] = k.key;
+      e["dt"] = k.datetime;
+    }
+  }
   if (!sidecar.empty()) book["sidecarState"] = sidecar;
   JsonArray list = book["changes"].to<JsonArray>();
   for (const Change& c : changes) {

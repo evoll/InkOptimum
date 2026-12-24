@@ -9,7 +9,7 @@ App partition 6 553 600 bytes; used ≈ 93.9 % after Bitter. Largest objects (si
 | `de_trie_data` (German hyphenation) | 201 KB | Not to the SD card on ESP32-C3: SD packs are read into RAM whole (`HyphenationPack::kMaxFileSize` = 160 KB), the C3 has no room for 200 KB. Would need streaming trie access first. |
 | `FilesPageHtml` | 89 KB | Already gzip-compressed (`Content-Encoding: gzip`). |
 | Inter 14 / 12 / 11 / 10 / 8 bitmaps and kern matrices | ≈ 420 KB together | UI fonts, all sizes in use (`applyUiTextSize` steps up one size). |
-| `inter_14_ipa_fallback` + `inter_12_ipa_fallback` | ≈ 150 KB | Fallback for dictionary phonetics; dropping one size would show missing glyphs. Candidate if the dictionary pronunciation line can use one size. |
+| `inter_14_ipa_fallback` | ≈ 75 KB | Phonetics fallback for SD reading fonts. The 12 pt copy was removed on 2026-12-24; SD fonts of every size now borrow from the 14 pt one. |
 | DejaVu Sans 12 + Bitter 12 (8 files) | ≈ 250 KB | Built-in reading fonts for use without an SD card; removing one family frees ≈ 100 KB. |
 | `LogoPng` | 4 KB | Web-page logo, re-encoded to 32 colours (was 45 KB), visually identical. |
 | `ru_trie_data`, `en_trie_data`, `sv_trie_data` | 32 + 26 + 23 KB | Built-in languages. |
@@ -18,7 +18,7 @@ App partition 6 553 600 bytes; used ≈ 93.9 % after Bitter. Largest objects (si
 
 Realistic options, cheapest first:
 1. ~~Re-encode `LogoPng`~~ done: 46 KB → 4 KB.
-2. Use one IPA fallback size: ≈ 50–70 KB, needs a look at the dictionary screen on a device.
+2. ~~Use one IPA fallback size~~: done (14 pt kept).
 3. Stream the German trie from the SD card (new reader, no RAM copy): 200 KB, a task of its own.
 4. Choose one of the two built-in reading fonts (DejaVu or Bitter): ≈ 100 KB.
 

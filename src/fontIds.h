@@ -5,7 +5,6 @@
 #define UI_12_FONT_ID (614158182)
 #define UI_14_FONT_ID (1885183657)
 #define SMALL_FONT_ID (-1620540724)
-#define IPA_FALLBACK_12_FONT_ID (12025120)
 #define IPA_FALLBACK_14_FONT_ID (14025140)
 #define BITTER_12_FONT_ID (854543599)
 
@@ -16,6 +15,5 @@ static_assert(UI_12_FONT_ID != 0, "Font ID collision with sentinel");
 static_assert(UI_14_FONT_ID != 0, "Font ID collision with sentinel");
 static_assert(SMALL_FONT_ID != 0, "Font ID collision with sentinel");
 
-static_assert(IPA_FALLBACK_12_FONT_ID != 0, "Font ID collision with sentinel");
 static_assert(IPA_FALLBACK_14_FONT_ID != 0, "Font ID collision with sentinel");
 static_assert(BITTER_12_FONT_ID != 0, "Font ID collision with sentinel");

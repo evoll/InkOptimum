@@ -47,7 +47,12 @@ class BookmarkStore {
   AddResult addBookmark(uint16_t spineIndex, float progress, int pageCount, const char* chapterTitle,
                         uint16_t paragraphIndex = UINT16_MAX, const char* snippet = nullptr);
   void removeBookmarkForPage(uint16_t spineIndex, float pageProgress, int pageCount);
-  bool removeBookmarkAt(size_t index);
+  // `byUser` = false for removals a sync applies: only the user's own deletions are logged for BookOrbit.
+  bool removeBookmarkAt(size_t index, bool byUser = true);
+  // The deletion log of the loaded book ("" when there is none) and its rewrite.
+  std::string readDeletionLog() const;
+  void writeDeletionLog(const std::string& text) const;
+  static void clearDeletionLogs();
   // Sets (or clears, when `name` is empty after normalisation) the user name of a bookmark.
   bool renameBookmarkAt(size_t index, const std::string& name);
   // Gives a legacy bookmark (no paragraph anchor) the anchor of the page it was opened on; see BookmarkAnchor.h.
@@ -91,6 +96,7 @@ class BookmarkStore {
   bool readFromFile();
   bool readFromFile(const std::string& path, std::vector<Bookmark>& out, bool& needsRewrite) const;
   bool writeToFile() const;
+  void logDeletion(const Bookmark& bookmark) const;
 };
 
 #define BOOKMARKS BookmarkStore::getInstance()
