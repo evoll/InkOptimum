@@ -1,5 +1,7 @@
 #include "ClippingListActivity.h"
 
+#include <BookOrbitHighlights.h>
+
 #include <GfxRenderer.h>
 #include <I18n.h>
 
@@ -7,6 +9,7 @@
 #include <cstdio>
 #include <utility>
 #include <vector>
+#include "ClippingNoteActivity.h"
 #include "MappedInputManager.h"
 #include "activities/util/ConfirmationActivity.h"
 #include "components/UITheme.h"
@@ -22,6 +25,22 @@ ClippingJumpResult jumpTo(const Clipping& clip) {
 }  // namespace
 
 namespace {
+const char* colorName(const std::string& color) {
+  struct Name {
+    const char* key;
+    StrId id;
+  };
+  static constexpr Name kNames[] = {
+      {"red", StrId::STR_COLOR_RED},       {"orange", StrId::STR_COLOR_ORANGE}, {"yellow", StrId::STR_COLOR_YELLOW},
+      {"green", StrId::STR_COLOR_GREEN},   {"olive", StrId::STR_COLOR_OLIVE},   {"cyan", StrId::STR_COLOR_CYAN},
+      {"blue", StrId::STR_COLOR_BLUE},     {"purple", StrId::STR_COLOR_PURPLE}, {"gray", StrId::STR_COLOR_GRAY},
+  };
+  for (const Name& n : kNames) {
+    if (color == n.key) return I18N.get(n.id);
+  }
+  return "";
+}
+
 constexpr int ROW_HEIGHT = 78;
 constexpr int LIST_GAP = 6;
 constexpr unsigned long DELETE_HOLD_MS = 1000;
@@ -65,7 +84,33 @@ std::string singleLineSnippet(const char* text) {
 void ClippingListActivity::onEnter() {
   Activity::onEnter();
   selectedIndex_ = 0;
+  notes_ = store_.readNotes();
   requestUpdate(true);
+}
+
+const clippingnotes::Note* ClippingListActivity::noteOf(const Clipping& clip) const {
+  const int at = clippingnotes::find(notes_, clip.spineIndex, clip.timestamp, bookorbithighlights::textHash(clip.text));
+  return at < 0 ? nullptr : &notes_[static_cast<size_t>(at)];
+}
+
+void ClippingListActivity::open(const Clipping& clip) {
+  const clippingnotes::Note* note = noteOf(clip);
+  if (!note || note->note.empty()) {
+    setResult(jumpTo(clip));
+    finish();
+    return;
+  }
+  const ClippingJumpResult jump = jumpTo(clip);
+  startActivityForResult(
+      std::make_unique<ClippingNoteActivity>(renderer, mappedInput, clip.text, note->note, colorName(note->color)),
+      [this, jump](const ActivityResult& result) {
+        if (result.isCancelled) {
+          requestUpdate();
+          return;
+        }
+        setResult(jump);
+        finish();
+      });
 }
 
 int ClippingListActivity::pageItems() const {
@@ -134,9 +179,7 @@ void ClippingListActivity::loop() {
       return;
     }
     if (!clips.empty() && selectedIndex_ >= 0 && selectedIndex_ < static_cast<int>(clips.size())) {
-      const auto& clip = clips[static_cast<size_t>(selectedIndex_)];
-      setResult(jumpTo(clip));
-      finish();
+      open(clips[static_cast<size_t>(selectedIndex_)]);
     }
     return;
   }
@@ -179,9 +222,7 @@ void ClippingListActivity::loop() {
       const int index = pageStart + row;
       if (row >= 0 && row < perPage && index >= 0 && index < total) {
         selectedIndex_ = index;
-        const auto& clip = clips[static_cast<size_t>(selectedIndex_)];
-        setResult(jumpTo(clip));
-        finish();
+        open(clips[static_cast<size_t>(selectedIndex_)]);
         return;
       }
     }
@@ -226,8 +267,11 @@ void ClippingListActivity::render(RenderLock&&) {
       const auto snippet =
           renderer.truncatedText(UI_10_FONT_ID, flattened.c_str(), renderer.getScreenWidth() - 38);
       renderer.drawText(UI_10_FONT_ID, 18, y + 6, snippet.c_str(), !selected);
-      const char* chapter = clip.chapterTitle[0] ? clip.chapterTitle : tr(STR_UNKNOWN_CHAPTER);
-      const auto chapterText = renderer.truncatedText(SMALL_FONT_ID, chapter, renderer.getScreenWidth() - 120);
+      const clippingnotes::Note* note = noteOf(clip);
+      std::string chapter = clip.chapterTitle[0] ? clip.chapterTitle : tr(STR_UNKNOWN_CHAPTER);
+      const char* color = note ? colorName(note->color) : "";
+      if (*color) chapter = std::string(color) + " · " + chapter;
+      const auto chapterText = renderer.truncatedText(SMALL_FONT_ID, chapter.c_str(), renderer.getScreenWidth() - 120);
       renderer.drawText(SMALL_FONT_ID, 18, y + 34, chapterText.c_str(), !selected);
       char page[32];
       if (clip.unplaced()) {
@@ -242,7 +286,14 @@ void ClippingListActivity::render(RenderLock&&) {
                  static_cast<unsigned>(std::max<uint16_t>(clip.pageCount, 1)));
       }
       renderer.drawText(SMALL_FONT_ID, renderer.getScreenWidth() - 88, y + 34, page, !selected);
-      renderer.drawText(SMALL_FONT_ID, 18, y + 55, tr(STR_CLIPPING_DELETE_HINT), !selected);
+      if (note && !note->note.empty()) {
+        const std::string line = std::string(tr(STR_NOTE_PREFIX)) + " " + singleLineSnippet(note->note.c_str());
+        renderer.drawText(SMALL_FONT_ID, 18, y + 55,
+                          renderer.truncatedText(SMALL_FONT_ID, line.c_str(), renderer.getScreenWidth() - 38).c_str(),
+                          !selected);
+      } else {
+        renderer.drawText(SMALL_FONT_ID, 18, y + 55, tr(STR_CLIPPING_DELETE_HINT), !selected);
+      }
     }
   }
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), clips.empty() ? "" : tr(STR_OPEN),

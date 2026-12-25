@@ -892,3 +892,30 @@ Source: the defect noted while fixing the same thing for BookOrbit (entry 93). `
   deleted on the server and the corrected ones are uploaded. Other devices on the same server follow.
 - Not repaired: bookmarks that earlier builds downloaded to a chapter start stay where they are on this device.
 - Native tests only (identity table); the sync itself was not run against a server.
+
+## 98. BookOrbit: highlight colour and note shown on the reader, live check, 2026-12-24
+
+Source: user request. `lib/BookOrbitHighlights`, `lib/KOReaderSync`, `src/ClippingStore`, `src/activities/reader`.
+
+- The colour and note that the server sends with a highlight are kept in `/.inkopt/clipping_notes/<store name>`
+  (`ClippingNotes`, format CLN1; 1 KB per note, 24 KB per book). The highlight store format is unchanged.
+- Highlight list: colour name before the chapter, a "Note: ..." line for entries with a note. Such an entry opens a new
+  screen with the quote and the note (paging; Confirm or tap goes to the place, Back returns to the list).
+- Notes follow web edits, are pruned with their highlights, and are written before the server is acknowledged.
+- Limit: highlights synced by an earlier build get their note only after it is edited on the web. Notes cannot be
+  written or edited on the reader.
+- New `test/bookorbit_live`: our protocol libraries against a real BookOrbit server (not part of ctest). Run on
+  2026-12-24 against a locally built server: 34 of 34 checks passed. Device code (storage, Wi-Fi, TLS, UI) is not covered.
+
+## 99. Remaining unlocked drawing from result handlers (possible hangs), 2026-12-25
+
+Source: audit after the earlier shelf hang fix (the user reported hangs). `src/activities`.
+
+- Toasts in Recent Books (list and grid), File Browser, Shelves and Home search, and the Library "scanning" message,
+  drew and refreshed the display without `RenderLock` while the render task could be drawing. All now take the lock.
+- Found by reading the code; the hang was not reproduced here (no device).
+
+## 100. Code audit and upstream review, 2026-12-25
+
+Documents only: `docs/AUDIT_2026-12-25.md`, `docs/UPSTREAM_REVIEW_2026-12-25.md`, `docs/UPSTREAM_SYNC.md`.
+No code changed by this entry.

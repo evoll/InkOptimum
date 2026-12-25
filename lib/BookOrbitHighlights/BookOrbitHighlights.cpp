@@ -175,7 +175,7 @@ void ReplyReader::takeEntry(const std::string& list) {
     return;
   }
   JsonDocument filter;
-  for (const char* f : {"serverId", "version", "datetime", "datetimeUpdated", "key", "pos0", "text"}) filter[f] = true;
+  for (const char* f : {"serverId", "version", "datetime", "datetimeUpdated", "key", "pos0", "text", "color", "note"}) filter[f] = true;
   JsonDocument doc;
   if (deserializeJson(doc, entry, DeserializationOption::Filter(filter)) != DeserializationError::Ok) return;
   Incoming in;
@@ -186,6 +186,8 @@ void ReplyReader::takeEntry(const std::string& list) {
   in.key = doc["key"] | "";
   in.pos0 = doc["pos0"] | "";
   in.text = clipText(doc["text"] | "", kMaxText);
+  in.color = clipText(doc["color"] | "", 16);
+  in.note = clipText(doc["note"] | "", 1024);
   if (in.serverId == 0) return;
   std::vector<Incoming>* into = nullptr;
   size_t limit = 0;

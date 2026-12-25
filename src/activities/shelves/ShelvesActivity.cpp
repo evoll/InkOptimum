@@ -1,5 +1,6 @@
 #include "ShelvesActivity.h"
 
+#include "activities/RenderLock.h"
 #include <Arduino.h>
 #include <GfxRenderer.h>
 #include <HalStorage.h>
@@ -84,7 +85,10 @@ void ShelvesActivity::createShelf() {
                            if (r.isCancelled) return;
                            const int idx = store_.create(std::get<KeyboardResult>(r.data).text);
                            if (idx < 0) {
-                             BookActions::drawToast(renderer, tr(STR_SHELF_BAD_NAME));
+                             {
+                               RenderLock toastLock(*this);  // result handlers run beside the render task
+                               BookActions::drawToast(renderer, tr(STR_SHELF_BAD_NAME));
+                             }
                              delay(900);
                              return;
                            }
@@ -102,7 +106,10 @@ void ShelvesActivity::renameShelf(const size_t index) {
                            if (store_.rename(index, std::get<KeyboardResult>(r.data).text)) {
                              save();
                            } else {
-                             BookActions::drawToast(renderer, tr(STR_SHELF_BAD_NAME));
+                             {
+                               RenderLock toastLock(*this);  // result handlers run beside the render task
+                               BookActions::drawToast(renderer, tr(STR_SHELF_BAD_NAME));
+                             }
                              delay(900);
                            }
                          });

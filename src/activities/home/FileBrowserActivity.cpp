@@ -1,6 +1,7 @@
 #include "util/ShelfFile.h"
 #include "FileBrowserActivity.h"
 
+#include "activities/RenderLock.h"
 #include <Arduino.h>
 #include <BoardConfig.h>
 #include <FsHelpers.h>
@@ -729,7 +730,10 @@ void FileBrowserActivity::showFileActionMenu(const std::string& entry, bool igno
                                        if (!BookActions::clearBookCache(fullPath)) {
                                          LOG_ERR("FileBrowser", "Failed to clear book cache for: %s", fullPath.c_str());
                                        } else {
-                                         BookActions::drawToast(renderer, tr(STR_BOOK_CACHE_DELETED));
+                                         {
+                                           RenderLock toastLock(*this);  // result handlers run beside the render task
+                                           BookActions::drawToast(renderer, tr(STR_BOOK_CACHE_DELETED));
+                                         }
                                          delay(1000);
                                        }
                                      }
@@ -747,7 +751,10 @@ void FileBrowserActivity::showFileActionMenu(const std::string& entry, bool igno
                     if (!BookActions::deleteBookStats(fullPath)) {
                       LOG_ERR("FileBrowser", "Failed to delete book stats for: %s", fullPath.c_str());
                     } else {
-                      BookActions::drawToast(renderer, tr(STR_BOOK_STATS_DELETED));
+                      {
+                        RenderLock toastLock(*this);  // result handlers run beside the render task
+                        BookActions::drawToast(renderer, tr(STR_BOOK_STATS_DELETED));
+                      }
                       delay(1000);
                     }
                   }

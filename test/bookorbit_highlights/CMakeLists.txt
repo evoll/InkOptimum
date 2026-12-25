@@ -16,6 +16,7 @@ endif()
 add_executable(BookOrbitHighlightsTest
   BookOrbitHighlightsTest.cpp
   ${REPO_ROOT}/lib/BookOrbitHighlights/BookOrbitHighlights.cpp
+  ${REPO_ROOT}/lib/BookOrbitHighlights/ClippingNotes.cpp
   ${REPO_ROOT}/lib/BookOrbitHighlights/HighlightResolver.cpp
   ${REPO_ROOT}/lib/BookOrbitBookmarks/BookOrbitBookmarks.cpp
   ${REPO_ROOT}/lib/Utf8/Utf8.cpp

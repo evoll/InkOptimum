@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ClippingNotes.h>
+
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -50,6 +52,11 @@ class ClippingStore {
   bool replaceAt(size_t index, const Clipping& clipping);
   void clearAll();
 
+  // Colour and note of this book's highlights (from a sync server), in a file of their own. They are read on demand:
+  // together they can be too large to keep in memory while reading.
+  std::vector<clippingnotes::Note> readNotes() const;
+  bool writeNotes(const std::vector<clippingnotes::Note>& notes) const;
+
   // Scans /.inkopt/clippings/ and lists every book that has clippings (header only, no record parsing).
   static bool getAllClippedBooks(std::vector<ClippedBookEntry>& out);
 
@@ -70,6 +77,7 @@ class ClippingStore {
   std::string storePath_;
 
   bool save() const;
+  void dropNote(const Clipping& clipping) const;
   bool load();
   bool appendKindleExport(const Clipping& clipping) const;
   static std::string makeStorePath(const std::string& filePath, const std::string& bookType);

@@ -63,6 +63,7 @@ void LibraryActivity::onEnter() {
   const bool hadCache = !LIBRARY_INDEX.books().empty();
   if (!hadCache) {
     // First scan can take a few seconds on a big card: say so.
+    RenderLock lock(*this);
     renderer.clearScreen();
     renderer.drawCenteredText(UI_10_FONT_ID, renderer.getScreenHeight() / 2, tr(STR_LIB_SCANNING));
     renderer.displayBuffer();

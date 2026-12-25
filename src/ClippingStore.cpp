@@ -1,5 +1,7 @@
 #include "ClippingStore.h"
 
+#include <BookOrbitHighlights.h>
+
 #include <HalStorage.h>
 #include <Logging.h>
 #include <Serialization.h>
@@ -241,6 +243,7 @@ ClippingStore::AddResult ClippingStore::add(const Clipping& clipping) {
       clippings_.insert(clippings_.begin() + static_cast<std::ptrdiff_t>(index), removed);
       return AddResult::SaveFailed;
     }
+    dropNote(removed);
     return AddResult::RemovedExisting;
   }
 
@@ -254,10 +257,69 @@ ClippingStore::AddResult ClippingStore::add(const Clipping& clipping) {
   return AddResult::Added;
 }
 
+namespace {
+constexpr char kNotesDir[] = "/.inkopt/clipping_notes";
+
+std::string notesPath(const std::string& storePath) {
+  const size_t slash = storePath.find_last_of('/');
+  return std::string(kNotesDir) + "/" + storePath.substr(slash == std::string::npos ? 0 : slash + 1);
+}
+}  // namespace
+
+std::vector<clippingnotes::Note> ClippingStore::readNotes() const {
+  if (storePath_.empty()) return {};
+  const std::string path = notesPath(storePath_);
+  FsFile file;
+  if (!Storage.exists(path.c_str()) || !Storage.openFileForRead("CLIP", path, file)) return {};
+  const size_t size = file.size();
+  if (size == 0 || size > clippingnotes::kMaxFile) {
+    file.close();
+    return {};
+  }
+  std::string blob(size, '\0');
+  const bool ok = readFixed(file, &blob[0], size);
+  file.close();
+  return ok ? clippingnotes::parse(blob) : std::vector<clippingnotes::Note>{};
+}
+
+bool ClippingStore::writeNotes(const std::vector<clippingnotes::Note>& notes) const {
+  if (storePath_.empty()) return false;
+  const std::string path = notesPath(storePath_);
+  if (notes.empty()) {
+    if (Storage.exists(path.c_str())) Storage.remove(path.c_str());
+    return true;
+  }
+  if (!Storage.ensureDirectoryExists(kNotesDir)) return false;
+  const std::string blob = clippingnotes::serialize(notes);
+  const std::string tmp = path + ".tmp";
+  FsFile file;
+  if (!Storage.openFileForWrite("CLIP", tmp, file)) return false;
+  bool ok = writeFixed(file, blob.data(), blob.size());
+  ok = file.close() && ok;
+  if (!ok) {
+    Storage.remove(tmp.c_str());
+    return false;
+  }
+  if (Storage.exists(path.c_str())) Storage.remove(path.c_str());
+  return Storage.rename(tmp.c_str(), path.c_str());
+}
+
+void ClippingStore::dropNote(const Clipping& clipping) const {
+  std::vector<clippingnotes::Note> notes = readNotes();
+  const int at = clippingnotes::find(notes, clipping.spineIndex, clipping.timestamp,
+                                     bookorbithighlights::textHash(clipping.text));
+  if (at < 0) return;
+  notes.erase(notes.begin() + at);
+  writeNotes(notes);
+}
+
 bool ClippingStore::removeAt(const size_t index) {
   if (index >= clippings_.size()) return false;
+  const Clipping removed = clippings_[index];
   clippings_.erase(clippings_.begin() + static_cast<std::ptrdiff_t>(index));
-  return save();
+  if (!save()) return false;
+  dropNote(removed);
+  return true;
 }
 
 bool ClippingStore::replaceAt(const size_t index, const Clipping& clipping) {
@@ -300,4 +362,5 @@ bool ClippingStore::upsertFromSync(const Clipping& clipping) {
 void ClippingStore::clearAll() {
   clippings_.clear();
   save();
+  writeNotes({});
 }

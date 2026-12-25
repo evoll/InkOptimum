@@ -4,6 +4,7 @@
 #include <algorithm>
 
 #include "BookOrbitHighlights.h"
+#include "ClippingNotes.h"
 #include "HighlightResolver.h"
 
 namespace bh = bookorbithighlights;
@@ -174,4 +175,42 @@ TEST(Bodies, ExchangeNeverClaimsACompleteKeyList) {
   EXPECT_EQ(d["books"][0]["keys"].as<JsonArray>().size(), 0u);
   EXPECT_STREQ(d["books"][0]["changes"][0]["drawer"], "lighten");
   EXPECT_EQ(bh::buildAckBody("i", "m", 1, "h", {}, {}), "");
+}
+
+TEST(ClippingNotes, RoundTripAndRemoval) {
+  std::vector<clippingnotes::Note> notes;
+  EXPECT_TRUE(clippingnotes::set(notes, {1, 100, 7, "green", "Первая\nзаметка"}));
+  EXPECT_TRUE(clippingnotes::set(notes, {2, 200, 8, "", "second"}));
+  auto back = clippingnotes::parse(clippingnotes::serialize(notes));
+  ASSERT_EQ(back.size(), 2u);
+  EXPECT_EQ(back[0].note, "Первая\nзаметка");
+  EXPECT_EQ(back[0].color, "green");
+  EXPECT_TRUE(clippingnotes::set(back, {1, 100, 7, "", ""}));
+  EXPECT_EQ(back.size(), 1u);
+}
+
+TEST(ClippingNotes, LimitsAndDamage) {
+  std::vector<clippingnotes::Note> notes;
+  EXPECT_TRUE(clippingnotes::set(notes, {1, 1, 1, "", std::string(5000, 'x')}));
+  EXPECT_EQ(notes[0].note.size(), clippingnotes::kMaxNote);
+  size_t stored = 1;
+  while (clippingnotes::set(notes, {1, static_cast<uint32_t>(stored + 1), 1, "", std::string(1000, 'y')})) ++stored;
+  EXPECT_LE(clippingnotes::serialize(notes).size(), clippingnotes::kMaxFile);
+  std::string blob = clippingnotes::serialize(notes);
+  EXPECT_EQ(clippingnotes::parse(blob.substr(0, blob.size() - 3)).size(), stored - 1);
+  EXPECT_TRUE(clippingnotes::parse("junk").empty());
+}
+
+TEST(BookOrbitHighlights, ReplyCarriesColourAndNote) {
+  const std::string hash(32, 'a');
+  const std::string body = "{\"results\":[{\"hash\":\"" + hash +
+                           "\",\"toApply\":{\"add\":[{\"serverId\":3,\"version\":1,\"datetime\":\"2026-12-24 10:00:00\","
+                           "\"pos0\":\"/p\",\"text\":\"t\",\"color\":\"blue\",\"note\":\"n\"}],\"edit\":[],\"delete\":[]},"
+                           "\"more\":false}],\"unmatched\":[]}";
+  bookorbithighlights::ReplyReader reader(hash);
+  reader.feed(reinterpret_cast<const uint8_t*>(body.data()), body.size());
+  const auto reply = reader.take();
+  ASSERT_EQ(reply.adds.size(), 1u);
+  EXPECT_EQ(reply.adds[0].color, "blue");
+  EXPECT_EQ(reply.adds[0].note, "n");
 }

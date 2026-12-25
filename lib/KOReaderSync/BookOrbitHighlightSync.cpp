@@ -202,13 +202,28 @@ Result sync(Session& session, const std::string& documentHash, const std::shared
   std::vector<bh::AckApplied> acks;
   std::vector<uint32_t> deletedIds;
 
+  // Colour and note travel with the highlight and are kept beside the clippings.
+  std::vector<clippingnotes::Note> notes = store.readNotes();
+  bool notesChanged = false;
+  auto keepNote = [&notes, &notesChanged](const bh::Record& rec, const bh::Incoming& in) {
+    clippingnotes::Note note{rec.spine, rec.stamp, rec.textHash, clippingnotes::isPlain(in.color) ? "" : in.color,
+                             in.note};
+    const int at = clippingnotes::find(notes, rec.spine, rec.stamp, rec.textHash);
+    const bool same = at < 0 ? note.color.empty() && note.note.empty()
+                             : notes[static_cast<size_t>(at)].color == note.color &&
+                                   notes[static_cast<size_t>(at)].note == note.note;
+    if (!same && clippingnotes::set(notes, std::move(note))) notesChanged = true;
+  };
+
   for (const bh::Incoming& in : reply.adds) {
     int64_t epoch = 0;
     if (!bookorbitbookmarks::parseDateTime(in.datetime, epoch) ||
         bookorbitbookmarks::formatDateTime(epoch) != in.datetime) {
       continue;
     }
-    if (bh::findByKey(records, bookorbitbookmarks::identityKey(in.datetime, in.pos0)) >= 0) {
+    const int known = bh::findByKey(records, bookorbitbookmarks::identityKey(in.datetime, in.pos0));
+    if (known >= 0) {
+      keepNote(records[static_cast<size_t>(known)], in);
       acks.push_back({in.serverId, in.version, ""});  // applied earlier; the acknowledgment was lost
       continue;
     }
@@ -245,6 +260,7 @@ Result sync(Session& session, const std::string& documentHash, const std::shared
       records.push_back(recordFor(clip, static_cast<uint32_t>(epoch), in.pos0, true));
       ++r.added;
     }
+    keepNote(records.back(), in);
     acks.push_back({in.serverId, in.version, ""});
   }
 
@@ -266,11 +282,16 @@ Result sync(Session& session, const std::string& documentHash, const std::shared
           std::memset(clip.text, 0, sizeof(clip.text));
           std::memcpy(clip.text, in.text.data(), std::min(in.text.size(), sizeof(clip.text) - 1));
           if (!store.replaceAt(static_cast<size_t>(at), clip)) continue;
+          const int old = clippingnotes::find(notes, rec.spine, rec.stamp, rec.textHash);
+          if (old >= 0) {
+            notes.erase(notes.begin() + old);
+            notesChanged = true;
+          }
           rec.textHash = bh::textHash(clip.text);
         }
       }
     }
-    // Colour and note changes have nothing to change on this device.
+    if (idx >= 0) keepNote(records[static_cast<size_t>(idx)], in);
     acks.push_back({in.serverId, in.version, in.datetimeUpdated});
   }
 
@@ -289,6 +310,24 @@ Result sync(Session& session, const std::string& documentHash, const std::shared
     deletedIds.push_back(in.serverId);
   }
 
+  // Deletions above went through removeAt, which drops their notes from the card: drop them here too before writing.
+  if (notesChanged) {
+    notes.erase(std::remove_if(notes.begin(), notes.end(),
+                               [&store](const clippingnotes::Note& n) {
+                                 return std::none_of(store.getClippings().begin(), store.getClippings().end(),
+                                                     [&n](const Clipping& clip) {
+                                                       return clip.spineIndex == n.spine && clip.timestamp == n.stamp &&
+                                                              bh::textHash(clip.text) == n.textHash;
+                                                     });
+                               }),
+                notes.end());
+    // Not acknowledged when it cannot be written: the server offers the changes again.
+    if (!store.writeNotes(notes)) {
+      LOG_ERR(TAG, "notes could not be written");
+      r.ok = false;
+      return r;
+    }
+  }
   if (!BookOrbitSync::writeSidecar(path, bh::serializeSidecar(records))) {
     LOG_ERR(TAG, "sidecar could not be written");
     r.ok = false;

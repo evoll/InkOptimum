@@ -224,3 +224,8 @@ Candidates from papyrix: `8f3d0b9` report unsaved bookmarks, `8466de8` incomplet
 interrupted-save protection, FB2/EPUB parsing fixes.
 BookOrbit server changes that matter for the highlight exchange (not written yet): no length limit on annotation text
 and note, capability `annotationExchangeLongText`, fixes for merged and deeply nested highlights.
+
+## 2026-12-25 review
+Heads: crosspoint `f4462c7`, witchhunt `55623b5`, papyrix `417d63d`, CrossInk `ad113c70`, Paperio `d4deb76a`,
+freeink-sdk `4aee76c` (pin unchanged), bookorbit `bea51b4`, inkmod `93f433c`. Nothing taken in this pass; findings and
+candidates: docs/UPSTREAM_REVIEW_2026-12-25.md and docs/AUDIT_2026-12-25.md.

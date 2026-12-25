@@ -184,3 +184,11 @@ Not tried on a device or against a server.
 * **Limits to check on real books:** a highlight repeated near the same place may be marked twice; one that shares less
   than 16 letters with a page is not drawn on that page; the web interface may show text cut to 512 bytes for long
   highlights made on the reader.
+
+## 10. Colour and notes on the reader, and the live check, 2026-12-24
+
+- The highlight list shows the colour name and the note; an entry with a note opens a screen with the quote and note.
+- Highlights synced before this update show a note only after that note is edited on the web.
+- `test/bookorbit_live` ran the protocol libraries against a local BookOrbit server: login, progress both ways, page
+  statistics, sweeps, bookmarks both ways with deletions, highlights both ways with colour, note and web deletion
+  (34/34). Not covered: device code, TLS, Wi-Fi, screens.

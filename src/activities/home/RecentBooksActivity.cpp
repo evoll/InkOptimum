@@ -1,6 +1,7 @@
 #include "util/ShelfFile.h"
 #include "RecentBooksActivity.h"
 
+#include "activities/RenderLock.h"
 #include <Arduino.h>
 #include <GfxRenderer.h>
 #include <HalStorage.h>
@@ -242,7 +243,10 @@ void RecentBooksActivity::showBookActionMenu(const size_t bookIndex, const bool 
                     if (!BookActions::clearBookCache(book.path)) {
                       LOG_ERR("RBA", "Failed to clear book cache for: %s", book.path.c_str());
                     } else {
-                      BookActions::drawToast(renderer, tr(STR_BOOK_CACHE_DELETED));
+                      {
+                        RenderLock toastLock(*this);  // result handlers run beside the render task
+                        BookActions::drawToast(renderer, tr(STR_BOOK_CACHE_DELETED));
+                      }
                       delay(1000);
                     }
                   }
@@ -258,7 +262,10 @@ void RecentBooksActivity::showBookActionMenu(const size_t bookIndex, const bool 
                     if (!BookActions::deleteBookStats(book.path)) {
                       LOG_ERR("RBA", "Failed to delete book stats for: %s", book.path.c_str());
                     } else {
-                      BookActions::drawToast(renderer, tr(STR_BOOK_STATS_DELETED));
+                      {
+                        RenderLock toastLock(*this);  // result handlers run beside the render task
+                        BookActions::drawToast(renderer, tr(STR_BOOK_STATS_DELETED));
+                      }
                       delay(1000);
                     }
                   }
@@ -271,7 +278,10 @@ void RecentBooksActivity::showBookActionMenu(const size_t bookIndex, const bool 
           case FileBrowserAction::ToggleCompleted: {
             bool completed = false;
             if (BookActions::toggleEpubCompleted(book.path, book.title, completed)) {
-              BookActions::drawToast(renderer, completed ? tr(STR_MARKED_FINISHED) : tr(STR_MARKED_UNFINISHED));
+              {
+                RenderLock toastLock(*this);  // result handlers run beside the render task
+                BookActions::drawToast(renderer, completed ? tr(STR_MARKED_FINISHED) : tr(STR_MARKED_UNFINISHED));
+              }
               delay(1000);
             }
             reloadAfterBookAction();

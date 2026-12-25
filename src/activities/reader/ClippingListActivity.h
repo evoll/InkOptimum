@@ -21,6 +21,11 @@ class ClippingListActivity final : public Activity {
   bool longPressHandled_ = false;
   ButtonNavigator navigator_;
 
+  std::vector<clippingnotes::Note> notes_;  // colour and note from a sync server
+
+  const clippingnotes::Note* noteOf(const Clipping& clip) const;
+  // Jumps to the highlight, showing its note first when it has one.
+  void open(const Clipping& clip);
   int pageItems() const;
   void openDeleteMenu(bool ignoreInitialConfirmRelease);
 };

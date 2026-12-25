@@ -62,6 +62,8 @@ struct Incoming {
   std::string key;  // edits and deletions
   std::string pos0;
   std::string text;
+  std::string color;
+  std::string note;  // "" when there is none
 };
 
 struct Reply {

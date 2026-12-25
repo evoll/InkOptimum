@@ -1,5 +1,6 @@
 #include "HomeActivity.h"
 
+#include "activities/RenderLock.h"
 #include <Arduino.h>
 #include <Bitmap.h>
 #include <Epub.h>
@@ -2267,7 +2268,10 @@ void HomeActivity::onSearchFilesOpen() {
           // from, so a brief non-blocking message beats making the user
           // press a button to dismiss a button-shaped question that was
           // never really a question.
-          BookActions::drawToast(renderer, tr(STR_SEARCH_NO_RESULTS));
+          {
+            RenderLock toastLock(*this);  // result handlers run beside the render task
+            BookActions::drawToast(renderer, tr(STR_SEARCH_NO_RESULTS));
+          }
           delay(1000);
           requestUpdate();
           // Straight back into another search attempt instead of home -
