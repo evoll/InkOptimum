@@ -1515,7 +1515,14 @@
       state.activeSocket = socket;
       socket.binaryType = 'arraybuffer';
       let complete = false;
-      socket.onopen = () => socket.send(`START:${file.name}:${file.size}:${targetPath}`);
+      socket.onopen = async () => {
+        try {
+          const response = await fetch('/api/ws-token', {cache: 'no-store'});
+          const token = response.ok ? (await response.text()).trim() : '';
+          if (token) socket.send(`AUTH:${token}`);
+        } catch (_) { /* answered with ERROR:Unauthorized, then retried over HTTP */ }
+        socket.send(`START:${file.name}:${file.size}:${targetPath}`);
+      };
       socket.onmessage = async event => {
         const message = String(event.data || '');
         if (message === 'READY') {

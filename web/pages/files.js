@@ -4706,6 +4706,15 @@ function uploadTransportBasename(file) {
   return nfcName((slash >= 0 ? raw.slice(slash + 1) : raw) || 'book');
 }
 
+// With a web password set the upload socket needs a token; without one the answer is empty.
+async function authenticateUploadSocket(socket) {
+  try {
+    const response = await fetch('/api/ws-token', { cache: 'no-store' });
+    const token = response.ok ? (await response.text()).trim() : '';
+    if (token) socket.send(`AUTH:${token}`);
+  } catch (_) { /* the server answers ERROR:Unauthorized and the upload reports it */ }
+}
+
 function uploadFileWebSocket(file, onProgress, onComplete, onError, targetPath) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(getWsUrl());
@@ -4716,7 +4725,8 @@ function uploadFileWebSocket(file, onProgress, onComplete, onError, targetPath) 
 
     ws.binaryType = 'arraybuffer';
 
-    ws.onopen = function() {
+    ws.onopen = async function() {
+      await authenticateUploadSocket(ws);
       const uploadName = uploadTransportBasename(file);
       console.log('[WS] Connected, starting upload:', uploadName);
       // Never send webkitRelativePath/folder components as the filename.

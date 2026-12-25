@@ -20,6 +20,7 @@
 #include <Logging.h>
 #include <WiFi.h>
 #include <ZipFile.h>
+#include <esp_random.h>
 #include <esp_task_wdt.h>
 
 #include <fcntl.h>
@@ -174,6 +175,10 @@ unsigned long wsUploadStartTime = 0;
 bool wsUploadInProgress = false;
 uint8_t wsUploadClientNum = 255;  // 255 = no active upload client
 size_t wsLastProgressSent = 0;
+// With a web password set, a WebSocket client must first send "AUTH:<token>", where the token comes from the
+// password protected GET /api/ws-token. The browser does not send its Basic credentials to port 81.
+char wsToken[33] = "";
+bool wsAuthed[WEBSOCKETS_SERVER_CLIENT_MAX] = {};
 String wsLastCompleteName;
 size_t wsLastCompleteSize = 0;
 unsigned long wsLastCompleteAt = 0;
@@ -322,6 +327,11 @@ void InkOptimumWebServer::begin() {
   server->on("/style.css", HTTP_GET, [this] { handleStyleCss(); });
   server->on("/logo.png", HTTP_GET, [this] { handleLogo(); });
 
+  for (size_t i = 0; i < 32; i += 8) snprintf(wsToken + i, 9, "%08lx", static_cast<unsigned long>(esp_random()));
+  server->on("/api/ws-token", HTTP_GET, [this] {
+    server->sendHeader("Cache-Control", "no-store");
+    server->send(200, "text/plain", SETTINGS.webPassword[0] == '\0' ? "" : wsToken);
+  });
   server->on("/api/status", HTTP_GET, [this] { handleStatus(); });
   server->on("/api/diagnostics", HTTP_GET, [this] { handleDiagnostics(); });
   server->on("/api/files", HTTP_GET, [this] { handleFileListData(); });
@@ -465,6 +475,7 @@ void InkOptimumWebServer::abortWsUpload(const char* tag) {
   String filePath = wsUploadPath;
   if (!filePath.endsWith("/")) filePath += "/";
   filePath += wsUploadFileName;
+  filePath += kUploadTempSuffix;
   if (Storage.remove(filePath.c_str())) {
     LOG_DBG(tag, "Deleted incomplete upload: %s", filePath.c_str());
   } else {
@@ -1745,12 +1756,12 @@ void InkOptimumWebServer::handleGetSettings() const {
         return true;
       case SettingType::STRING:
         doc["type"] = "string";
-        if (setting.stringGetter) {
-          doc["value"] = setting.stringGetter();
-        } else if (setting.stringMaxLen > 0 && !setting.obfuscated) {
-          doc["value"] = reinterpret_cast<const char*>(&SETTINGS) + setting.stringOffset;
-        } else if (setting.obfuscated) {
+        if (setting.obfuscated) {
           doc["value"] = "";  // never echo credentials
+        } else if (setting.stringGetter) {
+          doc["value"] = setting.stringGetter();
+        } else if (setting.stringMaxLen > 0) {
+          doc["value"] = reinterpret_cast<const char*>(&SETTINGS) + setting.stringOffset;
         }
         return true;
       default:
@@ -2259,6 +2270,7 @@ void InkOptimumWebServer::onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* 
       break;
 
     case WStype_CONNECTED: {
+      if (num < WEBSOCKETS_SERVER_CLIENT_MAX) wsAuthed[num] = false;
       LOG_DBG("WS", "Client %u connected", num);
       break;
     }
@@ -2266,7 +2278,15 @@ void InkOptimumWebServer::onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* 
     case WStype_TEXT: {
       // Parse control messages
       String msg = String((char*)payload);
+      if (msg.startsWith("AUTH:")) {
+        if (num < WEBSOCKETS_SERVER_CLIENT_MAX) wsAuthed[num] = msg.substring(5) == wsToken;
+        break;
+      }
       LOG_DBG("WS", "Text from client %u: %s", num, msg.c_str());
+      if (SETTINGS.webPassword[0] != '\0' && (num >= WEBSOCKETS_SERVER_CLIENT_MAX || !wsAuthed[num])) {
+        wsServer->sendTXT(num, "ERROR:Unauthorized");
+        break;
+      }
 
       if (msg.startsWith("START:")) {
         // Reject any START while an upload is already active to prevent
@@ -2319,15 +2339,14 @@ void InkOptimumWebServer::onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* 
           LOG_DBG("WS", "Starting upload: %s (%d bytes) to %s", wsUploadFileName.c_str(), wsUploadSize,
                   filePath.c_str());
 
-          // Check if file exists and remove it
+          // Written beside the target and renamed when complete: a dropped connection keeps the old file.
+          const String tempPath = filePath + kUploadTempSuffix;
           resetTaskWatchdogIfSubscribed();
-          if (Storage.exists(filePath.c_str())) {
-            Storage.remove(filePath.c_str());
-          }
+          Storage.remove(tempPath.c_str());
 
           // Open file for writing
           resetTaskWatchdogIfSubscribed();
-          if (!Storage.openFileForWrite("WS", filePath, wsUploadFile)) {
+          if (!Storage.openFileForWrite("WS", tempPath, wsUploadFile)) {
             wsServer->sendTXT(num, "ERROR:Failed to create file");
             wsUploadInProgress = false;
             wsUploadClientNum = 255;
@@ -2339,6 +2358,11 @@ void InkOptimumWebServer::onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* 
           if (wsUploadSize == 0) {
             // Explicit close() required: file-scope global persists beyond function scope
             wsUploadFile.close();
+            if (!FileReplace::replace(Storage, tempPath.c_str(), filePath.c_str())) {
+              Storage.remove(tempPath.c_str());
+              wsServer->sendTXT(num, "ERROR:Failed to save file");
+              break;
+            }
             wsLastCompleteName = wsUploadFileName;
             wsLastCompleteSize = 0;
             wsLastCompleteAt = millis();
@@ -2398,6 +2422,17 @@ void InkOptimumWebServer::onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* 
         wsUploadInProgress = false;
         wsUploadClientNum = 255;
 
+        String filePath = wsUploadPath;
+        if (!filePath.endsWith("/")) filePath += "/";
+        filePath += wsUploadFileName;
+        const String tempPath = filePath + kUploadTempSuffix;
+        if (!FileReplace::replace(Storage, tempPath.c_str(), filePath.c_str())) {
+          Storage.remove(tempPath.c_str());
+          wsServer->sendTXT(num, "ERROR:Failed to save file");
+          wsLastProgressSent = 0;
+          break;
+        }
+
         wsLastCompleteName = wsUploadFileName;
         wsLastCompleteSize = wsUploadSize;
         wsLastCompleteAt = millis();
@@ -2409,9 +2444,6 @@ void InkOptimumWebServer::onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* 
                 elapsed, kbps);
 
         // Clear epub cache to prevent stale metadata issues when overwriting files
-        String filePath = wsUploadPath;
-        if (!filePath.endsWith("/")) filePath += "/";
-        filePath += wsUploadFileName;
         clearBookCachePreservingUserState(filePath.c_str());
 
         wsServer->sendTXT(num, "DONE");

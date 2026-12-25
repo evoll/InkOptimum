@@ -1,4 +1,5 @@
 #include "BookmarkStore.h"
+#include <FileReplace.h>
 #include <BookOrbitBookmarks.h>
 
 #include "BookmarkAnchor.h"
@@ -88,6 +89,9 @@ bool mergeBookmarks(std::vector<Bookmark>& dst, const std::vector<Bookmark>& src
 }
 
 bool deleteBookmarkStorePath(const std::string& path, const std::string& reasonTag) {
+  // A leftover "<file>.old" from an interrupted save would bring deleted bookmarks back.
+  const std::string backup = path + ".old";
+  if (Storage.exists(backup.c_str())) Storage.remove(backup.c_str());
   if (!Storage.exists(path.c_str())) {
     return true;
   }
@@ -242,6 +246,11 @@ bool BookmarkStore::loadForBook(const std::string& filePath, const std::string& 
 
   storeFilePath = currentStoreFilePathForBook(filePath, bookType);
   const std::string legacyStoreFilePath = legacyStoreFilePathForBook(filePath, bookType);
+  // A power cut between the two renames of a save leaves only "<file>.old": the previous complete version.
+  const std::string backupPath = storeFilePath + ".old";
+  if (!Storage.exists(storeFilePath.c_str()) && Storage.exists(backupPath.c_str())) {
+    Storage.rename(backupPath.c_str(), storeFilePath.c_str());
+  }
   const bool hasCurrentFile = Storage.exists(storeFilePath.c_str());
   const bool hasLegacyFile = legacyStoreFilePath != storeFilePath && Storage.exists(legacyStoreFilePath.c_str());
 
@@ -250,6 +259,7 @@ bool BookmarkStore::loadForBook(const std::string& filePath, const std::string& 
       for (const auto& name : Storage.listFiles(BOOKMARKS_DIR)) {
         BookmarkFileHeader header;
         const std::string fullPath = std::string(BOOKMARKS_DIR) + "/" + name.c_str();
+        if (name.endsWith(".old")) continue;
         if (!readBookmarkFileHeader(fullPath, name.c_str(), header)) continue;
         if (header.bookType != bookType || header.count == 0 || Storage.exists(header.path.c_str())) continue;
         if (!title.empty() && !header.title.empty() && header.title != title) continue;
@@ -478,7 +488,7 @@ bool BookmarkStore::hasBookmarkForPage(uint16_t spineIndex, float pageProgress, 
 void BookmarkStore::saveToFile() {
   if (!dirty || storeFilePath.empty()) return;
   if (bookmarks.empty()) {
-    if (Storage.exists(storeFilePath.c_str())) Storage.remove(storeFilePath.c_str());
+    deleteBookmarkStorePath(storeFilePath, "emptied");
     dirty = false;
     return;
   }
@@ -486,12 +496,8 @@ void BookmarkStore::saveToFile() {
 }
 
 void BookmarkStore::clearAll() {
-  if (!storeFilePath.empty() && Storage.exists(storeFilePath.c_str())) {
-    if (!Storage.remove(storeFilePath.c_str())) {
-      LOG_ERR("BKS", "Failed to delete bookmark file");
-      return;
-    }
-    LOG_DBG("BKS", "Bookmark file deleted");
+  if (!storeFilePath.empty()) {
+    if (!deleteBookmarkStorePath(storeFilePath, "cleared")) return;
   }
   for (const Bookmark& bm : bookmarks) logDeletion(bm);
   bookmarks.clear();
@@ -625,8 +631,11 @@ bool BookmarkStore::readFromFile(const std::string& path, std::vector<Bookmark>&
 bool BookmarkStore::writeToFile() const {
   Storage.mkdir(BOOKMARKS_DIR);
 
+  // Written beside the folder (scans of it must not see half a file), then renamed over the target.
+  const std::string tempPath = std::string(BOOKMARKS_DIR) + ".tmp";
+  Storage.remove(tempPath.c_str());
   FsFile f;
-  if (!Storage.openFileForWrite("BKS", storeFilePath, f)) {
+  if (!Storage.openFileForWrite("BKS", tempPath, f)) {
     LOG_ERR("BKS", "Failed to open bookmark file for write");
     return false;
   }
@@ -648,7 +657,17 @@ bool BookmarkStore::writeToFile() const {
     f.write(reinterpret_cast<const uint8_t*>(bm.name), sizeof(bm.name));
   }
 
-  f.close();
+  size_t expected = sizeof(VERSION) + sizeof(count) + 3 * sizeof(uint32_t) + bookTitle.size() + bookAuthor.size() +
+                    bookFilePath.size();
+  expected += count * (sizeof(Bookmark::spineIndex) + sizeof(Bookmark::progress) + sizeof(Bookmark::timestamp) +
+                       sizeof(Bookmark::chapterTitle) + sizeof(Bookmark::paragraphIndex) + sizeof(Bookmark::snippet) +
+                       sizeof(Bookmark::name));
+  const bool complete = f.size() == expected;
+  if (!f.close() || !complete || !FileReplace::replace(Storage, tempPath.c_str(), storeFilePath.c_str())) {
+    Storage.remove(tempPath.c_str());
+    LOG_ERR("BKS", "Could not save bookmarks, the previous file is kept");
+    return false;
+  }
   LOG_DBG("BKS", "Saved %u bookmark(s)", count);
   return true;
 }
@@ -796,6 +815,7 @@ bool BookmarkStore::getAllBookmarkedBooks(std::vector<BookmarkedBookEntry>& out)
   const auto files = Storage.listFiles(BOOKMARKS_DIR);
   for (const auto& name : files) {
     const std::string fullPath = std::string(BOOKMARKS_DIR) + "/" + name.c_str();
+    if (name.endsWith(".old")) continue;
 
     FsFile f;
     if (!Storage.openFileForRead("BKS", fullPath, f)) continue;

@@ -919,3 +919,17 @@ Source: audit after the earlier shelf hang fix (the user reported hangs). `src/a
 
 Documents only: `docs/AUDIT_2026-12-25.md`, `docs/UPSTREAM_REVIEW_2026-12-25.md`, `docs/UPSTREAM_SYNC.md`.
 No code changed by this entry.
+
+## 101. Audit fixes S1, S3, S4, R2, R3, 2026-12-25
+
+Source: docs/AUDIT_2026-12-25.md; R2 from crosspoint-reader `d1039de`.
+
+- Web settings no longer return the KOReader password (field marked obfuscated; an empty value on save keeps it).
+- With a web password set, the WebSocket upload needs a token from `GET /api/ws-token` (`AUTH:<token>`); the Files and
+  EpubKit pages send it. Third-party clients that upload over WebSocket without it are refused. Without a web password
+  nothing changes.
+- WebSocket upload writes `<name>.upl` and renames it when complete; a broken transfer keeps the old file.
+- JPEG upscaling: the unchecked interior range now uses the sampler's scale; no reads past the decoded block.
+- Bookmarks are written to a temporary file and renamed; an interrupted save keeps the previous version (`.old` is
+  restored on opening the book).
+- Not tried on a device or in a browser against the device.
