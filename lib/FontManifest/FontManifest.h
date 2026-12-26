@@ -10,6 +10,7 @@
 
 #include <cstddef>
 #include <cstring>
+#include <string>
 
 namespace fontmanifest {
 
@@ -22,6 +23,28 @@ inline bool isUnsupportedScript(const char* tag) {
     if (std::strcmp(tag, u) == 0) return true;
   }
   return false;
+}
+
+// URL of one font file: the name percent-encoded after baseUrl. GitHub release assets expose spaces as dots.
+inline std::string assetUrl(const std::string& baseUrl, std::string name) {
+  if (baseUrl.rfind("https://github.com/", 0) == 0 && baseUrl.find("/releases/download/") != std::string::npos) {
+    for (char& c : name) {
+      if (c == ' ') c = '.';
+    }
+  }
+  static constexpr char kHex[] = "0123456789ABCDEF";
+  std::string url = baseUrl;
+  for (const unsigned char c : name) {
+    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' ||
+        c == '.' || c == '~') {
+      url.push_back(static_cast<char>(c));
+    } else {
+      url.push_back('%');
+      url.push_back(kHex[c >> 4]);
+      url.push_back(kHex[c & 0x0F]);
+    }
+  }
+  return url;
 }
 
 template <typename Source>

@@ -416,6 +416,8 @@ void InkOptimumWebServer::begin() {
   server->on("/api/koreader/profiles/activate", HTTP_POST, [this] { handleKoProfileAction(false); });
   server->on("/api/koreader/profiles/delete", HTTP_POST, [this] { handleKoProfileAction(true); });
   server->on("/api/fonts/catalog", HTTP_GET, [this] { handleFontCatalog(); });
+  server->on("/api/fonts/manifest", HTTP_GET, [this] { handleFontManifest(); });
+  server->on("/api/fonts/fetch", HTTP_POST, [this] { handleFontFetch(); });
   server->on("/api/fonts/delete", HTTP_POST, [this] { handleFontDelete(); });
 
   // Web plugins (WebPlugins.cpp)

@@ -15,8 +15,9 @@ So the catalogue works before anything of ours is published. Once our release ex
 Families for scripts the reader cannot shape (the Indic scripts and Sinhala) are hidden; with the Russian interface
 families with Cyrillic come first.
 
-The web page uses only the S3 addresses: GitHub release assets carry no CORS header, so a browser cannot read them
-from the reader's page. Without a bucket, install fonts on the device screen or upload `.cpfont` files on the web page.
+The web page first asks the reader to fetch the manifest and the files from the two GitHub sources
+(`/api/fonts/manifest`, `/api/fonts/fetch`; needs the reader on a network with internet). On the reader's own hotspot
+the browser tries the S3 addresses itself, because GitHub release assets carry no CORS header.
 
 ## Publishing our fonts (needs your account; not doable from the build sandbox)
 

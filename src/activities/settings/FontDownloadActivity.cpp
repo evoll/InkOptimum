@@ -7,7 +7,6 @@
 #include <I18n.h>
 #include <Logging.h>
 #include <WiFi.h>
-#include <esp_rom_crc.h>
 
 #include <algorithm>
 #include <cctype>
@@ -41,36 +40,6 @@ struct ManifestSource {
   size_t position() { return file.position(); }
 };
 constexpr uint32_t FONT_DOWNLOAD_RETRY_DELAY_MS = 500;
-
-bool isGitHubReleaseAssetBaseUrl(const std::string& baseUrl) {
-  return baseUrl.rfind("https://github.com/", 0) == 0 && baseUrl.find("/releases/download/") != std::string::npos;
-}
-
-std::string urlEncodePathSegment(const std::string& segment) {
-  static constexpr char kHex[] = "0123456789ABCDEF";
-  std::string encoded;
-  encoded.reserve(segment.size());
-  for (const unsigned char c : segment) {
-    if (std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~') {
-      encoded.push_back(static_cast<char>(c));
-    } else {
-      encoded.push_back('%');
-      encoded.push_back(kHex[c >> 4]);
-      encoded.push_back(kHex[c & 0x0F]);
-    }
-  }
-  return encoded;
-}
-
-std::string buildFontDownloadUrl(const std::string& baseUrl, const std::string& manifestFileName) {
-  std::string assetName = manifestFileName;
-  if (isGitHubReleaseAssetBaseUrl(baseUrl)) {
-    // GitHub release uploads expose spaces in asset names as dots. Keep the
-    // manifest/local filename untouched, but request the actual asset URL.
-    std::replace(assetName.begin(), assetName.end(), ' ', '.');
-  }
-  return baseUrl + urlEncodePathSegment(assetName);
-}
 
 std::string normalizedFontFamilyName(const std::string& familyName) {
   std::string normalized;
@@ -506,23 +475,6 @@ size_t FontDownloadActivity::totalUpdateSize() const {
 }
 
 // Standard CRC32 matching zlib/Python zlib.crc32().
-bool FontDownloadActivity::computeFileCrc32(const char* path, uint32_t& outCrc) {
-  FsFile f;
-  if (!Storage.openFileForRead("FONT", path, f)) {
-    return false;
-  }
-  constexpr size_t BUF_SIZE = 128;
-  uint8_t buf[BUF_SIZE];
-  uint32_t crc = 0;
-  while (f.available()) {
-    const int n = f.read(buf, BUF_SIZE);
-    if (n <= 0) break;
-    crc = esp_rom_crc32_le(crc, buf, static_cast<uint32_t>(n));
-  }
-  outCrc = crc;
-  return true;
-}
-
 void FontDownloadActivity::downloadSelectedFamily(const int familyIndex) {
   if (familyIndex < 0 || familyIndex >= static_cast<int>(families_.size())) {
     return;
@@ -647,7 +599,7 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family) {
 
     if (Storage.exists(destPath)) {
       uint32_t existingCrc = 0;
-      if (computeFileCrc32(destPath, existingCrc) && existingCrc == file.crc32 &&
+      if (FontInstaller::computeFileCrc32(destPath, existingCrc) && existingCrc == file.crc32 &&
           fontInstaller_.validateCpfontFile(destPath)) {
         LOG_DBG("FONT", "Skipping existing %s (crc32=%08x)", file.name.c_str(), existingCrc);
         {
@@ -662,7 +614,7 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family) {
       }
     }
 
-    std::string url = buildFontDownloadUrl(baseUrl_, file.name);
+    std::string url = fontmanifest::assetUrl(baseUrl_, file.name);
 
     HttpDownloader::DownloadOptions downloadOptions;
     downloadOptions.preservePartial = true;
@@ -726,7 +678,7 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family) {
     }
 
     uint32_t actualCrc = 0;
-    if (!computeFileCrc32(tempPath, actualCrc)) {
+    if (!FontInstaller::computeFileCrc32(tempPath, actualCrc)) {
       LOG_ERR("FONT", "Failed to open file for CRC check: %s", tempPath);
       Storage.remove(tempPath);
       failDownload("Could not verify downloaded file: " + file.name, tr(STR_FONT_DOWNLOAD_CHECKSUM_HINT));

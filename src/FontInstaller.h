@@ -32,6 +32,9 @@ class FontInstaller {
   /// creates it under SdCardFontRegistry::defaultWriteRoot().
   bool ensureFamilyDir(const char* familyName);
 
+  /// CRC32 of a file as listed in the font catalogue.
+  static bool computeFileCrc32(const char* path, uint32_t& outCrc);
+
   /// Validate a .cpfont file on disk (check magic bytes).
   bool validateCpfontFile(const char* path);
 

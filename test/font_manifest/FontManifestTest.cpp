@@ -64,3 +64,9 @@ TEST(FontManifest, UnsupportedScripts) {
   EXPECT_FALSE(fontmanifest::isUnsupportedScript("hebrew"));
   EXPECT_FALSE(fontmanifest::isUnsupportedScript(nullptr));
 }
+
+TEST(FontManifest, AssetUrls) {
+  EXPECT_EQ(fontmanifest::assetUrl("https://github.com/o/r/releases/download/t/", "Lexend Deca_12.cpfont"),
+            "https://github.com/o/r/releases/download/t/Lexend.Deca_12.cpfont");
+  EXPECT_EQ(fontmanifest::assetUrl("http://host/f/", "a b#_12.cpfont"), "http://host/f/a%20b%23_12.cpfont");
+}

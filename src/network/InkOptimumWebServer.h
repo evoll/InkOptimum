@@ -150,6 +150,9 @@ class InkOptimumWebServer {
   // Font management handlers
   void handleFontsPage() const;
   void handleFontCatalog() const;
+  void handleFontManifest();
+  void handleFontFetch();
+  std::string fontCatalogBaseUrl;  // of the manifest the reader fetched itself
   void handleDictionaryPage() const;
   void handleListDictionaries() const;
   void handleLookupDictionary() const;

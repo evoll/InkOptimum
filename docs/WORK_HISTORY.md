@@ -974,3 +974,10 @@ environment), and the whole `fonts.json` was parsed at once.
 - The SD font is released under `RenderLock` before the download screen starts Wi-Fi.
 - `release-fonts.yml` publishes to GitHub Releases (`--latest=false`), no AWS. `docs/FONTS_HOSTING.md` rewritten.
 - The web page still uses the S3 addresses (GitHub has no CORS header for release assets).
+
+## 106. Web font catalogue through the reader (2026-12-27)
+
+The web page could read only the S3 buckets. Now the reader downloads for it (`src/network/WebFontCatalog.cpp`):
+manifest and files from the GitHub sources, URL built only from built-in addresses, size + CRC32 + header checked,
+written to a side file first. Without internet (hotspot) the old browser path remains. `assetUrl` and the CRC helper
+are now shared by the device screen and the web server.

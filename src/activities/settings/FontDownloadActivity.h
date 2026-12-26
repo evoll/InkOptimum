@@ -126,7 +126,6 @@ class FontDownloadActivity : public Activity {
   void returnToFamilyList();
   void downloadAll();
   void updateAll();
-  static bool computeFileCrc32(const char* path, uint32_t& outCrc);
   bool showDownloadAllRow() const;
   bool showUpdateAllRow() const;
   int specialRowCount() const;

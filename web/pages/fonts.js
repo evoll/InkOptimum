@@ -877,6 +877,15 @@ function formatSize(bytes) {
     try {
       for (const file of family.files) {
         setStatus(t('fonts.catalog_downloading', {name: file.name, current: done + 1, total}));
+        if (catalog.byDevice) {
+          // The reader downloads and checks the file itself.
+          const got = await fetch('/api/fonts/fetch', {method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({family: family.name, file: file.name, size: file.size, crc32: file.crc32})});
+          if (!got.ok) throw new Error(file.name + ': ' + await got.text());
+          done++;
+          bar.style.width = (done / total * 100) + '%';
+          continue;
+        }
         const res = await fetch(assetUrl(catalog.baseUrl, file.name));
         if (!res.ok) throw new Error(file.name + ': HTTP ' + res.status);
         const bytes = new Uint8Array(await res.arrayBuffer());
@@ -920,8 +929,13 @@ function formatSize(bytes) {
     setStatus(t('fonts.catalog_loading'));
     try {
       const info = await (await fetch('/api/fonts/catalog')).json();
-      let res = null, lastErr = null;
-      for (const u of [info.manifestUrl, info.manifestUrlFallback]) {
+      let res = null, lastErr = null, byDevice = false;
+      // First through the reader (GitHub); it refuses on its own hotspot, then the browser tries the mirrors.
+      try {
+        res = await fetch('/api/fonts/manifest');
+        if (res.ok) byDevice = true; else { lastErr = new Error(await res.text()); res = null; }
+      } catch (e) { lastErr = e; res = null; }
+      for (const u of byDevice ? [] : [info.manifestUrl, info.manifestUrlFallback]) {
         if (!u) continue;
         try { res = await fetch(u); if (res.ok) break; lastErr = new Error('HTTP ' + res.status); } catch (e) { lastErr = e; }
         res = null;
@@ -929,8 +943,11 @@ function formatSize(bytes) {
       if (!res) throw lastErr || new Error('no catalogue URL');
       const m = await res.json();
       if (m.version !== info.manifestVersion) throw new Error(t('fonts.catalog_version'));
-      catalog = {baseUrl: m.baseUrl || '', families: (m.families || []).map(f => ({
-        name: f.name || '', description: f.description || '', languages: f.languages || '',
+      // The same scripts the device screen hides (lib/FontManifest).
+      const unshaped = ['devanagari', 'bengali', 'gurmukhi', 'gujarati', 'oriya', 'tamil', 'telugu', 'kannada', 'malayalam', 'sinhala'];
+      const shown = (m.families || []).filter(f => !(f.scripts || []).some(x => unshaped.includes(x)));
+      catalog = {byDevice, baseUrl: m.baseUrl || '', families: shown.map(f => ({
+        name: f.name || '', description: f.description || '', languages: f.languages || (f.scripts || []).join(', '),
         files: (f.files || []).filter(x => x && x.name), totalSize: (f.files || []).reduce((a, x) => a + (x.size || 0), 0)
       })).filter(f => f.name && f.files.length)};
       setStatus('');
