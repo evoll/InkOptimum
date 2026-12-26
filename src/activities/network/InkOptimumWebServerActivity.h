@@ -43,7 +43,8 @@ class InkOptimumWebServerActivity final : public Activity {
 
   // Server status
   std::string connectedIP;
-  std::string connectedSSID;  // For STA mode: network name, For AP mode: AP name
+  std::string connectedSSID;
+  std::string apPassword;  // empty: open hotspot  // For STA mode: network name, For AP mode: AP name
 
   // Performance monitoring
   unsigned long lastHandleClientTime = 0;

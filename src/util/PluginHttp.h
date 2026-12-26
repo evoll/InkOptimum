@@ -22,6 +22,7 @@ class PluginHttp {
     bool cancelled = false;
     bool tooLarge = false;
     bool writeFailed = false;
+    std::string reason;    // what an error answer says about itself, when it is JSON
     bool ok() const { return status >= 200 && status < 300 && complete && !tooLarge && !writeFailed; }
   };
 

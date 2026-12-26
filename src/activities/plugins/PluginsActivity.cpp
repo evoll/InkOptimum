@@ -16,17 +16,20 @@
 #include "PluginReadmeActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "util/PluginEventBus.h"
 #include "util/PluginEventSummary.h"
 #include "util/TouchListNavigation.h"
 
 namespace {
 constexpr size_t MAX_MANIFEST_BYTES = 8 * 1024;
+constexpr unsigned long UNINSTALL_HOLD_MS = 1000;
 
 // Reads title/description (and browse.url presence for device.json) from one manifest. Oversized or
 // malformed files are ignored, so one bad plugin cannot hide the others.
 struct ManifestInfo {
   std::string title;
   std::string description;
+  std::string version;
   bool hasBrowseUrl = false;
   bool hasEvents = false;
 };
@@ -41,6 +44,7 @@ bool readManifest(const std::string& path, ManifestInfo& out) {
   JsonDocument filter;
   filter["title"] = true;
   filter["description"] = true;
+  filter["version"] = true;
   filter["browse"]["url"] = true;
   filter["events"] = true;
   JsonDocument doc;
@@ -48,6 +52,9 @@ bool readManifest(const std::string& path, ManifestInfo& out) {
 
   out.title = doc["title"] | "";
   out.description = doc["description"] | "";
+  const char* version = doc["version"] | "";
+  uint32_t parts[3];
+  if (PluginLocations::parseVersion(version, parts)) out.version = std::string("v") + version;
   const char* url = doc["browse"]["url"] | "";
   out.hasBrowseUrl = url[0] != '\0';
   out.hasEvents = !doc["events"].isNull();
@@ -64,11 +71,13 @@ void PluginsActivity::loadItems() {
     if (entry.hasManifest && readManifest(entry.dir + "/manifest.json", manifest)) {
       if (!manifest.title.empty()) item.title = manifest.title;
       item.description = manifest.description;
+      item.version = manifest.version;
     }
     ManifestInfo device;
     if (entry.hasDevice && readManifest(entry.dir + "/device.json", device)) {
       if (!device.title.empty()) item.title = device.title;
       if (!device.description.empty()) item.description = device.description;
+      if (item.version.empty()) item.version = device.version;
     }
     item.hasCatalog = PluginLocations::classifyDeviceManifest(device.hasBrowseUrl, device.hasEvents) ==
                       PluginLocations::DeviceKind::Catalog;
@@ -95,6 +104,7 @@ void PluginsActivity::loadItems() {
 
 void PluginsActivity::onEnter() {
   Activity::onEnter();
+  PluginEventBus::init();  // plugins copied or installed since boot start receiving events
   loadItems();  // rescanned on every entry; nothing stays resident
   selected_ = 0;
   requestUpdate();
@@ -104,6 +114,28 @@ void PluginsActivity::onExit() {
   Activity::onExit();
   items_.clear();
   items_.shrink_to_fit();
+}
+
+void PluginsActivity::confirmUninstall() {
+  if (selected_ < 0 || selected_ >= static_cast<int>(items_.size())) return;
+  const Item& item = items_[selected_];
+  if (item.hubInstaller) return;
+  const std::string dir = item.entry.dir;
+  if (!PluginLocations::isRemovablePluginDir(dir, item.entry.name)) return;
+  startActivityForResult(
+      std::make_unique<ConfirmationActivity>(renderer, mappedInput, tr(STR_PLUGIN_UNINSTALL_CONFIRM), item.title),
+      [this, dir](const ActivityResult& result) {
+        if (!result.isCancelled) {
+          RenderLock lock(*this);
+          // The marker hides the folder first, so a removal cut short does not leave half a plugin in the list.
+          Storage.writeFile((dir + "/" + PluginLocations::INSTALL_MARKER).c_str(), String("uninstall"));
+          if (!Storage.removeDir(dir.c_str())) notice_ = tr(STR_PLUGIN_SD_WRITE_FAILED);
+          loadItems();
+          selected_ = std::min(selected_, std::max(0, static_cast<int>(items_.size()) - 1));
+          PluginEventBus::init();
+        }
+        requestUpdate();
+      });
 }
 
 void PluginsActivity::openSelected() {
@@ -120,6 +152,7 @@ void PluginsActivity::openSelected() {
           startActivityForResult(std::make_unique<PluginHubInstallActivity>(renderer, mappedInput),
                                  [this](const ActivityResult&) {
                                    loadItems();  // the hub shows up as a normal entry now
+                                   PluginEventBus::init();
                                    selected_ = 0;
                                    requestUpdate();
                                  });
@@ -130,7 +163,14 @@ void PluginsActivity::openSelected() {
       item.hasCatalog ? PluginLocations::DeviceKind::Catalog : PluginLocations::DeviceKind::None, item.hasReadme);
   if (action == PluginLocations::PickerAction::Catalog) {
     startActivityForResult(std::make_unique<PluginCatalogActivity>(renderer, mappedInput, item.title, item.entry.dir),
-                           [this](const ActivityResult&) { requestUpdate(); });
+                           [this](const ActivityResult&) {
+                             {
+                               RenderLock lock(*this);
+                               loadItems();  // the catalog may have installed or updated plugins
+                               PluginEventBus::init();
+                             }
+                             requestUpdate();
+                           });
   } else if (action == PluginLocations::PickerAction::Readme) {
     startActivityForResult(
         std::make_unique<PluginReadmeActivity>(renderer, mappedInput, item.title, item.entry.dir + "/README.md"),
@@ -145,7 +185,11 @@ void PluginsActivity::loop() {
   }
   if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
     notice_.clear();
-    openSelected();
+    if (mappedInput.getHeldTime() >= UNINSTALL_HOLD_MS) {
+      confirmUninstall();
+    } else {
+      openSelected();
+    }
     return;
   }
 
@@ -156,7 +200,8 @@ void PluginsActivity::loop() {
     const auto& metrics = UITheme::getInstance().getMetrics();
     const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
     const int contentHeight =
-        renderer.getScreenHeight() - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
+        renderer.getScreenHeight() - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing -
+        renderer.getLineHeight(SMALL_FONT_ID) - 8;
     auto touch = TouchListNavigation::handle(mappedInput, selected_, listSize,
                                               Rect{0, contentTop, renderer.getScreenWidth(), contentHeight},
                                               metrics.listWithSubtitleRowHeight);
@@ -185,7 +230,9 @@ void PluginsActivity::render(RenderLock&&) {
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, width, metrics.headerHeight}, tr(STR_PLUGINS));
 
   const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
-  const int contentHeight = renderer.getScreenHeight() - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
+  // The last line above the button hints is for the notice or the uninstall hint.
+  const int contentHeight = renderer.getScreenHeight() - contentTop - metrics.buttonHintsHeight -
+                            metrics.verticalSpacing - renderer.getLineHeight(SMALL_FONT_ID) - 8;
 
   if (items_.empty()) {
     renderer.drawText(UI_10_FONT_ID, metrics.contentSidePadding, contentTop + 20, tr(STR_PLUGINS_NONE));
@@ -193,13 +240,15 @@ void PluginsActivity::render(RenderLock&&) {
     GUI.drawList(
         renderer, Rect{0, contentTop, width, contentHeight}, static_cast<int>(items_.size()), selected_,
         [this](int index) { return items_[index].title; },
-        [this](int index) { return items_[index].description; }, nullptr, nullptr, true);
+        [this](int index) { return items_[index].description; }, nullptr,
+        [this](int index) { return items_[index].version; }, true);
   }
 
-  if (!notice_.empty()) {
+  const bool removable = selected_ >= 0 && selected_ < static_cast<int>(items_.size()) && !items_[selected_].hubInstaller;
+  if (!notice_.empty() || removable) {
     const int noticeY = renderer.getScreenHeight() - metrics.buttonHintsHeight - renderer.getLineHeight(SMALL_FONT_ID) - 8;
     renderer.drawText(SMALL_FONT_ID, metrics.contentSidePadding, noticeY,
-                      renderer.truncatedText(SMALL_FONT_ID, notice_.c_str(), width - 2 * metrics.contentSidePadding).c_str());
+                      renderer.truncatedText(SMALL_FONT_ID, notice_.empty() ? tr(STR_PLUGIN_UNINSTALL_HINT) : notice_.c_str(), width - 2 * metrics.contentSidePadding).c_str());
   }
 
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), tr(STR_OPEN), tr(STR_DIR_UP), tr(STR_DIR_DOWN));

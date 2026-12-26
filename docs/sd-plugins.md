@@ -1,4 +1,4 @@
-# SD-card plugins (stage 1)
+# SD-card plugins
 
 Ported from CrossPoint's SD plugin system (see its `docs/sd-plugins.md`). A plugin is a folder on the card:
 
@@ -21,21 +21,18 @@ discovery, and deletes nothing.
 
 ## What works
 
-- **Home > Plugins** lists every plugin with its title and description (`manifest.json`, overridden by
-  `device.json`); the folder is rescanned each time the list opens.
-- Selecting a plugin shows its `README.md` (first 16 KB) as paged text. Up/Down turn pages.
-- Policy code shared with the later stages: root priority, quarantine, version comparison, the picker rule
-  (catalog or README) and the credential-store path guard (`network/ProtectedPaths.h`).
+- **Home > Plugins** lists every plugin with its title, description and installed version; the folder is rescanned
+  each time the list opens and event subscriptions are re-read.
+- Confirm opens the plugin's on-device catalog (`device.json` `browse`), or its `README.md` as paged text.
+- **Hold Confirm** (1 s) removes a plugin folder after a confirmation. Only `<root>/<name>` can be removed.
+- Catalogs: JSON and XML, paging, named lists (fixed and fetched; `lists_headers`, `lists_items`, `lists_fields`,
+  `{list_id}`, per-list `requires`), compatibility filtering, plugins with updates first, details page, sign-in,
+  single-file and bundle installs. An error answer's `error`/`message` text is shown under the HTTP status.
+- Events (`device.json` `events`): see `docs/plugin-hub.md`. At sleep at most 4 requests within 15 s are sent; the
+  rest stay queued.
+- Web page `/plugins`: runs `plugin.js`, jump list with versions, job queue.
+- A book downloaded by a plugin appears in the Library on its next opening.
 
-## Not yet
+## Protocol reference and own server
 
-- On-device catalogs (`device.json` `browse`): selecting one shows a notice (its README opens if present).
-- The web-server side: `/api/relay`, `/api/crypto`, `/api/fetch`, `/api/plugin-fs`, the job queue and
-  hosting `plugin.js` in the web UI.
-- Plugin events and the per-book metadata sidecar, Plugin Hub install.
-
-
-## On-device catalogs and the web host
-
-`device.json` catalogs open from Home > Plugins (`PluginCatalogActivity`), and `plugin.js` runs on the web page
-`/plugins`. Full reference, the hosting server (`tools/plugin-hub`) and the TLS modes: see `docs/plugin-hub.md`.
+Full reference, the hosting server (`tools/plugin-hub`) and the TLS modes: `docs/plugin-hub.md`.

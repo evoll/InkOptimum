@@ -1,5 +1,6 @@
 #include "BookPosition.h"
 
+#include <SafeWrite.h>
 #include <BookProgress.h>
 #include <Epub.h>
 #include <Fb2.h>
@@ -56,6 +57,7 @@ std::string readerPathFor(const std::string& path, const Kind kind) {
 bool readSmall(const std::string& path, uint8_t* buf, size_t cap, size_t& got) {
   HalFile f;
   got = 0;
+  safewrite::recover(Storage, path);
   if (!Storage.openFileForRead("BPOS", path, f)) return false;
   const int n = f.read(buf, cap);
   f.close();
@@ -65,21 +67,7 @@ bool readSmall(const std::string& path, uint8_t* buf, size_t cap, size_t& got) {
 }
 
 bool writeAtomic(const std::string& path, const uint8_t* data, size_t len) {
-  const std::string tmp = path + ".tmp";
-  HalFile f;
-  if (!Storage.openFileForWrite("BPOS", tmp, f)) return false;
-  const bool ok = f.write(data, len) == len;
-  const bool closed = f.close();
-  if (!ok || !closed) {
-    Storage.remove(tmp.c_str());
-    return false;
-  }
-  if (Storage.exists(path.c_str())) Storage.remove(path.c_str());
-  if (!Storage.rename(tmp.c_str(), path.c_str())) {
-    Storage.remove(tmp.c_str());
-    return false;
-  }
-  return true;
+  return safewrite::write<HalFile>(Storage, "BPOS", path, data, len);
 }
 
 bool loadEpub(Epub& epub) { return epub.load(false, true); }

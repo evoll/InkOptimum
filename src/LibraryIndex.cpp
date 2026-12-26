@@ -192,7 +192,17 @@ bool LibraryIndex::loadCache(uint32_t signature, bool ignoreSignature) {
   return true;
 }
 
+namespace {
+constexpr char DIRTY_PATH[] = "/.inkopt/library.dirty";
+}
+
+void LibraryIndex::markDirty() {
+  if (!Storage.exists(DIRTY_PATH)) Storage.writeFile(DIRTY_PATH, String("1"));
+}
+
 bool LibraryIndex::ensureLoaded(bool forceRescan) {
+  const bool dirty = Storage.exists(DIRTY_PATH);
+  forceRescan = forceRescan || dirty;
   const uint32_t sig = rootSignature();
   if (!forceRescan && loaded && loadedMode == SETTINGS.libraryUseMetadata) return !entries.empty();
   entries.clear();
@@ -212,6 +222,7 @@ bool LibraryIndex::ensureLoaded(bool forceRescan) {
     previous.clear();
     library::sortByTitle(entries);
     save(sig);
+    if (dirty) Storage.remove(DIRTY_PATH);
     LOG_DBG("LIB", "Scanned %u books", static_cast<unsigned>(entries.size()));
   }
   overlayRecents();

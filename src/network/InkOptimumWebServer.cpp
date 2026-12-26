@@ -311,6 +311,16 @@ void InkOptimumWebServer::begin() {
     return true;
   });
 
+  // Browsers attach Origin to requests a page makes on the user's behalf: refuse changes asked by a page from
+  // another site. Reading stays open to the same-origin policy, which already hides the answers from that page.
+  server->addMiddleware([](WebServer& s, Middleware::Callback next) {
+    if (s.method() == HTTP_GET || s.method() == HTTP_HEAD) return next();
+    if (!UrlUtils::isCrossSiteOrigin(s.header("Origin").c_str(), s.header("Host").c_str())) return next();
+    LOG_ERR("WEB", "Refused a cross-site request to %s", s.uri().c_str());
+    s.send(403, "text/plain", "Cross-site request refused");
+    return true;
+  });
+
   // Setup routes
   LOG_DBG("WEB", "Setting up routes...");
   server->on("/", HTTP_GET, [this] { handleRoot(); });
@@ -440,8 +450,8 @@ void InkOptimumWebServer::begin() {
   // Collect WebDAV headers and register handler
   // Host is collected for the hotspot's captive-portal check.
   const char* davHeaders[] = {"Depth", "Destination", "Overwrite", "If", "Lock-Token", "Timeout", "Host", "If-None-Match",
-                             "Authorization"};
-  server->collectHeaders(davHeaders, 9);
+                             "Authorization", "Origin"};
+  server->collectHeaders(davHeaders, 10);
   server->addHandler(new WebDAVHandler());  // Note: WebDAVHandler will be deleted by WebServer when server is stopped
   LOG_DBG("WEB", "WebDAV handler initialized");
 
@@ -452,6 +462,12 @@ void InkOptimumWebServer::begin() {
   wsServer.reset(new WebSocketsServer(wsPort));
   std::fill(std::begin(wsLastActivity), std::end(wsLastActivity), 0);
   wsInstance = const_cast<InkOptimumWebServer*>(this);
+  // The library offers every other handshake header to this check, Origin included.
+  wsServer->onValidateHttpHeader(
+      [](String name, String value) {
+        return !name.equalsIgnoreCase("Origin") || !UrlUtils::isCrossSiteOrigin(value.c_str(), nullptr);
+      },
+      nullptr, 0);
   wsServer->begin();
   wsServer->onEvent(wsEventCallback);
   LOG_DBG("WEB", "WebSocket server started");

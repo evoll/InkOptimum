@@ -73,14 +73,6 @@ bool singleComponent(const std::string& s) {
          s.find("..") == std::string::npos && s[0] != '.';
 }
 
-bool isBookFile(const std::string& path) {
-  const size_t dot = path.rfind('.');
-  if (dot == std::string::npos) return false;
-  std::string ext = path.substr(dot);
-  for (auto& c : ext) c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
-  return ext == ".epub" || ext == ".txt" || ext == ".md" || ext == ".xtc" || ext == ".fb2" || ext == ".fb3";
-}
-
 void ensureParentDirs(const std::string& path) {
   for (size_t i = 1; i < path.size(); i++) {
     if (path[i] == '/') Storage.mkdir(path.substr(0, i).c_str(), true);
@@ -346,7 +338,7 @@ void InkOptimumWebServer::handlePluginFetch() {
     sendJson(server.get(), 502, out);
     return;
   }
-  if (isBookFile(dest)) clearBookCache(dest);
+  clearBookCache(dest);
   out["complete"] = true;
   sendJson(server.get(), 200, out);
 }
@@ -417,7 +409,7 @@ void InkOptimumWebServer::handlePluginFsDone() {
       Storage.remove(pluginFs.tempPath.c_str());
       sendError(server.get(), 500, "sd write failed");
     } else {
-      if (isBookFile(pluginFs.path)) clearBookCache(pluginFs.path);
+      clearBookCache(pluginFs.path);
       JsonDocument out;
       out["ok"] = true;
       out["bytes"] = pluginFs.bytes;

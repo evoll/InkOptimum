@@ -1,5 +1,6 @@
 #include "KOReaderCredentialStore.h"
 
+#include <SafeWrite.h>
 #include <HalStorage.h>
 #include <Logging.h>
 #include <MD5Builder.h>
@@ -44,6 +45,7 @@ bool KOReaderCredentialStore::saveToFile() const {
 bool KOReaderCredentialStore::loadFromFile() {
   // readFile() already opens the path and returns an empty String when absent,
   // so an exists() probe would only duplicate the FAT directory lookup.
+  safewrite::recover(Storage, KOREADER_FILE_JSON);
   String json = Storage.readFile(KOREADER_FILE_JSON);
   if (!json.isEmpty()) {
     bool resave = false;

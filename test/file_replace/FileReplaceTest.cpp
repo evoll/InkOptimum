@@ -1,4 +1,5 @@
 #include <FileReplace.h>
+#include <SafeWrite.h>
 #include <gtest/gtest.h>
 
 #include <map>
@@ -66,4 +67,49 @@ TEST(FileReplace, MissingTempFails) {
   fs.files["/a"] = "old";
   EXPECT_FALSE(FileReplace::replace(fs, "/a.tmp", "/a"));
   EXPECT_EQ(fs.files["/a"], "old");
+}
+
+namespace {
+struct FakeFile {
+  FakeFs* fs = nullptr;
+  std::string path;
+  size_t write(const uint8_t* data, size_t len) {
+    fs->files[path].append(reinterpret_cast<const char*>(data), len);
+    return len;
+  }
+  bool close() { return true; }
+};
+struct WritableFs : FakeFs {
+  bool openFileForWrite(const char*, const std::string& path, FakeFile& file) {
+    files[path].clear();
+    file.fs = this;
+    file.path = path;
+    return true;
+  }
+};
+}  // namespace
+
+TEST(SafeWrite, ReplacesTheContent) {
+  WritableFs fs;
+  fs.files["/p"] = "old";
+  const uint8_t data[] = {'n', 'e', 'w'};
+  EXPECT_TRUE(safewrite::write<FakeFile>(fs, "T", "/p", data, sizeof(data)));
+  EXPECT_EQ(fs.files["/p"], "new");
+  EXPECT_EQ(fs.files.size(), 1u);
+}
+
+TEST(SafeWrite, IncompleteWriteKeepsTheOldFile) {
+  WritableFs fs;
+  fs.files["/p"] = "old";
+  EXPECT_FALSE(safewrite::writeWith<FakeFile>(fs, "T", "/p", [](FakeFile&) { return false; }));
+  EXPECT_EQ(fs.files["/p"], "old");
+  EXPECT_EQ(fs.files.size(), 1u);
+}
+
+TEST(SafeWrite, RecoversTheBackupLeftByAPowerCut) {
+  WritableFs fs;
+  fs.files["/p.old"] = "old";
+  safewrite::recover(fs, "/p");
+  EXPECT_EQ(fs.files["/p"], "old");
+  EXPECT_FALSE(fs.exists("/p.old"));
 }

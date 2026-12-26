@@ -20,6 +20,7 @@ constexpr Target kTargets[] = {
     {"/.inkopt/diagnostics.cfg", false, Level::Settings},
 
     // ---- Accounts and networks ----
+    {"/.inkopt/ap_password.txt", false, Level::Accounts},
     {"/.inkopt/wifi.json", false, Level::Accounts},
     {"/.inkopt/wifi.bin", false, Level::Accounts},
     {"/.inkopt/wifi.bin.bak", false, Level::Accounts},

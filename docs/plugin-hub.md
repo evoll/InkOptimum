@@ -91,7 +91,7 @@ sign, rsadec, pkcs12 (бинарные поля — base64). `api.bookKey(path, 
 * Строки, несовместимые по `compatibility`, скрываются и не занимают место на странице. Семейство прошивки —
   `crosspoint` (прошивка сохраняет контракт плагинов CrossPoint, как разрешают его документы); записи с
   `inkopt` тоже видны. Возможности: `catalog.lists, notices, bundle_install, version_tracking, compatibility,
-  item_details, encoded_item_fields`. `{id_enc} {title_enc} {author_enc} {url_enc}` — поля элемента с
+  item_details, encoded_item_fields, server_paths, list_index_mapping, list_requirements`. `{id_enc} {title_enc} {author_enc} {url_enc}` — поля элемента с
   процентным кодированием (как у CrossPoint; у нас значения элемента и так кодируются внутри URL, а в теле и
   заголовках `_enc` даёт закодированную форму). Перед отправкой в адресе кодируются пробел, управляющие и не-ASCII
   байты; уже допустимые адреса не меняются.
@@ -142,6 +142,11 @@ WebDAV (PROPFIND), Atom/OPDS и любой XML-список.
 «Приложения» под плагином видно, какие события он получает. `reader.session`: страница считается, если на ней
 провели 2..1800 с; страницы, открытые обратным листанием или переходом (глава, процент, закладка), не считаются;
 нужно ≥10 учтённых секунд и достоверное время начала.
+
+### Списки с сервера
+`browse.lists_url` — индекс списков. `lists_headers` — заголовки этого запроса, `lists_items` — путь к массиву
+(по умолчанию `lists`), `lists_fields: {title, url, id}` — имена полей. У списка с `id` в запросе `browse` доступен
+`{list_id}`. `requires: ["catalog.lists", …]` у списка скрывает его на прошивке без этих возможностей.
 
 ## 1a. Первая установка Plugin Hub на книге
 

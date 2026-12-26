@@ -1,5 +1,6 @@
 #include "KOReaderProfileStore.h"
 
+#include <SafeWrite.h>
 #include <ArduinoJson.h>
 #include <HalStorage.h>
 #include <KOReaderCredentialStore.h>
@@ -22,6 +23,7 @@ bool KOReaderProfileStore::load() {
   list.clear();
   active.clear();
   if (!Storage.exists(FILE_PATH)) return true;
+  safewrite::recover(Storage, FILE_PATH);
   const String raw = Storage.readFile(FILE_PATH);
   JsonDocument doc;
   if (deserializeJson(doc, raw.c_str())) {
@@ -58,11 +60,9 @@ bool KOReaderProfileStore::save() const {
     o["header"] = p.header;
   }
   Storage.ensureDirectoryExists("/.inkopt");
-  FsFile file;
-  if (!Storage.openFileForWrite("KRP", FILE_PATH, file)) return false;
   const size_t expected = measureJson(doc);
-  const size_t written = serializeJson(doc, file);
-  return file.close() && written == expected;
+  return safewrite::writeWith<FsFile>(Storage, "KRP", FILE_PATH,
+                                      [&](FsFile& file) { return serializeJson(doc, file) == expected; });
 }
 
 bool KOReaderProfileStore::upsert(sync_profile::Profile p, bool keepPasswordIfEmpty, std::string& error) {

@@ -26,6 +26,15 @@ inline bool shouldReuseInstalledBundleDir(const std::string& destDir, const std:
   return !subdir.empty() && subdir.find('/') == std::string::npos && isPluginRoot(destDir);
 }
 
+// True when `dir` is exactly "<root>/<name>" for a plain folder name: the only thing uninstalling may delete.
+inline bool isRemovablePluginDir(const std::string& dir, const std::string& name) {
+  if (name.empty() || name == "." || name == ".." || name.find_first_of("/\\") != std::string::npos) return false;
+  for (size_t i = 0; i < ROOT_COUNT; i++) {
+    if (dir == std::string(ROOTS[i]) + "/" + name) return true;
+  }
+  return false;
+}
+
 enum class DeviceKind { None, Catalog, Background };
 enum class PickerAction { None, Catalog, Readme };
 

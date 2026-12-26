@@ -455,3 +455,32 @@ TEST(PluginServerPath, LeavesEverythingElseAlone) {
   EXPECT_FALSE(resolveServerPath(p, "not a url"));
   EXPECT_EQ(p, "/x");
 }
+
+TEST(PluginErrorReason, TakesErrorThenMessageAndCutsOnACharacter) {
+  EXPECT_EQ(errorReason(R"({"error":"quota","message":"x"})"), "quota");
+  EXPECT_EQ(errorReason(R"({"message":"gone"})"), "gone");
+  EXPECT_EQ(errorReason("<html>"), "");
+  std::string long_ = "a";
+  for (int i = 0; i < 100; i++) long_ += "\xd0\xb1";
+  const std::string cut = errorReason("{\"error\":\"" + long_ + "\"}");
+  EXPECT_LE(cut.size(), 120u);
+  EXPECT_EQ(cut.size() % 2, 1u);  // whole two-byte letters after the first ASCII one
+}
+
+TEST(PluginListIndex, MapsFieldsAndHidesUnsupportedLists) {
+  DeviceManifest m;
+  ASSERT_TRUE(parseDeviceManifest(
+      R"({"browse":{"url":"https://h/?l={list_id}","lists_url":"https://h/l","lists_items":"data.shelves",)"
+      R"("lists_fields":{"title":"name","id":"key"},"lists_headers":{"X-A":"1"}}})",
+      "/.inkopt/plugins/p", m));
+  ASSERT_EQ(m.listsHeaders.size(), 1u);
+  JsonDocument doc;
+  deserializeJson(doc, R"({"data":{"shelves":[{"name":"A","key":7},)"
+                       R"({"name":"B","key":8,"requires":["catalog.lists"]},)"
+                       R"({"name":"C","key":9,"requires":["no.such"]},{"name":"D","requires":"bad"},{"key":1}]}})");
+  const auto lists = readListIndex(doc.as<JsonVariantConst>(), m);
+  ASSERT_EQ(lists.size(), 2u);
+  EXPECT_EQ(lists[0].title, "A");
+  EXPECT_EQ(lists[0].id, "7");
+  EXPECT_EQ(lists[1].title, "B");
+}

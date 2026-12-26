@@ -28,6 +28,7 @@ struct BrowseList {
   std::string title;
   std::string url;   // empty: the browse URL
   std::string body;  // empty: the browse body
+  std::string id;    // {list_id} in the browse request while this list is open
   Notice notice;
 };
 
@@ -53,6 +54,8 @@ struct DeviceManifest {
   Request browse;
   std::string listsUrl;  // dynamic list index ("lists" array in the response)
   std::vector<BrowseList> lists;
+  Headers listsHeaders;  // sent with the list index request
+  std::string listsItemsPath = "lists", listsTitlePath = "title", listsUrlPath = "url", listsIdPath = "id";
   std::string itemsPath;
   std::string titlePath = "title";
   std::string authorPath;

@@ -621,6 +621,8 @@ class InkOptimumSettings {
   char webPassword[33] = "";
   // Show hidden files/directories (starting with '.') in the file browser (0 = hidden, 1 = show)
   uint8_t showHiddenFiles = 0;
+  // The file transfer hotspot asks for a password (shown on screen and in its QR code). 0 = open network.
+  uint8_t apPasswordEnabled = 1;
   // Hide file extensions in the file browser right-side value column (0 = show, 1 = hide)
   uint8_t hideFileExtension = 0;
   // File browser display row style (0 = one-line theme list, 1 = two-line compact display)

@@ -4,9 +4,11 @@
 #include <DNSServer.h>
 #include <ESPmDNS.h>
 #include <GfxRenderer.h>
+#include <HalStorage.h>
 #include <I18n.h>
 #include <WiFi.h>
 #include <esp_task_wdt.h>
+#include <esp_random.h>
 
 #include <cstddef>
 
@@ -28,7 +30,8 @@
 namespace {
 // AP Mode configuration
 constexpr const char* AP_SSID = "InkOptimum-Reader";
-constexpr const char* AP_PASSWORD = nullptr;  // Open network for ease of use
+constexpr const char* AP_PASSWORD_FILE = "/.inkopt/ap_password.txt";
+constexpr size_t AP_PASSWORD_LEN = 8;  // WPA2 minimum; no look-alike characters
 constexpr const char* AP_HOSTNAME = "inkopt";
 constexpr uint8_t AP_CHANNEL = 1;
 constexpr uint8_t AP_MAX_CONNECTIONS = 4;
@@ -38,6 +41,24 @@ constexpr int QR_CODE_HEIGHT = 198;
 // DNS server for captive portal (redirects all DNS queries to our IP)
 DNSServer* dnsServer = nullptr;
 constexpr uint16_t DNS_PORT = 53;
+
+// Random once per card and then kept, so phones that saved the network can join again. Removed by the
+// "accounts" level of a device reset.
+std::string hotspotPassword() {
+  static constexpr char kAlphabet[] = "abcdefghjkmnpqrstuvwxyz23456789";
+  char stored[AP_PASSWORD_LEN + 1] = {};
+  if (Storage.readFileToBuffer(AP_PASSWORD_FILE, stored, sizeof(stored)) == AP_PASSWORD_LEN &&
+      strspn(stored, kAlphabet) == AP_PASSWORD_LEN) {
+    return stored;
+  }
+  std::string password;
+  for (size_t i = 0; i < AP_PASSWORD_LEN; ++i) password += kAlphabet[esp_random() % (sizeof(kAlphabet) - 1)];
+  Storage.mkdir("/.inkopt");
+  if (!Storage.writeFile(AP_PASSWORD_FILE, String(password.c_str()))) {
+    LOG_ERR("WEBACT", "Could not save the hotspot password; it will differ next time");
+  }
+  return password;
+}
 
 void stopDnsServer() {
   if (!dnsServer) return;
@@ -250,13 +271,9 @@ void InkOptimumWebServerActivity::startAccessPoint() {
   delay(100);
 
   // Start soft AP
-  bool apStarted;
-  if (AP_PASSWORD && strlen(AP_PASSWORD) >= 8) {
-    apStarted = WiFi.softAP(AP_SSID, AP_PASSWORD, AP_CHANNEL, false, AP_MAX_CONNECTIONS);
-  } else {
-    // Open network (no password)
-    apStarted = WiFi.softAP(AP_SSID, nullptr, AP_CHANNEL, false, AP_MAX_CONNECTIONS);
-  }
+  apPassword = SETTINGS.apPasswordEnabled ? hotspotPassword() : std::string();
+  const bool apStarted = WiFi.softAP(AP_SSID, apPassword.empty() ? nullptr : apPassword.c_str(), AP_CHANNEL, false,
+                                     AP_MAX_CONNECTIONS);
 
   if (!apStarted) {
     LOG_ERR("WEBACT", "ERROR: Failed to start Access Point!");
@@ -488,13 +505,21 @@ void InkOptimumWebServerActivity::renderServerRunning() const {
     startY += metrics.verticalSpacing * 2;
 
     // Show QR code for Wifi
-    const std::string wifiConfig = std::string("WIFI:S:") + connectedSSID + ";;";
+    const std::string wifiConfig =
+        apPassword.empty() ? std::string("WIFI:S:") + connectedSSID + ";;"
+                           : std::string("WIFI:T:WPA;S:") + connectedSSID + ";P:" + apPassword + ";;";
     const Rect qrBoundsWifi(metrics.contentSidePadding, startY, QR_CODE_WIDTH, QR_CODE_HEIGHT);
     QrUtils::drawQrCode(renderer, qrBoundsWifi, wifiConfig);
 
     // Show network name
     renderer.drawText(UI_10_FONT_ID, metrics.contentSidePadding + QR_CODE_WIDTH + metrics.verticalSpacing, startY + 80,
                       connectedSSID.c_str());
+    if (!apPassword.empty()) {
+      const std::string passwordLine = std::string(tr(STR_AP_PASSWORD_PREFIX)) + apPassword;
+      renderer.drawText(UI_10_FONT_ID, metrics.contentSidePadding + QR_CODE_WIDTH + metrics.verticalSpacing,
+                        startY + 80 + height10 + metrics.verticalSpacing, passwordLine.c_str(), true,
+                        EpdFontFamily::BOLD);
+    }
 
     startY += QR_CODE_HEIGHT + 2 * metrics.verticalSpacing;
 

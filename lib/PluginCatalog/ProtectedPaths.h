@@ -16,7 +16,7 @@ inline constexpr const char* SENSITIVE_FILES[] = {
     "/.inkopt/wifi.json", "/.inkopt/opds.json", "/.inkopt/koreader.json", "/.inkopt/koreader.bin",
     "/.inkopt/koreader_profiles.json", "/.inkopt/lcp_device.json", "/.inkopt/lcp_passphrases.json",
     "/.inkopt/lcp_loans.json", "/.inkopt/settings_pin.json",
-    "/inkoptimum-reset-pin.txt"};
+    "/inkoptimum-reset-pin.txt",   "/.inkopt/ap_password.txt"};
 
 // SdFat also opens a name by its generated 8.3 alias (".inkopt" is
 // INKOPT~1), which no spelling check can map back to the long name.

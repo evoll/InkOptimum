@@ -60,7 +60,8 @@ bool ReaderActivity::shouldShowLoadingPopup(const std::string& path) {
 
   const std::string progressPath = epub.getCachePath() + "/progress.bin";
   const std::string progressBackupPath = progressPath + ".bak";
-  const bool hasReaderProgress = Storage.exists(progressPath.c_str()) || Storage.exists(progressBackupPath.c_str());
+  const bool hasReaderProgress = Storage.exists(progressPath.c_str()) || Storage.exists(progressBackupPath.c_str()) ||
+                                 Storage.exists((progressPath + ".old").c_str());
   return !hasReaderProgress;
 }
 

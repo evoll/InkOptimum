@@ -1,5 +1,7 @@
 #include "PluginManifest.h"
 
+#include "PluginItems.h"
+
 #include <ArduinoJson.h>
 
 #include <algorithm>
@@ -87,8 +89,17 @@ bool parseDeviceManifest(const std::string& json, const std::string& pluginDir, 
     if (m.xmlItem.empty()) return false;  // an XML catalog without an item element cannot list anything
   }
   m.listsUrl = browse["lists_url"] | "";
+  for (JsonPairConst h : browse["lists_headers"].as<JsonObjectConst>()) {
+    m.listsHeaders.emplace_back(h.key().c_str(), h.value() | "");
+  }
+  m.listsItemsPath = browse["lists_items"] | "lists";
+  m.listsTitlePath = browse["lists_fields"]["title"] | "title";
+  m.listsUrlPath = browse["lists_fields"]["url"] | "url";
+  m.listsIdPath = browse["lists_fields"]["id"] | "id";
   for (JsonVariantConst l : browse["lists"].as<JsonArrayConst>()) {
+    if (!listRequirementsMet(l["requires"])) continue;
     BrowseList entry;
+    entry.id = variantToString(l["id"]);
     entry.title = l["title"] | "";
     entry.url = l["url"] | "";
     entry.body = l["body"] | "";

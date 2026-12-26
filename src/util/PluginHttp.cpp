@@ -2,6 +2,7 @@
 
 #include <HalStorage.h>
 #include <Logging.h>
+#include <PluginItems.h>
 #include <TlsTrust.h>
 
 #include <algorithm>
@@ -27,6 +28,9 @@ PluginHttp::Result PluginHttp::run(const plugincat::Request& req, const freeink:
                                    const Cancel& cancel, const Progress& progress) {
   Result result;
   if (!http_.begin(req.url)) return result;
+  // Handshake before the client copies the headers: a session cookie of several KB would otherwise take heap the
+  // handshake needs. A failed connect is retried, and reported, by the request itself (crosspoint #4167).
+  if (!req.headers.empty()) http_.connect(cancel);
   for (const auto& header : req.headers) http_.addHeader(header.first, header.second);
   if (!user_.empty()) {
     http_.setBasicAuth(user_, pass_);
@@ -44,8 +48,17 @@ PluginHttp::Result PluginHttp::run(const plugincat::Request& req, const freeink:
 
   const bool hasBody = !req.body.empty();
   const std::string method = req.method.empty() ? "GET" : req.method;
+  // The first KB of an error answer is kept for its "error"/"message" text; the caller still gets every byte.
+  std::string errorBody;
+  const freeink::SecureHttpClient::DataCallback keepErrors = [&](const uint8_t* data, size_t len) {
+    if (http_.getStatus() >= 400 && errorBody.size() < 1024) {
+      errorBody.append(reinterpret_cast<const char*>(data), std::min(len, 1024 - errorBody.size()));
+    }
+    return sink(data, len);
+  };
   result.status = http_.sendRequest(method.c_str(), reinterpret_cast<const uint8_t*>(req.body.data()),
-                                    hasBody ? req.body.size() : 0, sink, cancel);
+                                    hasBody ? req.body.size() : 0, keepErrors, cancel);
+  if (result.status >= 400 && !errorBody.empty()) result.reason = plugincat::errorReason(errorBody);
   result.complete = http_.responseComplete();
   result.cancelled = http_.aborted() || (cancel && cancel());
   http_.setProgressCallback(nullptr);

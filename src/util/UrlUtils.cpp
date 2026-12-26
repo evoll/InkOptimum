@@ -74,4 +74,13 @@ bool isForeignHost(const char* hostHeader) {
   return hasDot && !allDigits;
 }
 
+bool isCrossSiteOrigin(const char* originHeader, const char* hostHeader) {
+  if (originHeader == nullptr || originHeader[0] == '\0') return false;
+  const char* scheme = strstr(originHeader, "://");
+  if (scheme == nullptr) return true;  // "null": sandboxed frame or local file
+  const char* authority = scheme + 3;
+  if (hostHeader == nullptr) return isForeignHost(authority);
+  return strcasecmp(authority, hostHeader) != 0;
+}
+
 }  // namespace UrlUtils

@@ -32,4 +32,9 @@ std::string buildUrl(const std::string& serverUrl, const std::string& path);
  */
 bool isForeignHost(const char* hostHeader);
 
+// True when a browser's Origin header names another web site than the one the request was sent to, i.e. a page
+// elsewhere is driving this device. Clients that are not browsers send no Origin and are not affected.
+// Without a Host header to compare with (WebSocket handshake) pass nullptr: only public domain names are rejected.
+bool isCrossSiteOrigin(const char* originHeader, const char* hostHeader);
+
 }  // namespace UrlUtils

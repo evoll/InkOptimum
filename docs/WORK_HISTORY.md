@@ -933,3 +933,29 @@ Source: docs/AUDIT_2026-12-25.md; R2 from crosspoint-reader `d1039de`.
 - Bookmarks are written to a temporary file and renamed; an interrupted save keeps the previous version (`.old` is
   restored on opening the book).
 - Not tried on a device or in a browser against the device.
+
+## 102. Hotspot password, firmware signing in CI, native tests in CI, 2026-12-26
+- Source: audit items S2, S6, R5 (docs/AUDIT_2026-12-25.md).
+- File Transfer hotspot now has a password: 8 random characters kept in `/.inkopt/ap_password.txt` (protected from web
+  access, removed by the accounts reset), shown on screen and inside the Wi-Fi QR code. On by default; Settings >
+  System > Device > hotspot password turns it off.
+- `release.yml` signs the images when the public key in `FirmwareSigningKey.h` is not zero (secret
+  `INKOPT_SIGNING_KEY`); `c-cpp.yml` got the `native-tests` job. Neither has run on GitHub.
+
+## 103. Safe writes and cross-site requests, 2026-12-26
+- Source: audit items R4, S5.
+- `lib/FileReplace/SafeWrite.h` (temporary file, rename, `.old` recovery) for reading statistics, TXT/XTC and shared
+  book positions, KOReader profiles and credentials.
+- The web server refuses changing requests and WebSocket handshakes whose `Origin` is another site. Clients without
+  `Origin` (WebDAV, Calibre) are not affected. DNS rebinding is not covered.
+
+## 104. Plugins: parity with CrossPoint, 2026-12-26
+- Source: crosspoint-reader commits b4d9458 (uninstall), dbb8d11 (installed version), 428ce8c (web jump list),
+  d2b62a0 (error reason), 861683c and d5d0bea (list requirements and mapping), 9ba67ea (connect before headers),
+  f97dfce (bounded sleep delivery), 09fedb9 (Library refresh). Rewritten for our code, not copied.
+- Also: event subscriptions are re-read when the plugin list opens and after install/uninstall (was boot only);
+  the Library now rescans after any book file change (web upload, WebDAV, OPDS, plugins), not only for changes in the
+  card root.
+- Not ported: KOReader sync button delivering plugin events without a sync server (0f4f82e); touch long-press for
+  uninstall.
+- Not tried on a device or against a real plugin hub.

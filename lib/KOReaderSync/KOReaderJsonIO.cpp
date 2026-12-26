@@ -1,5 +1,6 @@
 #include "KOReaderJsonIO.h"
 
+#include <SafeWrite.h>
 #include <ArduinoJson.h>
 #include <HalStorage.h>
 #include <Logging.h>
@@ -24,18 +25,11 @@ bool save(const KOReaderCredentialStore& store, const char* path) {
   doc["syncOnSleep"] = store.getSyncOnSleep();
   doc["syncBehavior"] = static_cast<uint8_t>(store.getSyncBehavior());
 
-  FsFile file;
-  if (!Storage.openFileForWrite("KRS", path, file)) {
-    return false;
-  }
-
   // Serialize straight into the SD file instead of building a second complete
-  // Arduino String first. This reduces peak heap/copying on ESP32-C3 while
-  // preserving the exact same JSON representation on disk.
+  // Arduino String first (heap on ESP32-C3), beside the old file so a power cut keeps one of them.
   const size_t expected = measureJson(doc);
-  const size_t written = serializeJson(doc, file);
-  const bool closed = file.close();
-  return written == expected && closed;
+  return safewrite::writeWith<FsFile>(Storage, "KRS", path,
+                                      [&](FsFile& file) { return serializeJson(doc, file) == expected; });
 }
 
 bool load(KOReaderCredentialStore& store, const char* json, bool* needsResave) {

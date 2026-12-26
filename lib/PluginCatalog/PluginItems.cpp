@@ -133,6 +133,53 @@ bool entryCompatible(const std::string& families, long apiMin, const std::string
   return true;
 }
 
+std::string errorReason(const std::string& body) {
+  JsonDocument filter;
+  filter["error"] = true;
+  filter["message"] = true;
+  JsonDocument doc;
+  if (deserializeJson(doc, body, DeserializationOption::Filter(filter)) != DeserializationError::Ok) return {};
+  const char* reason = doc["error"] | "";
+  if (*reason == '\0') reason = doc["message"] | "";
+  constexpr size_t MAX_REASON = 120;
+  std::string out = reason;
+  if (out.size() > MAX_REASON) {
+    size_t len = MAX_REASON;
+    while (len > 0 && (static_cast<unsigned char>(out[len]) & 0xC0) == 0x80) len--;
+    out.resize(len);
+  }
+  return out;
+}
+
+bool listRequirementsMet(JsonVariantConst requirements) {
+  if (requirements.isUnbound() || requirements.isNull()) return true;
+  const JsonArrayConst required = requirements.as<JsonArrayConst>();
+  if (required.isNull() || required.size() > 32) return false;
+  for (JsonVariantConst v : required) {
+    const char* capability = v.as<const char*>();
+    if (!capability || !*capability || !entryCompatible("", 0, capability)) return false;
+  }
+  return true;
+}
+
+std::vector<BrowseList> readListIndex(JsonVariantConst root, const DeviceManifest& manifest) {
+  constexpr size_t MAX_LISTS = 64;  // a small index of tiny entries could otherwise exhaust the heap
+  std::vector<BrowseList> out;
+  for (JsonVariantConst l : resolvePath(root, manifest.listsItemsPath).as<JsonArrayConst>()) {
+    if (out.size() >= MAX_LISTS) break;
+    if (!listRequirementsMet(l["requires"])) continue;
+    BrowseList entry;
+    entry.title = variantToString(resolvePath(l, manifest.listsTitlePath));
+    entry.url = variantToString(resolvePath(l, manifest.listsUrlPath));
+    entry.id = variantToString(resolvePath(l, manifest.listsIdPath));
+    entry.body = l["body"] | "";
+    entry.notice.title = l["notice"]["title"] | "";
+    entry.notice.message = l["notice"]["message"] | "";
+    if (!entry.title.empty()) out.push_back(std::move(entry));
+  }
+  return out;
+}
+
 Paging pagingOf(const Request& browse) {
   const auto uses = [&](const char* name) {
     if (browse.url.find(name) != std::string::npos || browse.body.find(name) != std::string::npos) return true;

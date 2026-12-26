@@ -1,6 +1,7 @@
 #include "util/NightScheduleRuntime.h"
 #include "TxtReaderActivity.h"
 
+#include <SafeWrite.h>
 #include <BidiUtils.h>
 #include <FontCacheManager.h>
 #include <GfxRenderer.h>
@@ -735,8 +736,7 @@ void TxtReaderActivity::renderStatusBar() const {
 }
 
 void TxtReaderActivity::saveProgress() const {
-  HalFile f;
-  if (Storage.openFileForWrite("TRS", txt->getCachePath() + "/progress.bin", f)) {
+  {
     // 6-byte format: page(2 bytes LE) + file offset(4 bytes LE)
     // The offset lets drawCurrentPageToBuffer render without requiring index.bin.
     const size_t offset = (currentPage < static_cast<int>(pageOffsets.size())) ? pageOffsets[currentPage] : 0;
@@ -747,13 +747,15 @@ void TxtReaderActivity::saveProgress() const {
     data[3] = (offset >> 8) & 0xFF;
     data[4] = (offset >> 16) & 0xFF;
     data[5] = (offset >> 24) & 0xFF;
-    f.write(data, 6);
-    f.close();
+    if (!safewrite::write<HalFile>(Storage, "TRS", txt->getCachePath() + "/progress.bin", data, sizeof(data))) {
+      LOG_ERR("TRS", "Could not save the reading position");
+    }
   }
 }
 
 void TxtReaderActivity::loadProgress() {
   HalFile f;
+  safewrite::recover(Storage, txt->getCachePath() + "/progress.bin");
   if (Storage.openFileForRead("TRS", txt->getCachePath() + "/progress.bin", f)) {
     uint8_t data[4];
     if (f.read(data, 4) == 4) {

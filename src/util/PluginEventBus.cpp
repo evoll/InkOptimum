@@ -64,14 +64,6 @@ bool wantsEvent(const Subscription& sub, const pluginevents::Event& event) {
   return false;
 }
 
-bool isBookFile(const std::string& path) {
-  const size_t dot = path.rfind('.');
-  if (dot == std::string::npos) return false;
-  std::string ext = path.substr(dot);
-  for (auto& c : ext) c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
-  return ext == ".epub" || ext == ".txt" || ext == ".md" || ext == ".xtc" || ext == ".fb2" || ext == ".fb3";
-}
-
 plugincat::Vars secretVars(const Subscription& sub) {
   plugincat::Vars vars;
   std::string text;
@@ -111,7 +103,8 @@ void addMeta(const pluginevents::Event& event, plugincat::Vars& item) {
 }
 
 Delivery deliverOne(PluginHttp& http, const Subscription& sub, const pluginevents::Handler& handler,
-                    const pluginevents::Event& event) {
+                    const pluginevents::Event& event, const PluginHttp::Cancel& expired) {
+  if (expired && expired()) return Delivery::Failed;  // stays queued
   const plugincat::Vars raw = secretVars(sub);
   plugincat::Vars item = pluginevents::eventVars(event, {});
   addMeta(event, item);
@@ -119,7 +112,7 @@ Delivery deliverOne(PluginHttp& http, const Subscription& sub, const pluginevent
 
   if (!handler.isDownload) {
     std::string ignored;
-    const auto r = http.fetchString(req, ignored, pluginevents::MAX_ACK_BODY);
+    const auto r = http.fetchString(req, ignored, pluginevents::MAX_ACK_BODY, expired);
     // Any 2xx is an acknowledgement; a body past the cap is discarded, not an error.
     if (r.status < 200 || r.status >= 300) return Delivery::Failed;
     if (!handler.toast.empty() && toastSink) {
@@ -140,14 +133,14 @@ Delivery deliverOne(PluginHttp& http, const Subscription& sub, const pluginevent
   for (size_t i = 1; i < dest.size(); i++) {
     if (dest[i] == '/') Storage.mkdir(dest.substr(0, i).c_str(), true);
   }
-  const auto r = http.fetchToFile(req, part, nullptr, nullptr, pluginevents::MAX_DOWNLOAD);
+  const auto r = http.fetchToFile(req, part, expired, nullptr, pluginevents::MAX_DOWNLOAD);
   if (!r.ok()) return Delivery::Failed;
   Storage.remove(dest.c_str());
   if (!Storage.rename(part.c_str(), dest.c_str())) {
     Storage.remove(part.c_str());
     return Delivery::Failed;
   }
-  if (isBookFile(dest)) clearBookCache(dest);
+  clearBookCache(dest);
   return Delivery::Delivered;
 }
 
@@ -206,7 +199,13 @@ void emit(const char* name, const plugincat::Vars& vars) {
 
 void setToastSink(ToastSink sink) { toastSink = sink; }
 
-void drainIfOnline() {
+
+namespace {
+// Sleep entry may not be held up by a long queue: all plugins together get this many requests and this long.
+constexpr int SLEEP_MAX_REQUESTS = 4;
+constexpr uint32_t SLEEP_MAX_MS = 15000;
+
+void drainQueues(int attempts, const PluginHttp::Cancel& expired) {
   if (subscriptions.empty() || draining || !SETTINGS.pluginsEnabled) return;
   if (WiFi.status() != WL_CONNECTED || WiFi.localIP() == IPAddress(0, 0, 0, 0)) return;
   draining = true;
@@ -219,7 +218,9 @@ void drainIfOnline() {
     if (!http) http = std::make_unique<PluginHttp>();
     const std::string before = box;
     pluginevents::drain(box, sub.handlers, [&](const pluginevents::Handler& h, const pluginevents::Event& e) {
-      return deliverOne(*http, sub, h, e);
+      if (attempts == 0) return Delivery::Failed;
+      if (attempts > 0) attempts--;
+      return deliverOne(*http, sub, h, e, expired);
     });
     if (box == before) continue;
     if (box.empty()) {
@@ -231,7 +232,11 @@ void drainIfOnline() {
   draining = false;
 }
 
-namespace {
+void drainAtSleepBounded() {
+  const uint32_t started = millis();
+  drainQueues(SLEEP_MAX_REQUESTS, [started] { return millis() - started >= SLEEP_MAX_MS; });
+}
+
 // True when some outbox holds an event whose handler asked for `connect`.
 bool connectWanted() {
   for (const auto& sub : subscriptions) {
@@ -254,6 +259,8 @@ bool connectWanted() {
   return false;
 }
 }  // namespace
+
+void drainIfOnline() { drainQueues(-1, nullptr); }
 
 namespace {
 // The saved network to send events on, or nullptr.
@@ -290,7 +297,7 @@ void sendFromCleanBoot() {
   if (online) {
     const ToastSink saved = toastSink;
     toastSink = nullptr;  // no screen yet
-    drainIfOnline();
+    drainAtSleepBounded();
     toastSink = saved;
   } else {
     LOG_INF("PEVT", "clean boot: join timed out, the events wait for the next connection");
@@ -302,7 +309,7 @@ void sendFromCleanBoot() {
 void drainAtSleep(uint16_t batteryPercent, const char* connectingText) {
   if (subscriptions.empty() || draining || !SETTINGS.pluginsEnabled) return;
   if (WiFi.status() == WL_CONNECTED && WiFi.localIP() != IPAddress(0, 0, 0, 0)) {
-    drainIfOnline();
+    drainAtSleepBounded();
     return;
   }
   if (batteryPercent < 20 || !connectWanted()) return;
@@ -323,7 +330,7 @@ void drainAtSleep(uint16_t batteryPercent, const char* connectingText) {
     delay(100);
   }
   const bool online = WiFi.status() == WL_CONNECTED && WiFi.localIP() != IPAddress(0, 0, 0, 0);
-  if (online) drainIfOnline();
+  if (online) drainAtSleepBounded();
   WiFi.disconnect(true);
   WiFi.mode(WIFI_OFF);
 }

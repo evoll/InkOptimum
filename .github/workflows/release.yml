@@ -125,6 +125,35 @@ jobs:
           echo "x4classic=$X4CLASSIC" >> "$GITHUB_OUTPUT"
           echo "legacy=$LEGACY" >> "$GITHUB_OUTPUT"
 
+      # Signing is on when the public key in the firmware is not all zeros: the release then has to carry
+      # <image>.sig made with the matching private key (secret INKOPT_SIGNING_KEY, PEM). docs/FIRMWARE_SIGNING.md
+      - name: Sign firmware
+        shell: bash
+        env:
+          INKOPT_SIGNING_KEY: ${{ secrets.INKOPT_SIGNING_KEY }}
+        run: |
+          KEY_IN_FIRMWARE="$(sed -n '/kPublicKey\[32\]/,/};/p' src/network/FirmwareSigningKey.h | grep -o '0x[0-9a-fA-F]\{2\}' | tr 'A-F' 'a-f' | tr -d '\n')"
+          if ! echo "$KEY_IN_FIRMWARE" | sed 's/0x//g' | grep -q '[1-9a-f]'; then
+            echo "No public key in the firmware: release is not signed."
+            exit 0
+          fi
+          if [ -z "$INKOPT_SIGNING_KEY" ]; then
+            echo "::error::The firmware requires signed updates but the INKOPT_SIGNING_KEY secret is missing"
+            exit 1
+          fi
+          export INKOPT_SIGNING_KEY_FILE="$RUNNER_TEMP/signing.pem"
+          trap 'rm -f "$INKOPT_SIGNING_KEY_FILE"' EXIT
+          (umask 077; printf '%s\n' "$INKOPT_SIGNING_KEY" > "$INKOPT_SIGNING_KEY_FILE")
+          KEY_OF_SECRET="$(tools/sign_firmware.sh --public-key | grep -o '0x[0-9a-fA-F]\{2\}' | tr 'A-F' 'a-f' | tr -d '\n')"
+          if [ "$KEY_OF_SECRET" != "$KEY_IN_FIRMWARE" ]; then
+            echo "::error::INKOPT_SIGNING_KEY does not match the public key in FirmwareSigningKey.h"
+            exit 1
+          fi
+          for FILE in "${{ steps.artifacts.outputs.x3x4 }}" "${{ steps.artifacts.outputs.x4pro }}" \
+                      "${{ steps.artifacts.outputs.x4classic }}" "${{ steps.artifacts.outputs.legacy }}"; do
+            tools/sign_firmware.sh "$FILE"
+          done
+
       - name: Build SD hyphenation packs (fr, es, it, pl, sv and any others in the packs folder)
         run: python scripts/build_hyphenation_release.py --output dist/hyph
 
@@ -140,5 +169,9 @@ jobs:
             ${{ steps.artifacts.outputs.x4pro }}
             ${{ steps.artifacts.outputs.x4classic }}
             ${{ steps.artifacts.outputs.legacy }}
+            ${{ steps.artifacts.outputs.x3x4 }}.sig
+            ${{ steps.artifacts.outputs.x4pro }}.sig
+            ${{ steps.artifacts.outputs.x4classic }}.sig
+            ${{ steps.artifacts.outputs.legacy }}.sig
             dist/hyph/hyph-manifest.json
             dist/hyph/hyph-*.trie

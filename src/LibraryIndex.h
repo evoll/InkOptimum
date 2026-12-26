@@ -16,6 +16,9 @@ class LibraryIndex {
   bool ensureLoaded(bool forceRescan = false);
   const std::vector<library::Entry>& books() const { return entries; }
   void removePath(const std::string& path);
+  // A book was added, replaced or moved: the next ensureLoaded() scans again (the root signature alone misses
+  // changes inside folders).
+  static void markDirty();
 
  private:
   static LibraryIndex instance;

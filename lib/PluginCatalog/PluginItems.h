@@ -18,7 +18,8 @@ inline constexpr const char* COMPATIBLE_FAMILIES = "inkopt,crosspoint";
 inline constexpr int PLUGIN_API = 1;
 inline constexpr const char* CAPABILITIES =
     "catalog.lists,catalog.notices,catalog.bundle_install,catalog.version_tracking,catalog.compatibility,"
-    "catalog.item_details,catalog.encoded_item_fields,catalog.server_paths";
+    "catalog.item_details,catalog.encoded_item_fields,catalog.server_paths,catalog.list_index_mapping,"
+    "catalog.list_requirements";
 }  // namespace identity
 
 struct Item {
@@ -39,6 +40,17 @@ JsonVariantConst resolvePath(JsonVariantConst root, const std::string& path);
 
 // A scalar as text ("" for null/absent/containers); numbers and booleans are rendered.
 std::string variantToString(JsonVariantConst v);
+
+// The reason a JSON error answer gives in "error" or "message", cut to 120 bytes on a character boundary.
+std::string errorReason(const std::string& body);
+
+// A list's optional "requires": missing means any device; otherwise an array of capability names, all of which
+// this firmware must have. Anything malformed hides the list.
+bool listRequirementsMet(JsonVariantConst requirements);
+
+// The lists of a dynamic index answer, mapped by the manifest's lists_items / lists_fields; unusable and
+// unsupported entries are skipped, at most 64 are taken.
+std::vector<BrowseList> readListIndex(JsonVariantConst root, const DeviceManifest& manifest);
 
 // ArduinoJson filter keeping only the fields the manifest maps (plus the bundle file list), so a page of
 // heavy metadata parses into a few KB.

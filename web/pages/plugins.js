@@ -134,6 +134,7 @@
   async function loadPlugin(plugin) {
     const card = document.createElement('div');
     card.className = 'card';
+    card.id = 'plugin-' + plugin.name;
     const title = document.createElement('h2');
     title.textContent = plugin.title;
     card.appendChild(title);
@@ -204,6 +205,37 @@
     }
   }
 
+  // Jump list: every installed plugin with its version.
+  function addPicker(plugins) {
+    const select = document.createElement('select');
+    select.className = 'pl-picker';
+    select.setAttribute('aria-label', 'Jump to plugin');
+    select.add(new Option('Jump to plugin…', ''));
+    plugins.forEach(function (p) {
+      select.add(new Option((p.title || p.name) + (p.version ? ' — v' + p.version : ''), 'plugin-' + p.name));
+    });
+    select.onchange = function () {
+      const target = document.getElementById(select.value);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    document.getElementById('plHead').appendChild(select);
+  }
+
+  // Plugins that only run on the reader are listed too, so an installed plugin is visibly installed.
+  function addDeviceOnly(plugin) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.id = 'plugin-' + plugin.name;
+    const title = document.createElement('h2');
+    title.textContent = plugin.title;
+    const note = document.createElement('p');
+    note.className = 'hint';
+    note.textContent = (plugin.version ? 'v' + plugin.version + ' · ' : '') + 'Runs on the reader only, no browser page.';
+    card.appendChild(title);
+    card.appendChild(note);
+    listEl.appendChild(card);
+  }
+
   async function start() {
     if (headless) {
       document.getElementById('plRunner').style.display = '';
@@ -224,7 +256,9 @@
     if (!withJs.length && !headless) {
       listEl.innerHTML = '<div class="card"><p class="hint">No plugin.js plugins installed. Put a folder with plugin.js into /.inkopt/plugins/ on the card.</p></div>';
     }
+    if (!headless && plugins.length > 1) addPicker(plugins);
     for (const p of withJs) await loadPlugin(p);
+    if (!headless) plugins.filter(function (p) { return !p.hasPluginJs; }).forEach(addDeviceOnly);
     if (headless) {
       setInterval(pollJobs, 2500);
       pollJobs();

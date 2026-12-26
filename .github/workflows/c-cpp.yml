@@ -7,6 +7,25 @@ on:
     branches: [ "main" ]
 
 jobs:
+  native-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libexpat1-dev libssl-dev
+
+      - name: Configure, build and run native tests
+        run: |
+          cmake -S test -B build-test
+          cmake --build build-test -j"$(nproc)"
+          ctest --test-dir build-test -j"$(nproc)" --output-on-failure
+
   build-firmware:
     runs-on: ubuntu-latest
     steps:

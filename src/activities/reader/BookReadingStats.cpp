@@ -1,5 +1,6 @@
 #include "BookReadingStats.h"
 
+#include <SafeWrite.h>
 #include <HalStorage.h>
 #include <I18n.h>
 #include <Logging.h>
@@ -102,6 +103,7 @@ ReadingStatsDate readDate(const uint8_t* data, const int offset) {
 BookReadingStats BookReadingStats::load(const std::string& cachePath) {
   BookReadingStats stats;
   FsFile f;
+  safewrite::recover(Storage, cachePath + "/stats.bin");
   if (!Storage.openFileForRead("STATS", cachePath + "/stats.bin", f)) {
     return stats;
   }
@@ -225,17 +227,14 @@ void BookReadingStats::save(const std::string& cachePath) const {
   // Reader exit saves unconditionally; an open-and-close that changed nothing must not rewrite the file.
   const std::string statsPath = cachePath + "/stats.bin";
   if (fileContentEquals("STATS", statsPath.c_str(), data, STATS_FILE_SIZE)) return;
-  FsFile f;
-  if (!Storage.openFileForWrite("STATS", statsPath, f)) {
+  if (!safewrite::write<FsFile>(Storage, "STATS", statsPath, data, STATS_FILE_SIZE)) {
     LOG_ERR("STATS", "Could not write stats.bin");
-    return;
   }
-  f.write(data, STATS_FILE_SIZE);
-  f.close();
 }
 
 bool BookReadingStats::remove(const std::string& cachePath) {
   const std::string statsPath = cachePath + "/stats.bin";
+  Storage.remove((statsPath + ".old").c_str());  // or an interrupted save would bring the statistics back
   if (!Storage.exists(statsPath.c_str())) {
     return true;
   }

@@ -206,7 +206,7 @@ void PluginCatalogActivity::failHttp(const PluginHttp::Result& r) {
   } else if (r.status > 0) {
     char msg[48];
     snprintf(msg, sizeof(msg), "HTTP %d", r.status);
-    fail(msg, retry_);
+    fail(r.reason.empty() ? std::string(msg) : std::string(msg) + ": " + r.reason, retry_);
   } else {
     fail(tr(STR_PLUGIN_NO_CONNECTION), retry_);
   }
@@ -269,6 +269,9 @@ void PluginCatalogActivity::loadLists() {
 
   Request tpl = manifest_.browse;
   tpl.url = manifest_.listsUrl;
+  tpl.method = "GET";
+  tpl.body.clear();
+  if (!manifest_.listsHeaders.empty()) tpl.headers = manifest_.listsHeaders;
   std::string body;
   const auto result = http_->fetchString(build(tpl, baseVars(), {}), body, MAX_SMALL_RESPONSE, [this] { return pollCancel(); });
   if (!result.ok()) {
@@ -282,15 +285,9 @@ void PluginCatalogActivity::loadLists() {
     return;
   }
   lists_ = manifest_.lists;
-  for (JsonVariantConst l : doc["lists"].as<JsonArrayConst>()) {
-    plugincat::BrowseList entry;
-    entry.title = l["title"] | "";
-    entry.url = l["url"] | "";
+  for (auto& entry : plugincat::readListIndex(doc.as<JsonVariantConst>(), manifest_)) {
     plugincat::resolveServerPath(entry.url, tpl.url);
-    entry.body = l["body"] | "";
-    entry.notice.title = l["notice"]["title"] | "";
-    entry.notice.message = l["notice"]["message"] | "";
-    if (!entry.title.empty()) lists_.push_back(std::move(entry));
+    lists_.push_back(std::move(entry));
   }
   if (lists_.empty()) {
     activeList_ = -1;
@@ -345,7 +342,9 @@ void PluginCatalogActivity::loadPage(int page) {
   }
   const Vars vars = baseVars();
   const plugincat::Paging paging = plugincat::pagingOf(tpl);
-  const Vars itemVars = {{"page", std::to_string(page_)},
+  const std::string listId = activeList_ >= 0 ? lists_[activeList_].id : std::string();
+  const Vars itemVars = {{"list_id", listId},
+                         {"page", std::to_string(page_)},
                          {"limit", std::to_string(plugincat::limitFor(paging, manifest_.pageSize))},
                          {"offset", std::to_string((page_ - 1) * manifest_.pageSize)}};
 
@@ -1152,7 +1151,13 @@ void PluginCatalogActivity::render(RenderLock&&) {
     }
     case State::ERROR:
       renderer.drawCenteredText(UI_10_FONT_ID, height / 2 - 20, tr(STR_ERROR_MSG));
-      renderer.drawCenteredText(UI_10_FONT_ID, height / 2 + 10, errorText_.c_str());
+      {
+        int y = height / 2 + 10;
+        for (const auto& line : renderer.wrappedText(UI_10_FONT_ID, errorText_.c_str(), width - 40, 4)) {
+          renderer.drawCenteredText(UI_10_FONT_ID, y, line.c_str());
+          y += renderer.getLineHeight(UI_10_FONT_ID);
+        }
+      }
       confirmLabel = retry_ == Retry::None ? "" : tr(STR_RETRY);
       break;
     default:

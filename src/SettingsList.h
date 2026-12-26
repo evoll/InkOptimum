@@ -886,6 +886,8 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
         StrId::STR_TIME_TO_SLEEP, &InkOptimumSettings::sleepTimeoutMinutes,
         {InkOptimumSettings::MIN_SLEEP_TIMEOUT_MINUTES, InkOptimumSettings::MAX_SLEEP_TIMEOUT_MINUTES, 1},
         "sleepTimeoutMinutes", StrId::STR_CAT_SYSTEM));
+    add(SettingInfo::Toggle(StrId::STR_AP_PASSWORD, &InkOptimumSettings::apPasswordEnabled, "apPasswordEnabled",
+                            StrId::STR_CAT_SYSTEM));
     add(SettingInfo::Toggle(StrId::STR_SHOW_HIDDEN_FILES, &InkOptimumSettings::showHiddenFiles, "showHiddenFiles",
                             StrId::STR_CAT_SYSTEM));
     add(SettingInfo::Toggle(StrId::STR_HIDE_FILE_EXTENSION, &InkOptimumSettings::hideFileExtension, "hideFileExtension",
@@ -1511,6 +1513,7 @@ inline std::vector<SettingInfo> buildSystemDeviceSettingsList(const std::vector<
   settings.push_back(SettingInfo::Action(StrId::STR_HYPH_PACKS, SettingAction::HyphenationPacks));
   settings.push_back(SettingInfo::Action(StrId::STR_SCREEN_CALIBRATION, SettingAction::ScreenCalibration));
   addSettingByName(settings, allSettings, StrId::STR_WIFI_TX_POWER);
+  addSettingByName(settings, allSettings, StrId::STR_AP_PASSWORD);
   if (!SETTINGS.clockDisabled && halClock.isAvailable()) {
     addSettingByName(settings, allSettings, StrId::STR_CLOCK_FORMAT);
     addSettingByName(settings, allSettings, StrId::STR_CLOCK_UTC_OFFSET);

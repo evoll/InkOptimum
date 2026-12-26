@@ -24,6 +24,7 @@ class PluginsActivity final : public Activity {
     PluginLocations::Entry entry;
     std::string title;
     std::string description;
+    std::string version;  // "v1.2.3" when a manifest declares a valid one
     bool hasReadme = false;
     bool hasCatalog = false;  // device.json declares browse.url
     bool hubInstaller = false;  // the "Plugin Hub" install row (shown while no hub is on the card)
@@ -31,6 +32,7 @@ class PluginsActivity final : public Activity {
 
   void loadItems();
   void openSelected();
+  void confirmUninstall();
 
   ButtonNavigator buttonNavigator_;
   std::vector<Item> items_;

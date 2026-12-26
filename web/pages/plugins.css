@@ -4,3 +4,10 @@
 .pl-root { margin-top: 10px; }
 .pl-log { font-family: monospace; font-size: 12px; white-space: pre-wrap; max-height: 160px; overflow: auto; background: var(--accent-soft); border-radius: var(--radius-sm); padding: 6px 8px; margin-top: 8px; }
 .pl-err { color: #b3261e; }
+
+.pl-picker {
+  width: 100%;
+  max-width: 440px;
+  padding: 8px 12px;
+  font: inherit;
+}

@@ -421,6 +421,8 @@ enum class StrId : uint16_t {
   STR_UNPAIR_DEVICE,
   STR_NO_LINKED_DEVICES,
   STR_WEB_PASSWORD,
+  STR_AP_PASSWORD,
+  STR_AP_PASSWORD_PREFIX,
   STR_DID_YOU_MEAN,
   STR_PIN_LOCK,
   STR_PUBLISHER_FONTS,
@@ -1170,6 +1172,8 @@ enum class StrId : uint16_t {
   STR_COLOR_BLUE,
   STR_COLOR_PURPLE,
   STR_COLOR_GRAY,
+  STR_PLUGIN_UNINSTALL_CONFIRM,
+  STR_PLUGIN_UNINSTALL_HINT,
   // Sentinel - must be last
   _COUNT
 };
@@ -1199,7 +1203,7 @@ inline LangStrings getLanguageStrings(Language lang) {
 }
 
 // FNV-1a hash of the ordered StrId names (SD language pack compatibility check)
-constexpr uint32_t I18N_KEY_HASH = 0xB5D0AF94u;
+constexpr uint32_t I18N_KEY_HASH = 0x3C9BADA0u;
 
 // Helper function to get language count
 constexpr uint8_t getLanguageCount() { return static_cast<uint8_t>(Language::_COUNT); }

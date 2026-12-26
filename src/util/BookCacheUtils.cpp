@@ -3,12 +3,15 @@
 #include <Epub.h>
 #include <Fb2.h>
 #include <FsHelpers.h>
+#include <Library.h>
 #include <Logging.h>
 #include <Txt.h>
 #include <Xtc.h>
 
 #include <cstring>
 #include <iterator>
+
+#include "LibraryIndex.h"
 
 namespace {
 
@@ -224,7 +227,11 @@ bool isBookCacheDirectoryName(const char* name) {
          strncmp(name, XTC_PREFIX, std::size(XTC_PREFIX) - 1) == 0;
 }
 
-void clearBookCache(const std::string& path) { clearBookCachePreservingUserState(path); }
+void clearBookCache(const std::string& path) {
+  // Every download, upload and file operation passes here, so it is where the Library learns about changes.
+  if (library::isBookFileName(path)) LibraryIndex::markDirty();
+  clearBookCachePreservingUserState(path);
+}
 
 bool clearBookCachePreservingUserState(const std::string& path) {
   size_t preservedCount = 0;

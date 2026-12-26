@@ -7,6 +7,7 @@
 
 #include "XtcReaderActivity.h"
 
+#include <SafeWrite.h>
 #include <FsHelpers.h>
 #include <GfxRenderer.h>
 #include <HalStorage.h>
@@ -947,20 +948,21 @@ void XtcReaderActivity::renderPage() {
 }
 
 void XtcReaderActivity::saveProgress() const {
-  HalFile f;
-  if (Storage.openFileForWrite("XTR", xtc->getCachePath() + "/progress.bin", f)) {
+  {
     uint8_t data[4];
     data[0] = currentPage & 0xFF;
     data[1] = (currentPage >> 8) & 0xFF;
     data[2] = (currentPage >> 16) & 0xFF;
     data[3] = (currentPage >> 24) & 0xFF;
-    f.write(data, 4);
-    f.close();
+    if (!safewrite::write<HalFile>(Storage, "XTR", xtc->getCachePath() + "/progress.bin", data, sizeof(data))) {
+      LOG_ERR("XTR", "Could not save the reading position");
+    }
   }
 }
 
 void XtcReaderActivity::loadProgress() {
   HalFile f;
+  safewrite::recover(Storage, xtc->getCachePath() + "/progress.bin");
   if (Storage.openFileForRead("XTR", xtc->getCachePath() + "/progress.bin", f)) {
     uint8_t data[4];
     if (f.read(data, 4) == 4) {
@@ -986,6 +988,7 @@ bool XtcReaderActivity::drawCurrentPageToBuffer(const std::string& filePath, Gfx
   // Load saved page number
   uint32_t savedPage = 0;
   FsFile f;
+  safewrite::recover(Storage, xtc.getCachePath() + "/progress.bin");
   if (Storage.openFileForRead("SLP", xtc.getCachePath() + "/progress.bin", f)) {
     uint8_t data[4];
     if (f.read(data, 4) == 4) {

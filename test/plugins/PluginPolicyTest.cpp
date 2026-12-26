@@ -71,3 +71,13 @@ TEST(PluginPaths, CredentialStoresAreOffLimits) {
   EXPECT_FALSE(isPluginPath("/plugins/../x"));      // parent reference
   EXPECT_FALSE(isPluginPath("/.inkopt/wifi.json"));
 }
+
+TEST(PluginUninstall, OnlyAPluginFolderInsideARootIsRemovable) {
+  using PluginLocations::isRemovablePluginDir;
+  EXPECT_TRUE(isRemovablePluginDir("/.inkopt/plugins/a", "a"));
+  EXPECT_TRUE(isRemovablePluginDir("/plugins/a", "a"));
+  EXPECT_FALSE(isRemovablePluginDir("/.inkopt/plugins", ""));
+  EXPECT_FALSE(isRemovablePluginDir("/.inkopt/plugins/..", ".."));
+  EXPECT_FALSE(isRemovablePluginDir("/.inkopt/plugins/a/b", "a/b"));
+  EXPECT_FALSE(isRemovablePluginDir("/Books/a", "a"));
+}
