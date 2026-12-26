@@ -1,5 +1,7 @@
 #include "ResetPlan.h"
 
+#include <string>
+
 #include <cstring>
 
 namespace resetplan {
@@ -82,6 +84,13 @@ Result execute(Fs& fs, const Level level) {
   Result result;
   for (const Target& t : kTargets) {
     if (!includes(level, t.level)) continue;
+    if (!t.isDirectory) {
+      // Side files of a safe rewrite: a left "<file>.old" would otherwise be restored after the reset.
+      for (const char* suffix : {".old", ".tmp"}) {
+        const std::string side = std::string(t.path) + suffix;
+        if (fs.exists(side.c_str()) && !fs.removeFile(side.c_str())) ++result.failed;
+      }
+    }
     if (!fs.exists(t.path)) continue;
     const bool ok = t.isDirectory ? fs.removeDirRecursive(t.path) : fs.removeFile(t.path);
     if (ok) {

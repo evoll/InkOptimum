@@ -5,6 +5,7 @@
 #include <HalStorage.h>
 #include <JsonSettingsIO.h>
 #include <Logging.h>
+#include <SafeWrite.h>
 #include <Serialization.h>
 #include <Xtc.h>
 
@@ -159,6 +160,7 @@ RecentBook RecentBooksStore::getDataFromBook(std::string path) const {
 }
 
 bool RecentBooksStore::loadFromFile() {
+  safewrite::recover(Storage, RECENT_BOOKS_FILE_JSON);
   String json = Storage.readFile(RECENT_BOOKS_FILE_JSON);
   if (!json.isEmpty()) {
     if (!JsonSettingsIO::loadRecentBooks(*this, json.c_str())) return false;

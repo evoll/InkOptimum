@@ -7,6 +7,7 @@
 #endif
 #include <HalStorage.h>
 #include <Logging.h>
+#include <SafeWrite.h>
 #include <ObfuscationUtils.h>
 
 #include <algorithm>
@@ -92,6 +93,16 @@ bool isSleepScreenSetting(const SettingInfo& info) { return info.key && strcmp(i
 
 // ---- InkOptimumState ----
 
+namespace {
+// A power cut during a save must leave the old or the new content, never an empty file. Readers call
+// safewrite::recover() first.
+bool writeStateFile(const char* path, const String& json) {
+  return safewrite::writeWith<FsFile>(Storage, "JSN", path, [&](FsFile& file) {
+    return file.write(json.c_str(), json.length()) == json.length();
+  });
+}
+}  // namespace
+
 bool JsonSettingsIO::saveState(const InkOptimumState& s, const char* path) {
   JsonDocument doc;
   doc["openEpubPath"] = s.openEpubPath;
@@ -112,7 +123,7 @@ bool JsonSettingsIO::saveState(const InkOptimumState& s, const char* path) {
 
   String json;
   serializeJson(doc, json);
-  return Storage.writeFile(path, json);
+  return writeStateFile(path, json);
 }
 
 bool JsonSettingsIO::loadState(InkOptimumState& s, const char* json) {
@@ -220,7 +231,7 @@ bool JsonSettingsIO::saveSettings(const InkOptimumSettings& s, const char* path)
 
   String json;
   serializeJson(doc, json);
-  return Storage.writeFile(path, json);
+  return writeStateFile(path, json);
 }
 
 bool JsonSettingsIO::loadSettings(InkOptimumSettings& s, const char* json, bool* needsResave) {
@@ -480,7 +491,7 @@ bool JsonSettingsIO::saveWifi(const WifiCredentialStore& store, const char* path
 
   String json;
   serializeJson(doc, json);
-  return Storage.writeFile(path, json);
+  return writeStateFile(path, json);
 }
 
 bool JsonSettingsIO::loadWifi(WifiCredentialStore& store, const char* json, bool* needsResave) {
@@ -541,7 +552,7 @@ bool JsonSettingsIO::saveRecentBooks(const RecentBooksStore& store, const char* 
 
   String json;
   serializeJson(doc, json);
-  return Storage.writeFile(path, json);
+  return writeStateFile(path, json);
 }
 
 bool JsonSettingsIO::loadRecentBooks(RecentBooksStore& store, const char* json) {
@@ -590,7 +601,7 @@ bool JsonSettingsIO::saveOpds(const OpdsServerStore& store, const char* path) {
 
   String json;
   serializeJson(doc, json);
-  return Storage.writeFile(path, json);
+  return writeStateFile(path, json);
 }
 
 bool JsonSettingsIO::loadOpds(OpdsServerStore& store, const char* json, bool* needsResave) {

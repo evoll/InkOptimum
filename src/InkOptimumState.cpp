@@ -3,6 +3,7 @@
 #include <HalStorage.h>
 #include <JsonSettingsIO.h>
 #include <Logging.h>
+#include <SafeWrite.h>
 #include <Serialization.h>
 
 #include <algorithm>
@@ -45,6 +46,7 @@ bool InkOptimumState::saveToFile() const {
 bool InkOptimumState::loadFromFile() {
   // readFile() already performs the open, so probing with exists() first only
   // doubles the FAT lookup during every normal boot.
+  safewrite::recover(Storage, STATE_FILE_JSON);
   String json = Storage.readFile(STATE_FILE_JSON);
   if (!json.isEmpty()) {
     return JsonSettingsIO::loadState(*this, json.c_str());

@@ -92,6 +92,13 @@ TEST(ResetPlan, MissingPathsAreNotFailuresAndFailuresAreCounted) {
   EXPECT_TRUE(fs.files.count("/.inkopt/wifi.json"));
 }
 
+TEST(ResetPlan, SideFilesOfSafeWritesGoWithTheFile) {
+  MemFs fs;
+  fs.files = {"/.inkopt/wifi.json.old", "/.inkopt/wifi.json.tmp", "/.inkopt/state.json.old"};
+  execute(fs, Level::Accounts);
+  EXPECT_EQ(fs.files, std::set<std::string>{"/.inkopt/state.json.old"});  // state belongs to a higher level
+}
+
 TEST(ResetPlan, TargetsNeverTouchUserContent) {
   size_t n = 0;
   const Target* t = targets(n);

@@ -3,6 +3,7 @@
 #include <HalStorage.h>
 #include <JsonSettingsIO.h>
 #include <Logging.h>
+#include <SafeWrite.h>
 #include <ObfuscationUtils.h>
 #include <Serialization.h>
 
@@ -40,6 +41,7 @@ bool WifiCredentialStore::saveToFile() const {
 bool WifiCredentialStore::loadFromFile() {
   // readFile() already opens the JSON path and returns empty when absent, so
   // avoid a separate exists() directory traversal on every time-sync boot.
+  safewrite::recover(Storage, WIFI_FILE_JSON);
   String json = Storage.readFile(WIFI_FILE_JSON);
   if (!json.isEmpty()) {
     bool resave = false;

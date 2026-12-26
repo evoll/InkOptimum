@@ -6,6 +6,7 @@
 #include <HalStorage.h>
 #include <JsonSettingsIO.h>
 #include <Logging.h>
+#include <SafeWrite.h>
 #include <Epub/LayoutQuirks.h>
 #include <Serialization.h>
 
@@ -367,6 +368,7 @@ bool InkOptimumSettings::loadFromFile() {
   enum class JsonLoadStatus : uint8_t { MissingOrEmpty, Loaded, Failed };
 
   auto loadJsonSettings = [this](const char* path, bool migrateToCurrentPath) -> JsonLoadStatus {
+    safewrite::recover(Storage, path);
     if (!Storage.exists(path)) return JsonLoadStatus::MissingOrEmpty;
 
     String json = Storage.readFile(path);

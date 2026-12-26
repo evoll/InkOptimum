@@ -232,3 +232,7 @@ candidates: docs/UPSTREAM_REVIEW_2026-12-25.md and docs/AUDIT_2026-12-25.md.
 
 ## 2026-12-26 SD fonts
 Taken (rewritten): crosspoint `1d34d57` streaming font manifest (`lib/FontManifest`); its public font catalogue is our second download source. Not taken: its complex-script shaping section in `.cpfont` (those families are hidden).
+
+## 2026-12-27
+Hand-ported in our own form: crosspoint `e652cc2` (stale EPUB cache, without renaming folders), papyrix `1c6d750` (power-safe
+settings and lists). Still candidates from the same series: papyrix `c51bc8b`, `8f3d0b9`, `8466de8`.

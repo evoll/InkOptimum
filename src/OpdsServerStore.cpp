@@ -3,6 +3,7 @@
 #include <HalStorage.h>
 #include <JsonSettingsIO.h>
 #include <Logging.h>
+#include <SafeWrite.h>
 
 #include <cstring>
 
@@ -46,6 +47,7 @@ bool OpdsServerStore::saveToFile() const {
 bool OpdsServerStore::loadFromFile() {
   // readFile() already performs a single open and returns an empty String when
   // the file is absent. Avoid a separate exists() directory lookup on every boot.
+  safewrite::recover(Storage, OPDS_FILE_JSON);
   String json = Storage.readFile(OPDS_FILE_JSON);
   if (!json.isEmpty()) {
     // resave flag is set when passwords were stored in plaintext and need re-obfuscation

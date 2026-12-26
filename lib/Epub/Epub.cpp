@@ -632,6 +632,7 @@ bool Epub::load(const bool buildIfMissing, const bool skipLoadingCss, const Prog
   } sharedScope{sharedZip_, sharedZipFile};
   if (!unpackedPackage && !isFb2Origin && sharedZipFile.open()) sharedZip_ = &sharedZipFile;
 
+  dropStaleCache();
   if (bookMetadataCache->load()) {
     if (!skipLoadingCss) {
       bool rebuildCssCache = false;
@@ -793,6 +794,7 @@ bool Epub::load(const bool buildIfMissing, const bool skipLoadingCss, const Prog
   }
   LOG_INF("EBP-PROF", "buildBookBin completed in %lu ms", millis() - buildStart);
   LOG_INF("EBP-PROF", "Total metadata indexing completed in %lu ms", millis() - indexingStart);
+  dropStaleCache();  // records the size of the book just indexed
 
   if (!bookMetadataCache->cleanupTmpFiles()) {
     LOG_DBG("EBP", "Could not cleanup tmp files - ignoring");
@@ -816,6 +818,40 @@ bool Epub::load(const bool buildIfMissing, const bool skipLoadingCss, const Prog
   LOG_DBG("EBP", "Loaded ePub: %s", filepath.c_str());
   reportProgress(100);
   return true;
+}
+
+// The cache folder is named after the path, so a different book copied over this one (with a computer, past the
+// firmware's own cache clearing) would be shown with the old index and pages. The size of the book is remembered
+// beside them; on a change everything generated is dropped and the reader's own files stay.
+void Epub::dropStaleCache() const {
+  if (unpackedPackage || isFb2Origin || !Storage.exists(cachePath.c_str())) return;
+  HalFile source;
+  if (!Storage.openFileForRead("EBP", filepath, source)) return;
+  const String size(static_cast<unsigned long>(source.fileSize()));
+  source.close();
+
+  const std::string stamp = cachePath + "/source_size.txt";
+  const String known = Storage.readFile(stamp.c_str());
+  if (known == size) return;
+  if (!known.isEmpty()) {
+    LOG_INF("EBP", "Book file changed, rebuilding its cache: %s", filepath.c_str());
+    Storage.remove((cachePath + "/book.bin").c_str());
+    Storage.remove((cachePath + "/book.bin.bak").c_str());
+    Storage.removeDir((cachePath + "/sections").c_str());
+    CssParser(cachePath).deleteCache();
+    HalFile dir = Storage.open(cachePath.c_str());
+    std::vector<std::string> covers;
+    char name[64];
+    for (HalFile entry = dir.openNextFile(); entry; entry = dir.openNextFile()) {
+      entry.getName(name, sizeof(name));
+      if (strncmp(name, "cover", 5) == 0 || strncmp(name, "thumb_", 6) == 0 || strncmp(name, "img_", 4) == 0) {
+        covers.emplace_back(name);
+      }
+    }
+    dir.close();
+    for (const auto& file : covers) Storage.remove((cachePath + "/" + file).c_str());
+  }
+  Storage.writeFile(stamp.c_str(), size);
 }
 
 bool Epub::clearCache() const {

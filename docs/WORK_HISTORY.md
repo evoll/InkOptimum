@@ -981,3 +981,12 @@ The web page could read only the S3 buckets. Now the reader downloads for it (`s
 manifest and files from the GitHub sources, URL built only from built-in addresses, size + CRC32 + header checked,
 written to a side file first. Without internet (hotspot) the old browser path remains. `assetUrl` and the CRC helper
 are now shared by the device screen and the web server.
+
+## 107. Power-safe settings files and stale EPUB cache (2026-12-27)
+
+- Settings, state, recent books, Wi-Fi networks and OPDS servers were rewritten in place; they now go through
+  `lib/FileReplace/SafeWrite.h` (side file, then rename) and are recovered before reading. Idea: papyrix `1c6d750`.
+- Device reset also removes the `.old`/`.tmp` side files, so a reset file cannot come back.
+- EPUB cache remembers the book's size (`source_size.txt`); if another file was copied over it, the index, pages,
+  CSS and covers are rebuilt, while position, statistics and reader settings stay. Idea: crosspoint `e652cc2`
+  (not its renamed cache folders, which would orphan existing reading positions).

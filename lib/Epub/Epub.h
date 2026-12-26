@@ -96,6 +96,7 @@ class Epub {
   std::string& getBasePath() { return contentBasePath; }
   bool load(bool buildIfMissing = true, bool skipLoadingCss = false, const ProgressFn& onProgress = nullptr);
   bool clearCache() const;
+  void dropStaleCache() const;
   void setupCacheDir() const;
   const std::string& getCachePath() const;
   const std::string& getTocNavItem() const { return tocNavItem; }
