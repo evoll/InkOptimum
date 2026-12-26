@@ -1,30 +1,30 @@
 # Hosting the downloadable SD fonts
 
-The "Fonts" catalogue (device screen and web page) reads `fonts.json` and downloads `.cpfont` files over plain HTTP
-(HTTPS stalls inside `esp_http_client` on the ESP32-C3; every file is CRC-checked before install).
+The device screen "Fonts" reads `fonts.json` and downloads `.cpfont` files; every file is checked by size and CRC32
+before install.
 
 ## What the firmware uses
 
-1. Primary: `http://inkoptimum-fonts.s3.us-east-1.amazonaws.com/sd-fonts-m<manifest>-b<cpfont>/fonts.json`
-   (`FONT_MANIFEST_URL`, `src/activities/settings/FontDownloadActivity.h`; currently `sd-fonts-m1-b4`).
-2. Fallback, tried only if the primary fails: the legacy bucket `inkmod-fonts` of the firmware this one descends from
-   (`FONT_MANIFEST_URL_FALLBACK`). The web page does the same (`manifestUrlFallback`).
+`sd-fonts-m<manifest>-b<cpfont>` is currently `sd-fonts-m1-b4`. The device tries, in order (2 attempts each):
 
-Both can be overridden with `-DFONT_MANIFEST_URL=...` / `-DFONT_MANIFEST_URL_FALLBACK=...`. Without our bucket the fallback keeps
-the catalogue working; once it is filled the legacy bucket is no longer touched.
+1. `https://github.com/evoll/InkOptimum/releases/download/sd-fonts-m1-b4/fonts.json` (`FONT_MANIFEST_URL`);
+2. the public CrossPoint catalogue, `github.com/crosspoint-reader/crosspoint-fonts` (`FONT_MANIFEST_URL_FALLBACK`);
+3. the S3 buckets `inkoptimum-fonts` and `inkmod-fonts` (`FONT_MANIFEST_WEB_URL`, `..._FALLBACK`).
 
-## One-time setup (needs your accounts; not doable from the build sandbox)
+So the catalogue works before anything of ours is published. Once our release exists, only our families are shown.
+Families for scripts the reader cannot shape (the Indic scripts and Sinhala) are hidden; with the Russian interface
+families with Cyrillic come first.
 
-1. GitHub repo `evoll/InkOptimum-fonts` with the source fonts as `fonts/<Family>/<Family>-<Style>.ttf|otf` (the layout of the legacy
-   `inkmod-fonts` repo). `lib/EpdFont/scripts/sd-fonts.yaml` already points its 13 downloadable sources there.
-2. S3 bucket `inkoptimum-fonts` in `us-east-1`, public read (bucket policy `s3:GetObject` for `*`; "Block public access" off), no
-   website hosting needed.
-3. Repository secrets `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` (write access to that bucket only).
-4. Run the "Release SD fonts" workflow (`.github/workflows/release-fonts.yml`). It builds everything with `build-sd-fonts.py --manifest`
-   and syncs `sd-fonts-m1-b4/` to the bucket.
+The web page uses only the S3 addresses: GitHub release assets carry no CORS header, so a browser cannot read them
+from the reader's page. Without a bucket, install fonts on the device screen or upload `.cpfont` files on the web page.
 
-The ready-made contents of the fonts repository, the bucket policies (public read, CORS for the web page) and a step-by-step
-deployment guide are in the separate archive `InkOptimum-fonts.zip`.
+## Publishing our fonts (needs your account; not doable from the build sandbox)
+
+1. GitHub repo `evoll/InkOptimum-fonts` with the source fonts as `fonts/<Family>/<Family>-<Style>.ttf|otf`;
+   `lib/EpdFont/scripts/sd-fonts.yaml` points its downloadable sources there. The ready-made contents are in the
+   archive `InkOptimum-fonts.zip` delivered earlier.
+2. Run the "Release SD fonts" workflow (`.github/workflows/release-fonts.yml`). No AWS account or secrets are needed;
+   the release is created with `--latest=false`.
 
 `build-sd-fonts.py` also needs `lib/EpdFont/builtinFonts/source/NotoSans/NotoSans-Regular.ttf` as its fallback font; the tree does not carry it,
 so the workflow fetches it from the fonts repository (for a local build copy it there by hand).
@@ -32,6 +32,6 @@ so the workflow fetches it from the fonts repository (for a local build copy it 
 ## Bumping versions
 
 When `CPFONT_VERSION` or `FONTS_MANIFEST_VERSION` change (`cpfont_version.py` plus the copies in `SdCardFont.h` /
-`FontDownloadActivity.h`), the prefix changes and the workflow publishes under the new prefix; older firmware keeps reading its own.
+`FontDownloadActivity.h`), the release tag changes and the workflow publishes a new release; older firmware keeps reading its own.
 
 To build locally: `python3 lib/EpdFont/scripts/build-sd-fonts.py --manifest --base-url "http://localhost:8000/"`.

@@ -1,14 +1,13 @@
 name: Release SD fonts
 
-# Builds the .cpfont files and fonts.json from lib/EpdFont/scripts/sd-fonts.yaml and publishes them to the
-# InkOptimum font bucket (public-read, plain HTTP is used by the firmware). Needs the repository secrets
-# AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY and the bucket described in docs/FONTS_HOSTING.md.
+# Builds the .cpfont files and fonts.json from lib/EpdFont/scripts/sd-fonts.yaml and publishes them as assets of
+# the GitHub release "sd-fonts-m<manifest>-b<cpfont>" of this repository. The release is never marked "latest",
+# so firmware updates and hyphenation packs (releases/latest) are not affected. See docs/FONTS_HOSTING.md.
 on:
   workflow_dispatch:
 
-env:
-  BUCKET: inkoptimum-fonts
-  REGION: us-east-1
+permissions:
+  contents: write
 
 jobs:
   fonts:
@@ -33,13 +32,18 @@ jobs:
           print(f'M={v.FONTS_MANIFEST_VERSION}; B={v.CPFONT_VERSION}')
           PY
           )"
-          PREFIX="sd-fonts-m${M}-b${B}"
-          echo "PREFIX=$PREFIX" >> "$GITHUB_ENV"
+          TAG="sd-fonts-m${M}-b${B}"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
           python3 build-sd-fonts.py --clean --manifest \
-            --base-url "http://${BUCKET}.s3.${REGION}.amazonaws.com/${PREFIX}/" --output-dir "../../../dist/${PREFIX}"
-      - name: Upload
+            --base-url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/" --output-dir "../../../dist/${TAG}"
+      - name: Publish release assets
         env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: ${{ env.REGION }}
-        run: aws s3 sync "dist/${PREFIX}" "s3://${BUCKET}/${PREFIX}/" --delete --cache-control "max-age=300"
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --latest=false --title "SD card fonts ($TAG)" \
+              --notes "Downloadable fonts for InkOptimum. Not a firmware release."
+          fi
+          # Fonts first, the manifest last, so it never points at files that are not there yet.
+          find "dist/$TAG" -maxdepth 1 -name '*.cpfont' -print0 | xargs -0 -n 20 gh release upload "$TAG" --clobber
+          gh release upload "$TAG" "dist/$TAG/fonts.json" --clobber

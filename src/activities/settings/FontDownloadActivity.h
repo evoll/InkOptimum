@@ -16,22 +16,30 @@ struct Rect;
 // support a new manifest schema.
 #define FONTS_MANIFEST_VERSION 1
 
-#ifndef FONT_MANIFEST_URL
-// Default hosted SD-font manifest. Use plain HTTP for this public S3 bucket:
-// HTTPS stalls inside esp_http_client on ESP32-C3, and downloaded .cpfont files
-// are still validated by CRC before install. The versioned prefix must stay in
-// sync with .github/workflows/release-fonts.yml and cpfont_version.py.
+// Catalogue sources. The versioned part must stay in sync with .github/workflows/release-fonts.yml and
+// cpfont_version.py. Downloaded .cpfont files are validated by size and CRC32 before install.
 #define FONT_MANIFEST_URL_STRINGIFY_INNER(x) #x
 #define FONT_MANIFEST_URL_STRINGIFY(x) FONT_MANIFEST_URL_STRINGIFY_INNER(x)
-#define FONT_MANIFEST_PATH_SUFFIX \
-  "/sd-fonts-m" FONT_MANIFEST_URL_STRINGIFY(FONTS_MANIFEST_VERSION) "-b" FONT_MANIFEST_URL_STRINGIFY(CPFONT_VERSION) "/fonts.json"
-// InkOptimum's own bucket (see docs/FONTS_HOSTING.md) is tried first ...
-#define FONT_MANIFEST_URL "http://inkoptimum-fonts.s3.us-east-1.amazonaws.com" FONT_MANIFEST_PATH_SUFFIX
+#define FONT_MANIFEST_TAG \
+  "sd-fonts-m" FONT_MANIFEST_URL_STRINGIFY(FONTS_MANIFEST_VERSION) "-b" FONT_MANIFEST_URL_STRINGIFY(CPFONT_VERSION)
+// The device tries these in order:
+// 1. InkOptimum's own GitHub release (see docs/FONTS_HOSTING.md);
+#ifndef FONT_MANIFEST_URL
+#define FONT_MANIFEST_URL \
+  "https://github.com/evoll/InkOptimum/releases/download/" FONT_MANIFEST_TAG "/fonts.json"
 #endif
-// ... and the bucket of the firmware this one descends from stays as a fallback, so the catalogue keeps working
-// until the new bucket is filled (or if it is ever unreachable).
+// 2. the public CrossPoint catalogue (same manifest and .cpfont versions);
 #ifndef FONT_MANIFEST_URL_FALLBACK
-#define FONT_MANIFEST_URL_FALLBACK "http://inkmod-fonts.s3.us-east-1.amazonaws.com" FONT_MANIFEST_PATH_SUFFIX
+#define FONT_MANIFEST_URL_FALLBACK \
+  "https://github.com/crosspoint-reader/crosspoint-fonts/releases/download/" FONT_MANIFEST_TAG "/fonts.json"
+#endif
+// 3. plain-HTTP buckets. The web page uses only these: GitHub sends no CORS header, so a browser cannot read
+//    a release asset from the reader's page.
+#ifndef FONT_MANIFEST_WEB_URL
+#define FONT_MANIFEST_WEB_URL "http://inkoptimum-fonts.s3.us-east-1.amazonaws.com/" FONT_MANIFEST_TAG "/fonts.json"
+#endif
+#ifndef FONT_MANIFEST_WEB_URL_FALLBACK
+#define FONT_MANIFEST_WEB_URL_FALLBACK "http://inkmod-fonts.s3.us-east-1.amazonaws.com/" FONT_MANIFEST_TAG "/fonts.json"
 #endif
 
 class FontDownloadActivity : public Activity {

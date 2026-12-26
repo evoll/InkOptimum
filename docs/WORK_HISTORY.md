@@ -959,3 +959,18 @@ Source: docs/AUDIT_2026-12-25.md; R2 from crosspoint-reader `d1039de`.
 - Not ported: KOReader sync button delivering plugin events without a sync server (0f4f82e); touch long-press for
   uninstall.
 - Not tried on a device or against a real plugin hub.
+
+## 105. SD font download: GitHub sources and streaming catalogue (2026-12-26)
+
+Problem: the catalogue pointed only at S3 buckets (ours was never filled; neither bucket answered from the build
+environment), and the whole `fonts.json` was parsed at once.
+
+- Device sources, in order: InkOptimum GitHub release `sd-fonts-m1-b4`, the public CrossPoint catalogue
+  (crosspoint-reader/crosspoint-fonts, same manifest version 1 and `.cpfont` version 4), the two S3 buckets.
+- `lib/FontManifest` reads one family at a time (approach of CrossPoint's `FontManifestReader`, MIT), with tests;
+  also checked against the real CrossPoint manifest on the host (67 families).
+- Families for scripts we cannot shape are hidden; Cyrillic families first with the Russian interface; the list is
+  cut rather than crashing on low memory.
+- The SD font is released under `RenderLock` before the download screen starts Wi-Fi.
+- `release-fonts.yml` publishes to GitHub Releases (`--latest=false`), no AWS. `docs/FONTS_HOSTING.md` rewritten.
+- The web page still uses the S3 addresses (GitHub has no CORS header for release assets).

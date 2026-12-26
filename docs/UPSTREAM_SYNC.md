@@ -229,3 +229,6 @@ and note, capability `annotationExchangeLongText`, fixes for merged and deeply n
 Heads: crosspoint `f4462c7`, witchhunt `55623b5`, papyrix `417d63d`, CrossInk `ad113c70`, Paperio `d4deb76a`,
 freeink-sdk `4aee76c` (pin unchanged), bookorbit `bea51b4`, inkmod `93f433c`. Nothing taken in this pass; findings and
 candidates: docs/UPSTREAM_REVIEW_2026-12-25.md and docs/AUDIT_2026-12-25.md.
+
+## 2026-12-26 SD fonts
+Taken (rewritten): crosspoint `1d34d57` streaming font manifest (`lib/FontManifest`); its public font catalogue is our second download source. Not taken: its complex-script shaping section in `.cpfont` (those families are hidden).

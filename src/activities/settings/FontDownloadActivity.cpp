@@ -1,6 +1,7 @@
 #include "FontDownloadActivity.h"
 
 #include <ArduinoJson.h>
+#include <FontManifest.h>
 #include <GfxRenderer.h>
 #include <HalStorage.h>
 #include <I18n.h>
@@ -26,7 +27,19 @@
 namespace {
 
 constexpr int FONT_DOWNLOAD_MAX_ATTEMPTS = 3;
-constexpr int FONT_MANIFEST_MAX_ATTEMPTS = 5;
+// Per source: with three sources a missing one must not hold up the next for long.
+constexpr int FONT_MANIFEST_MAX_ATTEMPTS = 2;
+// Below this largest free block the list is cut short instead of running out of memory.
+constexpr uint32_t FONT_LIST_MIN_FREE_BLOCK = 12 * 1024;
+constexpr size_t FONT_LIST_RESERVE = 80;
+constexpr size_t FONT_DESCRIPTION_MAX = 96;
+
+struct ManifestSource {
+  FsFile& file;
+  int read() { return file.read(); }
+  bool seek(const size_t pos) { return file.seekSet(pos); }
+  size_t position() { return file.position(); }
+};
 constexpr uint32_t FONT_DOWNLOAD_RETRY_DELAY_MS = 500;
 
 bool isGitHubReleaseAssetBaseUrl(const std::string& baseUrl) {
@@ -136,7 +149,11 @@ FontDownloadActivity::FontDownloadActivity(GfxRenderer& renderer, MappedInputMan
 
 void FontDownloadActivity::onEnter() {
   Activity::onEnter();
-  sdFontSystem.releaseLoadedFont(renderer);
+  {
+    // The render task may be drawing with the SD font that is about to be freed.
+    RenderLock lock(*this);
+    sdFontSystem.releaseLoadedFont(renderer);
+  }
   WiFi.mode(WIFI_STA);
   startActivityForResult(std::make_unique<WifiSelectionActivity>(renderer, mappedInput),
                          [this](const ActivityResult& result) { onWifiSelectionComplete(!result.isCancelled); });
@@ -193,8 +210,8 @@ bool FontDownloadActivity::fetchAndParseManifest() {
 
   Storage.remove(MANIFEST_TMP);
   HttpDownloader::DownloadError result = HttpDownloader::HTTP_ERROR;
-  // Own bucket first, then the legacy one; each gets the full number of attempts.
-  for (const char* manifestUrl : {FONT_MANIFEST_URL, FONT_MANIFEST_URL_FALLBACK}) {
+  for (const char* manifestUrl :
+       {FONT_MANIFEST_URL, FONT_MANIFEST_URL_FALLBACK, FONT_MANIFEST_WEB_URL, FONT_MANIFEST_WEB_URL_FALLBACK}) {
     for (int attempt = 1; attempt <= FONT_MANIFEST_MAX_ATTEMPTS; ++attempt) {
       if (attempt > 1) {
         LOG_DBG("FONT", "Retrying font manifest download (%d/%d)", attempt, FONT_MANIFEST_MAX_ATTEMPTS);
@@ -224,36 +241,57 @@ bool FontDownloadActivity::fetchAndParseManifest() {
     return false;
   }
 
-  JsonDocument doc;
-  DeserializationError err = deserializeJson(doc, manifestFile);
-  manifestFile.close();
-  Storage.remove(MANIFEST_TMP);
-
-  if (err) {
-    LOG_ERR("FONT", "Manifest parse error: %s", err.c_str());
-    errorMessage_ = "Invalid font manifest";
+  ManifestSource source{manifestFile};
+  fontmanifest::Reader<ManifestSource> reader(source);
+  const auto fail = [&](const char* message, const char* detail) {
+    LOG_ERR("FONT", "%s: %s", message, detail);
+    errorMessage_ = message;
+    manifestFile.close();
+    Storage.remove(MANIFEST_TMP);
+    clearManifestFamilies();
     return false;
-  }
+  };
 
-  int version = doc["version"] | 0;
-  if (version != FONTS_MANIFEST_VERSION) {
-    LOG_ERR("FONT", "Unsupported manifest version: %d", version);
-    errorMessage_ = "Unsupported manifest version";
-    return false;
+  {
+    JsonDocument header;
+    const DeserializationError err = reader.readHeader(header);
+    if (err) return fail("Invalid font manifest", err.c_str());
+    if ((header["version"] | 0) != FONTS_MANIFEST_VERSION) return fail("Unsupported manifest version", "version");
+    baseUrl_ = header["baseUrl"] | "";
   }
+  if (!reader.openFamilies()) return fail("Invalid font manifest", "no families");
 
-  baseUrl_ = doc["baseUrl"] | "";
-  families_.clear();
   fontInstaller_.refreshRegistry();
+  families_.reserve(FONT_LIST_RESERVE);
+  const bool cyrillicFirst = I18N.getLanguage() == Language::RU;
 
-  JsonArray familiesArr = doc["families"].as<JsonArray>();
-  families_.reserve(familiesArr.size());
+  for (;;) {
+    JsonDocument fObj;
+    bool done = false;
+    const DeserializationError err = reader.nextFamily(fObj, done);
+    if (err) return fail("Invalid font manifest", err.c_str());
+    if (done) break;
+    if (ESP.getMaxAllocHeap() < FONT_LIST_MIN_FREE_BLOCK) {
+      LOG_ERR("FONT", "Low memory, list cut at %zu families", families_.size());
+      break;
+    }
 
-  for (JsonObject fObj : familiesArr) {
     ManifestFamily family;
     family.name = fObj["name"] | "";
-    family.description = fObj["description"] | "";
+    family.description = std::string(fObj["description"] | "").substr(0, FONT_DESCRIPTION_MAX);
     family.languages = fObj["languages"] | "";
+
+    // CrossPoint lists scripts instead of languages.
+    bool unsupported = false;
+    std::string scripts;
+    for (JsonVariant s : fObj["scripts"].as<JsonArray>()) {
+      const char* tag = s | "";
+      unsupported = unsupported || fontmanifest::isUnsupportedScript(tag);
+      if (!scripts.empty()) scripts += ", ";
+      scripts += tag;
+    }
+    if (unsupported) continue;
+    if (family.languages.empty()) family.languages = scripts;
 
     for (JsonVariant s : fObj["styles"].as<JsonArray>()) {
       family.styles.push_back(s.as<std::string>());
@@ -265,20 +303,14 @@ bool FontDownloadActivity::fetchAndParseManifest() {
       file.name = fileObj["name"] | "";
       file.size = fileObj["size"] | 0;
       if (!parseManifestPointSize(file.name.c_str(), file.pointSize)) {
-        LOG_ERR("FONT", "Malformed manifest file entry: invalid filename %s", file.name.c_str());
-        errorMessage_ = "Invalid font manifest";
-        return false;
+        return fail("Invalid font manifest", file.name.c_str());
       }
 
       if (!InkOptimumSettings::isSdFontPointSizeAllowedForRange(file.pointSize, SETTINGS.sdFontSizeRange)) {
         continue;
       }
 
-      if (!fileObj["crc32"].is<uint32_t>()) {
-        LOG_ERR("FONT", "Malformed manifest file entry: missing or invalid crc32 for %s", file.name.c_str());
-        errorMessage_ = "Invalid font manifest";
-        return false;
-      }
+      if (!fileObj["crc32"].is<uint32_t>()) return fail("Invalid font manifest", file.name.c_str());
       file.crc32 = fileObj["crc32"].as<uint32_t>();
 
       family.totalSize += file.size;
@@ -292,6 +324,14 @@ bool FontDownloadActivity::fetchAndParseManifest() {
     resolveInstalledFamilyName(family);
 
     families_.push_back(std::move(family));
+  }
+
+  manifestFile.close();
+  Storage.remove(MANIFEST_TMP);
+  if (cyrillicFirst) {
+    std::stable_partition(families_.begin(), families_.end(), [](const ManifestFamily& f) {
+      return f.languages.find("cyrillic") != std::string::npos || f.languages.find("ru") != std::string::npos;
+    });
   }
 
   LOG_DBG("FONT", "Manifest loaded: %zu families", families_.size());
