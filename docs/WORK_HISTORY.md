@@ -990,3 +990,9 @@ are now shared by the device screen and the web server.
 - EPUB cache remembers the book's size (`source_size.txt`); if another file was copied over it, the index, pages,
   CSS and covers are rebuilt, while position, statistics and reader settings stay. Idea: crosspoint `e652cc2`
   (not its renamed cache folders, which would orphan existing reading positions).
+
+## 108. Аудит и сверка проектов, 2026-12-27
+
+- Только документы, код прошивки не менялся: `docs/AUDIT_2026-12-27.md`, `docs/UPSTREAM_REVIEW_2026-12-27.md`,
+  запись в `docs/UPSTREAM_SYNC.md`.
+- PapyriX исключён из дальнейшей сверки из-за смены лицензии на MITNC-1.0 (2026-12-20); локальная копия удалена.

@@ -236,3 +236,12 @@ Taken (rewritten): crosspoint `1d34d57` streaming font manifest (`lib/FontManife
 ## 2026-12-27
 Hand-ported in our own form: crosspoint `e652cc2` (stale EPUB cache, without renaming folders), papyrix `1c6d750` (power-safe
 settings and lists). Still candidates from the same series: papyrix `c51bc8b`, `8f3d0b9`, `8466de8`.
+
+## 2026-12-27
+
+Pins: crosspoint `a61c79d`, witchhunt `f94b74fa`, CrossInk `b2767671`, Paperio `d4deb76a`, inkmod `93f433c`,
+folio `46ab012`, crossink-bookorbit `762246f`, bookorbit `f0215bda`, freeink-sdk `92cf8d8`,
+touch-licorice-apps `a748122`. Report: `docs/UPSTREAM_REVIEW_2026-12-27.md`.
+
+**papyrix-reader: do not fetch, read or port.** Since 2026-12-20 (`f075d6d`) its license (MITNC-1.0) excludes
+Anthropic and Claude. Code taken earlier from MIT versions stays under MIT.
