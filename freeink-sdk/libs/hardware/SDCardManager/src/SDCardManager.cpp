@@ -706,6 +706,11 @@ bool SDCardManager::sdUsedBytes(uint64_t& usedBytes) {
 }
 
 bool SDCardManager::removeDir(const char* path) {
+  // A power cut in the middle of a rename can leave a folder with two names, which both show its files. The
+  // patched SdFat's rmdir() takes one such name and leaves the files; it refuses any other folder that is not
+  // empty. So it is tried before a file is touched (witchhunt 1152e4ba).
+  if (vol().rmdir(path)) return true;
+
   auto dir = vol().open(path);
   if (!dir) {
     return false;

@@ -12,6 +12,7 @@
 #include "InkOptimumState.h"
 #include "LibraryIndex.h"
 #include "RecentBooksStore.h"
+#include "RecycleBinPaths.h"
 #include "ShelfFile.h"
 
 namespace {
@@ -91,7 +92,7 @@ void moveBookState(const std::string& from, const std::string& to, const bool ke
   }
 
   if (APP_STATE.openEpubPath == from) {
-    APP_STATE.openEpubPath = to;
+    APP_STATE.openEpubPath = RecycleBin::isInTrash(to) ? std::string{} : to;
     APP_STATE.saveToFile();
   }
 }

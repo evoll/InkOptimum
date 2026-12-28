@@ -1,5 +1,7 @@
 #include "FileSearchUtils.h"
 
+#include "util/RecycleBinPaths.h"
+
 #include <FsHelpers.h>
 #include <HalStorage.h>
 
@@ -125,6 +127,7 @@ void searchFilesRecursive(const std::string& dirPath, const std::string& lowerQu
     const bool isDir = file.isDirectory();
     const std::string childPath = buildFullPath(dirPath, name);
     file.close();
+    if (isDir && RecycleBin::isInTrash(childPath)) continue;  // deleted files are not search results
 
     std::string lowerName(name);
     lowercaseForSearch(lowerName);

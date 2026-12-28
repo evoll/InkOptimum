@@ -59,6 +59,7 @@
 #include "html/js/i18nJs.generated.h"
 #include "html/js/bookprepWorkerJs.generated.h"
 #include "util/BookCacheUtils.h"
+#include "util/RecycleBin.h"
 #include "util/BookMoveUtils.h"
 #include "util/StringUtils.h"
 
@@ -1655,7 +1656,11 @@ void InkOptimumWebServer::handleDelete() const {
     // Decide whether it's a directory or file by opening it
     bool success = false;
     HalFile f = Storage.open(itemPath.c_str());
-    if (f && f.isDirectory()) {
+    if (RecycleBin::shouldTrash(itemPath.c_str())) {
+      const bool isDirectory = f && f.isDirectory();
+      if (f) f.close();
+      success = RecycleBin::moveToTrash(itemPath.c_str(), isDirectory);
+    } else if (f && f.isDirectory()) {
       f.close();
       // Clear every book cache while the directory tree still exists, then
       // remove the selected directory. This prevents web deletions from

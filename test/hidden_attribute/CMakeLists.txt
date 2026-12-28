@@ -1,0 +1,3 @@
+add_executable(HiddenAttributeTest HiddenAttributeTest.cpp)
+target_link_libraries(HiddenAttributeTest PRIVATE inkopt_test_common GTest::gtest_main)
+gtest_discover_tests(HiddenAttributeTest)

@@ -1,5 +1,7 @@
 #include "LibraryIndex.h"
 
+#include "util/RecycleBinPaths.h"
+
 #include <HalStorage.h>
 #include <Logging.h>
 
@@ -23,9 +25,10 @@ constexpr unsigned long META_BUDGET_MS = 90000;  // first scan reads books for a
 constexpr int MAX_DEPTH = 5;
 constexpr size_t MAX_BOOKS = 2000;  // ~100 bytes per entry: bounded heap on the ESP32-C3
 
-bool skipName(const char* name, bool isDir) {
+bool skipName(const char* name, bool isDir, bool atRoot) {
   if (name[0] == '.') return true;  // hidden, macOS metadata, our own /.inkopt
   if (isDir && (!strcmp(name, "System Volume Information") || !strcmp(name, "LOST.DIR"))) return true;
+  if (atRoot && isDir && !strcasecmp(name, RecycleBin::FOLDER + 1)) return true;  // deleted books
   return false;
 }
 
@@ -75,7 +78,7 @@ uint32_t LibraryIndex::rootSignature() const {
   char name[256];
   for (auto f = root.openNextFile(); f; f = root.openNextFile()) {
     f.getName(name, sizeof(name));
-    if (!skipName(name, f.isDirectory())) {
+    if (!skipName(name, f.isDirectory(), true)) {
       sig = library::mixSignature(sig, name, f.isDirectory() ? 0 : static_cast<uint32_t>(f.size()));
     }
     f.close();
@@ -112,7 +115,7 @@ void LibraryIndex::scanDir(const std::string& dir, int depth) {
   for (auto f = d.openNextFile(); f && entries.size() < MAX_BOOKS; f = d.openNextFile()) {
     f.getName(name, sizeof(name));
     const bool isDir = f.isDirectory();
-    if (!skipName(name, isDir)) {
+    if (!skipName(name, isDir, dir == "/")) {
       if (isDir) {
         subdirs.emplace_back(name);
       } else if (library::isBookFileName(name)) {

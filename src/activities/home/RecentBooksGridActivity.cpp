@@ -29,6 +29,7 @@
 #include "components/icons/book.h"
 #include "components/themes/lyra/LyraTheme.h"
 #include "fontIds.h"
+#include "util/RecycleBin.h"
 
 namespace {
 constexpr int kCoverCornerRadius = 2;
@@ -495,13 +496,17 @@ void RecentBooksGridActivity::promptDeleteBook(const RecentBook& book) {
     }
 
     LOG_DBG("RBGA", "Attempting to delete: %s", path.c_str());
-    BookActions::clearFileMetadata(path);
-    if (!Storage.remove(path.c_str())) {
-      LOG_ERR("RBGA", "Failed to delete file: %s", path.c_str());
-      return;
-    }
+    if (RecycleBin::shouldTrash(path)) {
+      if (!RecycleBin::moveToTrash(path, false)) return;
+    } else {
+      BookActions::clearFileMetadata(path);
+      if (!Storage.remove(path.c_str())) {
+        LOG_ERR("RBGA", "Failed to delete file: %s", path.c_str());
+        return;
+      }
 
-    ShelfFile::onPathDeleted(path.c_str());
+      ShelfFile::onPathDeleted(path.c_str());
+    }
     RECENT_BOOKS.removeByPath(path);
     reloadAfterBookAction();
   };

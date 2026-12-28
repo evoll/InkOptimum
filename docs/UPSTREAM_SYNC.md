@@ -249,6 +249,7 @@ Anthropic and Claude. Code taken earlier from MIT versions stays under MIT.
 ## 2026-12-28
 
 - **PapyriX.** Only the MIT snapshot `28f6600` (2026-12-20) may be studied; report: `docs/PAPYRIX_STUDY.md`.
+- **2026-12-28.** Recycle bin, the HTML `hidden` attribute, the stats guard and the free-space check are done (WORK_HISTORY 110); no PapyriX code was copied.
   Do not fetch, read or port anything after it (`f075d6d` changed the licence to MITNC-1.0, which excludes
   Anthropic and Claude). Nothing was ported from the snapshot yet.
 - **witchhunt `723ed7f7`, `1152e4ba`.** Ported: SdFat patches 0001-0012 (unchanged), the folder-removal order in

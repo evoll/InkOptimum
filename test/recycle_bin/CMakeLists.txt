@@ -1,0 +1,3 @@
+add_executable(RecycleBinPathsTest RecycleBinPathsTest.cpp)
+target_link_libraries(RecycleBinPathsTest PRIVATE inkopt_test_common GTest::gtest_main)
+gtest_discover_tests(RecycleBinPathsTest)

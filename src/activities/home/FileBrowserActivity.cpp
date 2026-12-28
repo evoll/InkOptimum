@@ -32,6 +32,7 @@
 #include "Fb2.h" // Добавлено для поддержки FB2
 #include "util/BookArchiveUtils.h"
 #include "util/BookMoveUtils.h"
+#include "util/RecycleBin.h"
 
 namespace {
 constexpr unsigned long GO_HOME_MS = 1000;
@@ -346,6 +347,27 @@ void FileBrowserActivity::onExit() {
   std::vector<std::string>().swap(files);  // give the list's capacity back, not just its entries
 }
 
+namespace {
+std::string deleteHeading(const std::string& fullPath) {
+  return std::string(RecycleBin::shouldTrash(fullPath) ? tr(STR_MOVE_TO_TRASH) : tr(STR_DELETE)) + "? ";
+}
+}  // namespace
+
+void FileBrowserActivity::reloadKeepingPosition() {
+  loadFiles();
+  if (files.empty()) {
+    selectorIndex = 0;
+  } else if (selectorIndex >= files.size()) {
+    selectorIndex = files.size() - 1;
+  }
+  requestUpdate(true);
+}
+
+void FileBrowserActivity::restoreFromTrash(const std::string& fullPath, const bool isDirectory) {
+  if (!RecycleBin::restore(fullPath, isDirectory)) return;
+  reloadKeepingPosition();
+}
+
 void FileBrowserActivity::promptDeleteFile(const std::string& fullPath, const std::string& entry) {
   auto handler = [this, fullPath](const ActivityResult& res) {
     if (res.isCancelled) {
@@ -354,6 +376,12 @@ void FileBrowserActivity::promptDeleteFile(const std::string& fullPath, const st
     }
 
     LOG_DBG("FileBrowser", "Attempting to delete: %s", fullPath.c_str());
+    if (RecycleBin::shouldTrash(fullPath)) {
+      if (!RecycleBin::moveToTrash(fullPath, false)) return;
+      if (isPinnedSleepFavorite(fullPath)) unpinSleepFavorite();
+      reloadKeepingPosition();
+      return;
+    }
     BookActions::clearFileMetadata(fullPath);
 
     const bool isFb2 = FsHelpers::checkFileExtension(fullPath, ".fb2") || FsHelpers::checkFileExtension(fullPath, ".fb3") ||
@@ -378,16 +406,10 @@ void FileBrowserActivity::promptDeleteFile(const std::string& fullPath, const st
       unpinSleepFavorite();
     }
 
-    loadFiles();
-    if (files.empty()) {
-      selectorIndex = 0;
-    } else if (selectorIndex >= files.size()) {
-      selectorIndex = files.size() - 1;
-    }
-    requestUpdate(true);
+    reloadKeepingPosition();
   };
 
-  const std::string heading = tr(STR_DELETE) + std::string("? ");
+  const std::string heading = deleteHeading(fullPath);
   startActivityForResult(std::make_unique<ConfirmationActivity>(renderer, mappedInput, heading, entry), handler);
 }
 
@@ -401,16 +423,17 @@ void FileBrowserActivity::promptDeleteDirectory(const std::string& fullPath, con
       return;
     }
 
+    const bool toTrash = RecycleBin::shouldTrash(dirPath);
     std::vector<std::string> metadataPaths;
-    collectMetadataPathsRecursively(dirPath, metadataPaths);
+    if (!toTrash) collectMetadataPathsRecursively(dirPath, metadataPaths);
 
     LOG_DBG("FileBrowser", "Attempting to delete directory: %s", dirPath.c_str());
-    if (!Storage.removeDir(dirPath.c_str())) {
+    if (toTrash ? !RecycleBin::moveToTrash(dirPath, true) : !Storage.removeDir(dirPath.c_str())) {
       LOG_ERR("FileBrowser", "Failed to delete directory: %s", dirPath.c_str());
       return;
     }
 
-    ShelfFile::onPathDeleted((dirPath + "/").c_str());
+    if (!toTrash) ShelfFile::onPathDeleted((dirPath + "/").c_str());
     LOG_DBG("FileBrowser", "Deleted successfully");
     for (const auto& metadataPath : metadataPaths) {
       BookActions::clearFileMetadata(metadataPath);
@@ -424,16 +447,10 @@ void FileBrowserActivity::promptDeleteDirectory(const std::string& fullPath, con
       clearPreferredSleepFolder();
     }
 
-    loadFiles();
-    if (files.empty()) {
-      selectorIndex = 0;
-    } else if (selectorIndex >= files.size()) {
-      selectorIndex = files.size() - 1;
-    }
-    requestUpdate(true);
+    reloadKeepingPosition();
   };
 
-  const std::string heading = tr(STR_DELETE) + std::string("? ");
+  const std::string heading = deleteHeading(dirPath);
   startActivityForResult(
       std::make_unique<ConfirmationActivity>(renderer, mappedInput, heading, entry, ignoreInitialConfirmRelease),
       handler);
@@ -526,6 +543,9 @@ void FileBrowserActivity::showDirectoryActionMenu(const std::string& entry, bool
                    useDefaultFolders ? StrId::STR_USE_DEFAULT_SLEEP_FOLDERS : StrId::STR_SET_AS_SLEEP_FOLDER});
   items.push_back({FileBrowserAction::Rename, StrId::STR_RENAME});
   items.push_back({FileBrowserAction::Delete, StrId::STR_DELETE});
+  if (RecycleBin::isRestorable(fullPath)) {
+    items.insert(items.begin(), {FileBrowserAction::Restore, StrId::STR_RESTORE_FROM_TRASH});
+  }
 
   startActivityForResult(std::make_unique<FileBrowserActionActivity>(renderer, mappedInput, getFileName(entry),
                                                                      std::move(items), ignoreInitialConfirmRelease),
@@ -540,6 +560,9 @@ void FileBrowserActivity::showDirectoryActionMenu(const std::string& entry, bool
                            switch (action) {
                              case FileBrowserAction::Delete:
                                promptDeleteDirectory(fullPath, entry);
+                               return;
+                             case FileBrowserAction::Restore:
+                               restoreFromTrash(fullPath, true);
                                return;
                              case FileBrowserAction::Rename:
                                promptRenamePath(fullPath, entry, true, true);
@@ -655,6 +678,10 @@ void FileBrowserActivity::showFileActionMenu(const std::string& entry, bool igno
          isPinnedSleepFavorite(fullPath) ? StrId::STR_UNPIN_AS_FAVORITE : StrId::STR_PIN_AS_FAVORITE});
   }
 
+  if (RecycleBin::isRestorable(fullPath)) {
+    items.insert(items.begin(), {FileBrowserAction::Restore, StrId::STR_RESTORE_FROM_TRASH});
+  }
+
   startActivityForResult(
       std::make_unique<FileBrowserActionActivity>(renderer, mappedInput, getFileName(entry), std::move(items),
                                                   ignoreInitialConfirmRelease),
@@ -690,6 +717,9 @@ void FileBrowserActivity::showFileActionMenu(const std::string& entry, bool igno
             return;
           case FileBrowserAction::Delete:
             promptDeleteFile(fullPath, entry);
+            return;
+          case FileBrowserAction::Restore:
+            restoreFromTrash(fullPath, false);
             return;
           case FileBrowserAction::Rename:
             promptRenamePath(fullPath, entry, false, true);

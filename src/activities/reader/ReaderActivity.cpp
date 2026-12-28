@@ -67,6 +67,20 @@ bool ReaderActivity::shouldShowLoadingPopup(const std::string& path) {
 
 std::string ReaderActivity::lastProtectionError;
 
+namespace {
+// Below this, preparing a book for the first time would stop half way and leave a broken cache.
+constexpr uint64_t MIN_FREE_BYTES_FOR_NEW_CACHE = 8ULL * 1024 * 1024;
+
+// Counting free clusters can take seconds on a large card, so this is only asked
+// before a book is prepared for the first time. An unknown size never blocks.
+bool cardTooFullForNewBook() {
+  const uint64_t total = Storage.getCardTotalBytes();
+  if (total == 0) return false;
+  const uint64_t used = Storage.getCardUsedBytes();
+  return used > 0 && used <= total && total - used < MIN_FREE_BYTES_FOR_NEW_CACHE;
+}
+}  // namespace
+
 std::unique_ptr<Epub> ReaderActivity::loadEpub(const std::string& path, const std::function<void(uint8_t)>& onProgress) {
   char breadcrumb[48];
   snprintf(breadcrumb, sizeof(breadcrumb), "Open EPUB %.34s", path.c_str());
@@ -214,6 +228,20 @@ void ReaderActivity::onEnter() {
   }
 
   sdFontSystem.ensureLoaded(renderer);
+
+  const bool isConverted = isMarkdownFile(initialBookPath) || isDocxFile(initialBookPath);
+  const bool isEpub = !isConverted && !isXtcFile(initialBookPath) && !isTxtFile(initialBookPath);
+  const bool needsNewCache =
+      (isEpub && !Epub::hasCache(initialBookPath, "/.inkopt")) ||
+      (isConverted && !Storage.exists(Fb2(initialBookPath, "/.inkopt").getPackagePath().c_str()));
+  if (needsNewCache && cardTooFullForNewBook()) {
+    LOG_ERR("READER", "Not enough free space on the card to prepare %s", initialBookPath.c_str());
+    GUI.drawPopup(renderer, tr(STR_SD_CARD_FULL));
+    renderer.displayBuffer();
+    delay(3000);
+    onGoBack();
+    return;
+  }
 
   currentBookPath = initialBookPath;
   PluginEventBus::emit("reader.open", {{"book", initialBookPath}});

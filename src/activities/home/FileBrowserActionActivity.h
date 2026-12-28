@@ -23,6 +23,7 @@ enum class FileBrowserAction : int {
   SetTimeoutSleepOverlay = 11,
   BookInfo = 12,
   AddToShelf = 13,
+  Restore = 14,
 };
 
 class FileBrowserActionActivity final : public Activity {

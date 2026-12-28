@@ -19,6 +19,7 @@
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/TouchListNavigation.h"
+#include "util/RecycleBin.h"
 
 namespace {
 constexpr size_t MAX_LIST_RECENT_BOOKS = 50;
@@ -177,13 +178,17 @@ void RecentBooksActivity::promptDeleteBook(const RecentBook& book) {
     }
 
     LOG_DBG("RBA", "Attempting to delete: %s", path.c_str());
-    BookActions::clearFileMetadata(path);
-    if (!Storage.remove(path.c_str())) {
-      LOG_ERR("RBA", "Failed to delete file: %s", path.c_str());
-      return;
-    }
+    if (RecycleBin::shouldTrash(path)) {
+      if (!RecycleBin::moveToTrash(path, false)) return;
+    } else {
+      BookActions::clearFileMetadata(path);
+      if (!Storage.remove(path.c_str())) {
+        LOG_ERR("RBA", "Failed to delete file: %s", path.c_str());
+        return;
+      }
 
-    ShelfFile::onPathDeleted(path.c_str());
+      ShelfFile::onPathDeleted(path.c_str());
+    }
     RECENT_BOOKS.removeByPath(path);
     reloadAfterBookAction();
   };

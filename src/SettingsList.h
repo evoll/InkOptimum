@@ -890,6 +890,8 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
                             StrId::STR_CAT_SYSTEM));
     add(SettingInfo::Toggle(StrId::STR_SHOW_HIDDEN_FILES, &InkOptimumSettings::showHiddenFiles, "showHiddenFiles",
                             StrId::STR_CAT_SYSTEM));
+    add(SettingInfo::Toggle(StrId::STR_RECYCLE_BIN, &InkOptimumSettings::recycleBin, "recycleBin",
+                            StrId::STR_CAT_SYSTEM));
     add(SettingInfo::Toggle(StrId::STR_HIDE_FILE_EXTENSION, &InkOptimumSettings::hideFileExtension, "hideFileExtension",
                             StrId::STR_CAT_SYSTEM, /*invertedToggleDisplay=*/true));
     add(SettingInfo::Enum(StrId::STR_FILE_BROWSER_DISPLAY, &InkOptimumSettings::fileBrowserDisplay,

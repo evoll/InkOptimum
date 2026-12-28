@@ -227,6 +227,18 @@ void BookReadingStats::save(const std::string& cachePath) const {
   // Reader exit saves unconditionally; an open-and-close that changed nothing must not rewrite the file.
   const std::string statsPath = cachePath + "/stats.bin";
   if (fileContentEquals("STATS", statsPath.c_str(), data, STATS_FILE_SIZE)) return;
+  // load() gives zeros for a format it does not know. Statistics written by a newer firmware must not be
+  // replaced by them.
+  FsFile existing;
+  if (Storage.exists(statsPath.c_str()) && Storage.openFileForRead("STATS", statsPath, existing)) {
+    uint8_t version = 0;
+    const bool read = existing.read(&version, 1) == 1;
+    existing.close();
+    if (read && version > STATS_FILE_VERSION) {
+      LOG_ERR("STATS", "stats.bin is from a newer firmware (v%u): left as it is", version);
+      return;
+    }
+  }
   if (!safewrite::write<FsFile>(Storage, "STATS", statsPath, data, STATS_FILE_SIZE)) {
     LOG_ERR("STATS", "Could not write stats.bin");
   }

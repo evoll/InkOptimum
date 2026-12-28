@@ -17,6 +17,7 @@
 
 #include "InkOptimumSettings.h"
 #include "util/BookCacheUtils.h"
+#include "util/RecycleBin.h"
 #include "util/BookMoveUtils.h"
 
 namespace {
@@ -454,8 +455,9 @@ void WebDAVHandler::handleDelete(WebServer& s) {
     }
   } else {
     file.close();
-    clearBookCache(path.c_str());
-    if (Storage.remove(path.c_str())) {
+    const bool toTrash = RecycleBin::shouldTrash(path.c_str());
+    if (!toTrash) clearBookCache(path.c_str());
+    if (toTrash ? RecycleBin::moveToTrash(path.c_str(), false) : Storage.remove(path.c_str())) {
       s.send(204);
     } else {
       s.send(500, "text/plain", "Failed to delete file");

@@ -24,6 +24,7 @@
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/TouchListNavigation.h"
+#include "util/RecycleBin.h"
 
 namespace {
 constexpr unsigned long LONG_PRESS_MS = 800;
@@ -174,9 +175,13 @@ void LibraryActivity::showBookMenu(const int index, const bool ignoreInitialConf
                 std::make_unique<ConfirmationActivity>(renderer, mappedInput, tr(STR_DELETE) + std::string("? "), book.title),
                 [this, book, refresh](const ActivityResult& confirmation) {
                   if (confirmation.isCancelled) return;
-                  BookActions::clearFileMetadata(book.path);
-                  if (!Storage.remove(book.path.c_str())) return;
-                  ShelfFile::onPathDeleted(book.path.c_str());
+                  if (RecycleBin::shouldTrash(book.path)) {
+                    if (!RecycleBin::moveToTrash(book.path, false)) return;
+                  } else {
+                    BookActions::clearFileMetadata(book.path);
+                    if (!Storage.remove(book.path.c_str())) return;
+                    ShelfFile::onPathDeleted(book.path.c_str());
+                  }
                   RECENT_BOOKS.removeByPath(book.path);
                   LIBRARY_INDEX.removePath(book.path);
                   refresh();

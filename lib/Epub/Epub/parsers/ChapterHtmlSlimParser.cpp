@@ -2,6 +2,8 @@
 #include <BoardConfig.h>
 #include "ChapterHtmlSlimParser.h"
 
+#include "HiddenAttribute.h"
+
 #include "../LetterSpacing.h"
 
 #include <Arduino.h>
@@ -1450,8 +1452,9 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
     return;
   }
 
-  // Skip elements with display:none before all fast paths (tables, links, etc.).
-  if (cssStyle.hasDisplay() && cssStyle.display == CssDisplay::None) {
+  // Skip elements with display:none or `hidden` before all fast paths (tables, links, etc.).
+  if (hidden_attribute::skipsElement(name, atts) ||
+      (cssStyle.hasDisplay() && cssStyle.display == CssDisplay::None)) {
     self->skipCurrentElement();
     return;
   }

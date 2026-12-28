@@ -61,6 +61,8 @@ class FileBrowserActivity final : public Activity {
 
   // Data loading
   void loadFiles();
+  void reloadKeepingPosition();  // after an entry left the folder
+  void restoreFromTrash(const std::string& fullPath, bool isDirectory);
   void toggleHiddenFiles();
   size_t findEntry(const std::string& name) const;
 
