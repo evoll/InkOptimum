@@ -1226,3 +1226,6 @@ STR_PLUGIN_UNINSTALL_HINT: "Удерживайте OK, чтобы удалить
 STR_RECYCLE_BIN: "Корзина"
 STR_MOVE_TO_TRASH: "В корзину"
 STR_RESTORE_FROM_TRASH: "Восстановить"
+STR_EMPTY_TRASH: "Очистить корзину"
+STR_EMPTY_TRASH_WARNING: "Файлы будут удалены навсегда"
+STR_TRASH_IS_EMPTY: "Корзина пуста"

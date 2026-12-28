@@ -1525,6 +1525,7 @@ inline std::vector<SettingInfo> buildSystemDeviceSettingsList(const std::vector<
   // Firmware tools sit right above Diagnostics (they used to be on the Diagnostics screen).
   settings.push_back(SettingInfo::Action(StrId::STR_SD_FIRMWARE_UPDATE, SettingAction::SdFirmwareUpdate));
   settings.push_back(SettingInfo::Action(StrId::STR_BOOT_OTHER_SLOT, SettingAction::SwitchOtaSlot));
+  settings.push_back(SettingInfo::Action(StrId::STR_EMPTY_TRASH, SettingAction::EmptyTrash));
   settings.push_back(SettingInfo::Action(StrId::STR_SD_FORMAT, SettingAction::FormatSd));
   settings.push_back(SettingInfo::Action(StrId::STR_RESET_DEVICE, SettingAction::ResetDevice));
   settings.push_back(SettingInfo::Action(StrId::STR_DIAGNOSTICS, SettingAction::SystemDiagnostics));

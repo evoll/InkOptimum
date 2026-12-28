@@ -24,6 +24,7 @@ enum class FileBrowserAction : int {
   BookInfo = 12,
   AddToShelf = 13,
   Restore = 14,
+  EmptyTrash = 15,
 };
 
 class FileBrowserActionActivity final : public Activity {

@@ -154,6 +154,10 @@ void onPathMoved(const std::string& from, const std::string& to, const bool isDi
     ShelfFile::onPathRenamed(source.c_str(), target.c_str());
     moveBookState(source, target, keepInRecents, title, author);
   }
+  // Out of the recycle bin by any road (the restore command, a move in the web interface): back on the shelves.
+  if (RecycleBin::isInTrash(source) && !RecycleBin::isInTrash(target)) {
+    ShelfFile::restoreFromBin(source, target, isDirectory);
+  }
   LibraryIndex::markDirty();
 }
 

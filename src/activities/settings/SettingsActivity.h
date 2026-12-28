@@ -41,6 +41,7 @@ enum class SettingAction {
   ClearCache,
   ResetDevice,
   FormatSd,
+  EmptyTrash,
   HyphenationPacks,
   ImportOtherFirmware,
   ForgetTlsPins,

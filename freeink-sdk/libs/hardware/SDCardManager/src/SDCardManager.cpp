@@ -6,6 +6,7 @@
 #include <esp_task_wdt.h>
 
 #include <cstring>
+#include <memory>
 #include <new>
 
 #include "SdmmcBlockDevice.h"  // no-op unless FREEINK_SD_SDMMC
@@ -720,7 +721,10 @@ bool SDCardManager::removeDir(const char* path) {
   }
 
   auto file = dir.openNextFile();
-  char name[128];
+  // A name of 255 UTF-16 units takes up to 765 bytes of UTF-8; on the heap, because this function recurses.
+  constexpr size_t NAME_BYTES = 766;
+  std::unique_ptr<char[]> name(new (std::nothrow) char[NAME_BYTES]);
+  if (!name) return false;
   while (file) {
     String filePath = path;
     if (!filePath.endsWith("/")) {
@@ -728,8 +732,8 @@ bool SDCardManager::removeDir(const char* path) {
     }
     // SdFat yields "" for a name longer than the buffer; recursing on "dir/"
     // would reopen this directory forever.
-    if (file.getName(name, sizeof(name)) == 0) return false;
-    filePath += name;
+    if (file.getName(name.get(), NAME_BYTES) == 0) return false;
+    filePath += name.get();
 
     if (file.isDirectory()) {
       if (!removeDir(filePath.c_str())) {

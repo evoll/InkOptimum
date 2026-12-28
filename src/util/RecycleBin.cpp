@@ -3,9 +3,11 @@
 #include <HalStorage.h>
 #include <Logging.h>
 
+#include "BookCacheUtils.h"
 #include "BookMoveUtils.h"
 #include "InkOptimumSettings.h"
 #include "ShelfFile.h"
+#include "activities/home/BookActions.h"
 
 namespace {
 
@@ -30,6 +32,29 @@ std::string moveAway(const std::string& source, std::string target, const bool i
   return target;
 }
 
+// Deletes the caches and bookmarks of every book under `folder`; the files themselves stay for removeDir().
+void forgetBookState(const std::string& folder, const int depth) {
+  if (depth > 8) return;
+  HalFile dir = Storage.open(folder.c_str());
+  if (!dir || !dir.isDirectory()) return;
+  char name[256];
+  for (auto entry = dir.openNextFile(); entry; entry = dir.openNextFile()) {
+    entry.getName(name, sizeof(name));
+    const bool isDirectory = entry.isDirectory();
+    entry.close();
+    if (name[0] == '\0') continue;
+    const std::string child = folder + "/" + name;
+    if (isDirectory) {
+      forgetBookState(child, depth + 1);
+      continue;
+    }
+    const std::string cache = bookCachePath(child);
+    if (!cache.empty()) BookActions::clearFileMetadata(child);
+    if (!cache.empty() && Storage.exists(cache.c_str())) Storage.removeDir(cache.c_str());
+  }
+  dir.close();
+}
+
 }  // namespace
 
 namespace RecycleBin {
@@ -45,8 +70,8 @@ bool moveToTrash(const std::string& path, const bool isDirectory) {
     return false;
   }
   BookMoveUtils::onPathMoved(source, target, isDirectory, /*keepInRecents=*/false);
-  // A shelf lists books one can read: a deleted one leaves it.
-  ShelfFile::onPathDeleted(isDirectory ? (target + "/").c_str() : target.c_str());
+  // A shelf lists books one can read: a deleted one leaves it until it is restored.
+  ShelfFile::moveToBin(target, isDirectory);
   return true;
 }
 
@@ -59,6 +84,28 @@ bool restore(const std::string& path, const bool isDirectory) {
     return false;
   }
   BookMoveUtils::onPathMoved(source, target, isDirectory, /*keepInRecents=*/false);
+  return true;
+}
+
+bool isEmpty() {
+  HalFile dir = Storage.open(FOLDER);
+  if (!dir || !dir.isDirectory()) return true;
+  HalFile first = dir.openNextFile();
+  const bool empty = !first;
+  if (first) first.close();
+  dir.close();
+  return empty;
+}
+
+bool empty() {
+  if (Storage.exists(FOLDER)) {
+    forgetBookState(FOLDER, 0);
+    if (!Storage.removeDir(FOLDER)) {
+      LOG_ERR("TRASH", "Cannot empty the recycle bin");
+      return false;
+    }
+  }
+  ShelfFile::forgetBin();
   return true;
 }
 

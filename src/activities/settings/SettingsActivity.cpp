@@ -22,6 +22,7 @@
 #include "HyphenationPackActivity.h"
 #include "ResetDeviceFlow.h"
 #include "SdFormatActivity.h"
+#include "activities/util/EmptyTrashFlow.h"
 #include "ScreenCalibrationActivity.h"
 #include <TlsTrust.h>
 #include "ClockOffsetActivity.h"
@@ -1133,6 +1134,9 @@ void SettingsActivity::toggleCurrentSetting() {
         break;
       case SettingAction::ResetDevice:
         reset_flow::open(*this, renderer, mappedInput);
+        break;
+      case SettingAction::EmptyTrash:
+        trash_flow::emptyWithConfirmation(*this, renderer, mappedInput);
         break;
       case SettingAction::FormatSd:
         startActivityForResult(std::make_unique<SdFormatActivity>(renderer, mappedInput, false), resultHandler);

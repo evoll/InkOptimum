@@ -32,6 +32,7 @@
 #include "Fb2.h" // Добавлено для поддержки FB2
 #include "util/BookArchiveUtils.h"
 #include "util/BookMoveUtils.h"
+#include "activities/util/EmptyTrashFlow.h"
 #include "util/RecycleBin.h"
 
 namespace {
@@ -363,6 +364,16 @@ void FileBrowserActivity::reloadKeepingPosition() {
   requestUpdate(true);
 }
 
+void FileBrowserActivity::emptyTrash() {
+  trash_flow::emptyWithConfirmation(*this, renderer, mappedInput, [this] {
+    if (RecycleBin::isInTrash(basepath) && !Storage.exists(basepath.c_str())) {
+      basepath = "/";
+      selectorIndex = 0;
+    }
+    reloadKeepingPosition();
+  });
+}
+
 void FileBrowserActivity::restoreFromTrash(const std::string& fullPath, const bool isDirectory) {
   if (!RecycleBin::restore(fullPath, isDirectory)) return;
   reloadKeepingPosition();
@@ -545,6 +556,9 @@ void FileBrowserActivity::showDirectoryActionMenu(const std::string& entry, bool
   items.push_back({FileBrowserAction::Delete, StrId::STR_DELETE});
   if (RecycleBin::isRestorable(fullPath)) {
     items.insert(items.begin(), {FileBrowserAction::Restore, StrId::STR_RESTORE_FROM_TRASH});
+    items.push_back({FileBrowserAction::EmptyTrash, StrId::STR_EMPTY_TRASH});
+  } else if (RecycleBin::isInTrash(fullPath)) {
+    items = {{FileBrowserAction::EmptyTrash, StrId::STR_EMPTY_TRASH}};  // the bin itself
   }
 
   startActivityForResult(std::make_unique<FileBrowserActionActivity>(renderer, mappedInput, getFileName(entry),
@@ -563,6 +577,9 @@ void FileBrowserActivity::showDirectoryActionMenu(const std::string& entry, bool
                                return;
                              case FileBrowserAction::Restore:
                                restoreFromTrash(fullPath, true);
+                               return;
+                             case FileBrowserAction::EmptyTrash:
+                               emptyTrash();
                                return;
                              case FileBrowserAction::Rename:
                                promptRenamePath(fullPath, entry, true, true);
@@ -680,6 +697,7 @@ void FileBrowserActivity::showFileActionMenu(const std::string& entry, bool igno
 
   if (RecycleBin::isRestorable(fullPath)) {
     items.insert(items.begin(), {FileBrowserAction::Restore, StrId::STR_RESTORE_FROM_TRASH});
+    items.push_back({FileBrowserAction::EmptyTrash, StrId::STR_EMPTY_TRASH});
   }
 
   startActivityForResult(
@@ -720,6 +738,9 @@ void FileBrowserActivity::showFileActionMenu(const std::string& entry, bool igno
             return;
           case FileBrowserAction::Restore:
             restoreFromTrash(fullPath, false);
+            return;
+          case FileBrowserAction::EmptyTrash:
+            emptyTrash();
             return;
           case FileBrowserAction::Rename:
             promptRenamePath(fullPath, entry, false, true);
