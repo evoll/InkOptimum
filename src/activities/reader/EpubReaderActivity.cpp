@@ -901,8 +901,7 @@ std::string findNextBookInFolder(const std::string& bookPath) {
 
 // Relocate a finished book into /Read/, then migrate path-keyed state such as
 // cache files, bookmarks, recents, and resume path.
-void moveFinishedBookToReadFolder(const std::string& srcPath, const std::string& dstPath,
-                                  const std::string& oldCachePath, const std::string& title,
+void moveFinishedBookToReadFolder(const std::string& srcPath, const std::string& dstPath, const std::string& title,
                                   const std::string& author) {
   LOG_INF("ERS", "Moving finished epub: %s -> %s", srcPath.c_str(), dstPath.c_str());
   if (!Storage.rename(srcPath.c_str(), dstPath.c_str())) {
@@ -915,8 +914,7 @@ void moveFinishedBookToReadFolder(const std::string& srcPath, const std::string&
     return;
   }
 
-  BookMoveUtils::migrateMovedEpubState(srcPath, dstPath, oldCachePath, title, author,
-                                       !SETTINGS.removeReadBooksFromRecents);
+  BookMoveUtils::onPathMoved(srcPath, dstPath, false, !SETTINGS.removeReadBooksFromRecents, title, author);
 }
 
 }  // namespace
@@ -1563,12 +1561,11 @@ void EpubReaderActivity::onExit() {
 
   if (pendingReadFolderMove && epub) {
     const std::string srcPath = epub->getPath();
-    const std::string oldCachePath = epub->getCachePath();
     const std::string title = epub->getTitle();
     const std::string author = epub->getAuthor();
     const std::string dstPath = BookMoveUtils::buildReadFolderDestination(srcPath);
     epub.reset();  // release the Epub (and any open handles) before renaming on the SD card
-    moveFinishedBookToReadFolder(srcPath, dstPath, oldCachePath, title, author);
+    moveFinishedBookToReadFolder(srcPath, dstPath, title, author);
   } else {
     epub.reset();
   }
@@ -1577,7 +1574,11 @@ void EpubReaderActivity::onExit() {
   // section is gone.  The SD font is restored by ReaderActivity before the
   // next book opens; releasing it here restores one large contiguous block
   // for the next decoder instead of carrying a stale glyph cache between books.
-  sdFontSystem.releaseLoadedFont(renderer);
+  {
+    // The render task may be drawing with the SD font that is about to be freed.
+    RenderLock lock(RenderLock::Mode::IfNotHeld);
+    sdFontSystem.releaseLoadedFont(renderer);
+  }
 }
 
 void EpubReaderActivity::loop() {
@@ -1887,7 +1888,11 @@ void EpubReaderActivity::loop() {
                                // FontSelectionActivity may have used the single SD-font slot for previews.
                                // Re-load the selected reader family and invalidate the section font id before
                                // rebuilding so a family change cannot keep rendering with the old face.
-                               sdFontSystem.releaseLoadedFont(renderer);
+                               {
+                                 // The render task may be drawing with the SD font that is about to be freed.
+                                 RenderLock lock(RenderLock::Mode::IfNotHeld);
+                                 sdFontSystem.releaseLoadedFont(renderer);
+                               }
                                sdFontSystem.ensureLoaded(renderer);
                                activeSectionFontId = 0;
                                RenderLock lock(*this);
@@ -3373,7 +3378,11 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
 
 void EpubReaderActivity::reindexCurrentSection() {
   SETTINGS.saveToFile();
-  sdFontSystem.releaseLoadedFont(renderer);
+  {
+    // The render task may be drawing with the SD font that is about to be freed.
+    RenderLock lock(RenderLock::Mode::IfNotHeld);
+    sdFontSystem.releaseLoadedFont(renderer);
+  }
   sdFontSystem.ensureLoaded(renderer);
   activeSectionFontId = 0;
   {

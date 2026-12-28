@@ -59,6 +59,7 @@
 #include "html/js/i18nJs.generated.h"
 #include "html/js/bookprepWorkerJs.generated.h"
 #include "util/BookCacheUtils.h"
+#include "util/BookMoveUtils.h"
 #include "util/StringUtils.h"
 
 namespace {
@@ -1123,6 +1124,10 @@ void InkOptimumWebServer::handleUpload(UploadState& state, const bool preparedBo
     LOG_DBG("WEB", "[UPLOAD] START: %s to path: %s", state.fileName.c_str(), state.path.c_str());
     LOG_DBG("WEB", "[UPLOAD] Free heap: %d bytes", ESP.getFreeHeap());
 
+    if (!preparedBookCache && !preparedFb2Package && !preparedWrappedEpub) {
+      state.fileName = BookMoveUtils::existingName(state.path.c_str(), state.fileName.c_str()).c_str();
+    }
+
     // Create file path
     String filePath = state.path;
     if (!filePath.endsWith("/")) filePath += "/";
@@ -1432,13 +1437,11 @@ void InkOptimumWebServer::handleRename() const {
     return;
   }
 
-  if (!isDirectory) {
-    clearBookCache(itemPath.c_str());
-  }
   const bool success = file.rename(newPath.c_str());
   file.close();
 
   if (success) {
+    BookMoveUtils::onPathMoved(itemPath.c_str(), newPath.c_str(), isDirectory);
     LOG_DBG("WEB", "Renamed %s: %s -> %s", isDirectory ? "folder" : "file", itemPath.c_str(), newPath.c_str());
     server->send(200, "text/plain", "Renamed successfully");
   } else {
@@ -1526,11 +1529,11 @@ void InkOptimumWebServer::handleMove() const {
     return;
   }
 
-  clearBookCache(itemPath.c_str());
   const bool success = file.rename(newPath.c_str());
   file.close();
 
   if (success) {
+    BookMoveUtils::onPathMoved(itemPath.c_str(), newPath.c_str(), false);
     LOG_DBG("WEB", "Moved file: %s -> %s", itemPath.c_str(), newPath.c_str());
     server->send(200, "text/plain", "Moved successfully");
   } else {
@@ -2341,6 +2344,9 @@ void InkOptimumWebServer::onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* 
           wsUploadReceived = 0;
           wsLastProgressSent = 0;
           wsUploadStartTime = millis();
+
+          wsUploadFileName =
+              BookMoveUtils::existingName(wsUploadPath.c_str(), wsUploadFileName.c_str()).c_str();
 
           // Build file path
           String filePath = wsUploadPath;

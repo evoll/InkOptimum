@@ -2,6 +2,7 @@
 
 #include <HalStorage.h>
 #include <Logging.h>
+#include <SafeWrite.h>
 
 namespace BookOrbitStatsStore {
 namespace {
@@ -13,6 +14,7 @@ std::string pathFor(const std::string& hash) { return std::string(DIR) + "/" + h
 bool load(const std::string& hash, std::string& blob) {
   blob.clear();
   const std::string path = pathFor(hash);
+  safewrite::recover(Storage, path);
   if (!Storage.exists(path.c_str())) return true;
   HalFile f;
   if (!Storage.openFileForRead(TAG, path, f)) return false;
@@ -34,22 +36,14 @@ bool load(const std::string& hash, std::string& blob) {
 bool store(const std::string& hash, const std::string& blob) {
   const std::string path = pathFor(hash);
   if (blob.empty()) {
+    Storage.remove((path + ".old").c_str());
     if (Storage.exists(path.c_str())) Storage.remove(path.c_str());
     return true;
   }
   if (!Storage.ensureDirectoryExists("/.inkopt") || !Storage.ensureDirectoryExists(DIR)) return false;
-  // Write beside the queue first so a power cut never leaves half a queue.
-  const std::string tmp = path + ".tmp";
-  HalFile f;
-  if (!Storage.openFileForWrite(TAG, tmp, f)) return false;
-  const size_t wrote = f.write(blob.data(), blob.size());
-  f.close();
-  if (wrote != blob.size()) {
-    Storage.remove(tmp.c_str());
-    return false;
-  }
-  if (Storage.exists(path.c_str())) Storage.remove(path.c_str());
-  return Storage.rename(tmp.c_str(), path.c_str());
+  // Written beside the queue first, so a power cut never loses it.
+  return safewrite::writeWith<HalFile>(Storage, TAG, path,
+                                       [&blob](HalFile& f) { return f.write(blob.data(), blob.size()) == blob.size(); });
 }
 }  // namespace
 

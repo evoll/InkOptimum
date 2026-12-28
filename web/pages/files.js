@@ -34,6 +34,12 @@
       .replaceAll("'", "&#039;");
   }
 
+  // A value as a JavaScript argument inside an HTML attribute: the browser decodes the entities first, so
+  // the script sees exactly the JSON literal, whatever characters the file name holds.
+  function jsArg(value) {
+    return escapeHtml(JSON.stringify(String(value)));
+  }
+
   function showNotification(message, type = 'info') {
     // Create notification element if it doesn't exist
     let notification = document.getElementById('notification');
@@ -214,8 +220,8 @@
           fileTableContent += '<td><span class="folder-badge">FOLDER</span></td>';
           fileTableContent += '<td>-</td>';
           fileTableContent += `<td class="actions-col"><div class="action-icon-group">`;
-          fileTableContent += `<button class="rename-btn" onclick="openRenameModal('${file.name.replaceAll("'", "\\'")}', '${folderPath.replaceAll("'", "\\'")}', true)" title="${escapeHtml(t('files.rename_btn'))}">✏️</button>`;
-          fileTableContent += `<button class="delete-btn" onclick="openDeleteModal('${file.name.replaceAll("'", "\\'")}', '${folderPath.replaceAll("'", "\\'")}', true)" title="${escapeHtml(t('files.title_delete_folder'))}">🗑️</button>`;
+          fileTableContent += `<button class="rename-btn" onclick="openRenameModal(${jsArg(file.name)}, ${jsArg(folderPath)}, true)" title="${escapeHtml(t('files.rename_btn'))}">✏️</button>`;
+          fileTableContent += `<button class="delete-btn" onclick="openDeleteModal(${jsArg(file.name)}, ${jsArg(folderPath)}, true)" title="${escapeHtml(t('files.title_delete_folder'))}">🗑️</button>`;
           fileTableContent += `</div></td>`;
           fileTableContent += '</tr>';
         } else {
@@ -236,10 +242,10 @@
                 : `<td>${escapeHtml(file.name.split('.').pop().toUpperCase())}</td>`);
           fileTableContent += `<td>${formatFileSize(file.size)}</td>`;
           fileTableContent += `<td class="actions-col"><div class="action-icon-group">`;
-          if (file.isEpub) fileTableContent += `<button class="info-btn" onclick="openBookInfo('${filePath.replaceAll("'", "\\'")}', '${file.name.replaceAll("'", "\\'")}')" title="${escapeHtml(t('files.about_book'))}">ℹ️</button>`;
-          fileTableContent += `<button class="move-btn" onclick="openMoveModal('${file.name.replaceAll("'", "\\'")}', '${filePath.replaceAll("'", "\\'")}' )" title="${escapeHtml(t('files.title_move_file'))}">📂</button>`;
-          fileTableContent += `<button class="rename-btn" onclick="openRenameModal('${file.name.replaceAll("'", "\\'")}', '${filePath.replaceAll("'", "\\'")}', false)" title="${escapeHtml(t('files.title_rename_file'))}">✏️</button>`;
-          fileTableContent += `<button class="delete-btn" onclick="openDeleteModal('${file.name.replaceAll("'", "\\'")}', '${filePath.replaceAll("'", "\\'")}', false)" title="${escapeHtml(t('files.title_delete_file'))}">🗑️</button>`;
+          if (file.isEpub) fileTableContent += `<button class="info-btn" onclick="openBookInfo(${jsArg(filePath)}, ${jsArg(file.name)})" title="${escapeHtml(t('files.about_book'))}">ℹ️</button>`;
+          fileTableContent += `<button class="move-btn" onclick="openMoveModal(${jsArg(file.name)}, ${jsArg(filePath)} )" title="${escapeHtml(t('files.title_move_file'))}">📂</button>`;
+          fileTableContent += `<button class="rename-btn" onclick="openRenameModal(${jsArg(file.name)}, ${jsArg(filePath)}, false)" title="${escapeHtml(t('files.title_rename_file'))}">✏️</button>`;
+          fileTableContent += `<button class="delete-btn" onclick="openDeleteModal(${jsArg(file.name)}, ${jsArg(filePath)}, false)" title="${escapeHtml(t('files.title_delete_file'))}">🗑️</button>`;
           fileTableContent += `</div></td>`;
           fileTableContent += '</tr>';
         }
@@ -922,8 +928,8 @@
         item.title = `${img.width}×${img.height} - Cover image (locked)`;
         item.innerHTML = `
           <span class="image-state-badge cover-badge">🔒</span>
-          <img src="${img.dataUrl}" alt="${img.name}" loading="lazy">
-          <div class="image-name">${img.name}</div>
+          <img src="${img.dataUrl}" alt="${escapeHtml(img.name)}" loading="lazy">
+          <div class="image-name">${escapeHtml(img.name)}</div>
         `;
       } else if (isSeparator) {
         // Separator/ornament - locked, cannot be split
@@ -931,8 +937,8 @@
         item.title = `${img.width}×${img.height} - Separator (locked)`;
         item.innerHTML = `
           <span class="image-state-badge separator-badge">✦</span>
-          <img src="${img.dataUrl}" alt="${img.name}" loading="lazy">
-          <div class="image-name">${img.name}</div>
+          <img src="${img.dataUrl}" alt="${escapeHtml(img.name)}" loading="lazy">
+          <div class="image-name">${escapeHtml(img.name)}</div>
         `;
       } else {
         // All other images are selectable - all modes allowed
@@ -986,8 +992,8 @@
           <div class="image-preview-overlay">
             ${splitLinesHtml}
           </div>
-          <img src="${img.dataUrl}" alt="${img.name}" loading="lazy">
-          <div class="image-name">${img.name}</div>
+          <img src="${img.dataUrl}" alt="${escapeHtml(img.name)}" loading="lazy">
+          <div class="image-name">${escapeHtml(img.name)}</div>
         `;
       }
 
@@ -1530,6 +1536,25 @@ function getTimestamp() {
 }
 
 // Main logging function
+// Parses log markup without running it (a template is inert) and keeps only plain layout elements with
+// their class and style; anything else, such as markup hidden in a file name, is shown as text.
+function safeLogMarkup(markup) {
+  const template = document.createElement('template');
+  template.innerHTML = String(markup);
+  const allowed = new Set(['STRONG', 'B', 'EM', 'SPAN', 'DIV', 'BR', 'TABLE', 'TBODY', 'TR', 'TD', 'TH']);
+  template.content.querySelectorAll('*').forEach(el => {
+    if (!allowed.has(el.tagName)) {
+      el.replaceWith(document.createTextNode(el.outerHTML));
+      return;
+    }
+    Array.from(el.attributes).forEach(a => {
+      const plain = a.name === 'class' || (a.name === 'style' && !/url\s*\(/i.test(a.value));
+      if (!plain) el.removeAttribute(a.name);
+    });
+  });
+  return template.content;
+}
+
 function log(message, type = '', tag = '') {
   const entry = document.createElement('div');
   entry.className = 'log-entry ' + type;
@@ -1551,7 +1576,7 @@ function log(message, type = '', tag = '') {
   // Message
   const msg = document.createElement('span');
   msg.className = 'log-message';
-  msg.innerHTML = message;
+  msg.appendChild(safeLogMarkup(message));
   entry.appendChild(msg);
 
   logContainer.appendChild(entry);

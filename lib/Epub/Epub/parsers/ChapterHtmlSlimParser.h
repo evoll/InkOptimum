@@ -184,6 +184,7 @@ class ChapterHtmlSlimParser {
   struct BufferedTableCell {
     std::unique_ptr<ParsedText> text;
     std::vector<std::pair<int, FootnoteEntry>> footnotes;
+    std::vector<std::pair<int, std::string>> anchors;  // inline ids of this cell, <wordIndex, id>
     bool isHeader = false;
     uint8_t colSpan = 1;
   };
@@ -222,8 +223,9 @@ class ChapterHtmlSlimParser {
   int completedPageCount = 0;
   bool suppressChapterTitleForFrontMatter = false;
   std::vector<std::pair<std::string, uint16_t>> anchorData;
-  std::vector<std::string> inlineAnchorIds;  // ids met inside a paragraph, recorded when it is laid out
-  std::string pendingAnchorId;          // deferred until after previous text block is flushed
+  std::vector<std::pair<int, std::string>> inlineAnchorIds;  // <wordIndex, id> met inside a paragraph
+  std::string pendingAnchorId;                  // deferred until after previous text block is flushed
+  std::vector<std::string> pendingAliasIds;     // further ids at the same place as pendingAnchorId
   std::vector<std::string> tocAnchors;  // the list of anchors that are TOC chapter boundaries
   uint16_t xpathParagraphIndex = 0;
   uint16_t xpathListItemIndex = 0;
@@ -266,6 +268,9 @@ class ChapterHtmlSlimParser {
   bool startNewPage(const char* reason);
   void startNewTextBlock(const BlockStyle& blockStyle);
   void flushPendingAnchor();
+  void recordPendingAnchors();
+  // Records the inline ids whose word is before `wordLimit` on the current page.
+  void recordInlineAnchors(int wordLimit);
   void addPendingPublisherPageMarker(const char* label);
   void attachPendingPublisherPageMarkers(int yPos);
   void flushPartWordBuffer();

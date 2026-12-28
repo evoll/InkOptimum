@@ -2114,9 +2114,41 @@ int cNetKeepWifi(lua_State* L) {  // ctx.net:keep_wifi(ms): integer -1..21474836
 
 // ---------------------------------------------------------------- hook
 
+constexpr int kHookInstructions = 20000;
+
 void budgetHook(lua_State* L, lua_Debug*) {
   auto* s = S(L);
-  if (s->env->millis() - s->callStart > s->budgetMs) luaL_error(L, "script exceeded its time budget");
+  if (s->env->millis() - s->callStart <= s->budgetMs) {
+    if (lua_gethookcount(L) != kHookInstructions) lua_sethook(L, budgetHook, LUA_MASKCOUNT, kHookInstructions);
+    return;
+  }
+  // From here every instruction raises again, so a pcall around the loop cannot carry the script on.
+  lua_sethook(L, budgetHook, LUA_MASKCOUNT, 1);
+  luaL_error(L, "script exceeded its time budget");
+}
+
+// load() for text only: Lua does not verify bytecode, and a crafted chunk corrupts memory.
+int cLoadText(lua_State* L) {
+  if (lua_gettop(L) < 3) lua_settop(L, 3);
+  lua_pushliteral(L, "t");
+  lua_replace(L, 3);
+  lua_pushvalue(L, lua_upvalueindex(1));
+  lua_insert(L, 1);
+  lua_call(L, lua_gettop(L) - 1, LUA_MULTRET);
+  return lua_gettop(L);
+}
+
+// setmetatable() without finalizers: Lua runs __gc with hooks off, where no time budget can stop it.
+int cSetMetatable(lua_State* L) {
+  if (lua_istable(L, 2)) {
+    lua_pushliteral(L, "__gc");
+    if (lua_rawget(L, 2) != LUA_TNIL) return luaL_error(L, "__gc is not available");
+    lua_pop(L, 1);
+  }
+  lua_pushvalue(L, lua_upvalueindex(1));
+  lua_insert(L, 1);
+  lua_call(L, lua_gettop(L) - 1, LUA_MULTRET);
+  return lua_gettop(L);
 }
 
 int msgHandler(lua_State* L) {
@@ -2127,6 +2159,15 @@ int msgHandler(lua_State* L) {
 
 const char kPrelude[] = R"LUA(
 local ctx = ...
+-- xpcall's own handler would run with the time watchdog off; this one runs after the error has unwound.
+do
+  local pcall, pack, unpack = pcall, table.pack, table.unpack
+  function xpcall(f, handler, ...)
+    local r = pack(pcall(f, ...))
+    if r[1] then return unpack(r, 1, r.n) end
+    return false, (handler(r[2]))
+  end
+end
 ctx.i18n = { locale = 'en', t = function(_, k) return k end }
 local function open_text(self, name)
   local s = self:read(name)
@@ -2267,6 +2308,12 @@ lua_State* newSandbox(App::Impl* im) {
     lua_pushnil(L);
     lua_setglobal(L, n);
   }
+  lua_getglobal(L, "load");
+  lua_pushcclosure(L, cLoadText, 1);
+  lua_setglobal(L, "load");
+  lua_getglobal(L, "setmetatable");
+  lua_pushcclosure(L, cSetMetatable, 1);
+  lua_setglobal(L, "setmetatable");
   lua_getglobal(L, "string");
   lua_pushnil(L);
   lua_setfield(L, -2, "dump");
@@ -2648,7 +2695,7 @@ bool App::start(const std::string& manifestJson, const Mode mode) {
   std::string state;
   impl_->env->loadState(state);
   buildGlobals(L, impl_.get(), manifest_, state);
-  lua_sethook(L, budgetHook, LUA_MASKCOUNT, 20000);
+  lua_sethook(L, budgetHook, LUA_MASKCOUNT, kHookInstructions);
 
   auto fail = [&](const char* what) {
     error_ = std::string(what) + ": " + (lua_isstring(L, -1) ? lua_tostring(L, -1) : "(no message)");

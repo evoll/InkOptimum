@@ -680,6 +680,7 @@ bool Epub::load(const bool buildIfMissing, const bool skipLoadingCss, const Prog
         }
       }
     }
+    std::vector<std::string>().swap(cssFiles);  // only indexing reads the list; keeping it splits the heap
     LOG_DBG("EBP", "Loaded ePub: %s", filepath.c_str());
     return true;
   }
@@ -815,6 +816,7 @@ bool Epub::load(const bool buildIfMissing, const bool skipLoadingCss, const Prog
     return false;
   }
 
+  std::vector<std::string>().swap(cssFiles);
   LOG_DBG("EBP", "Loaded ePub: %s", filepath.c_str());
   reportProgress(100);
   return true;

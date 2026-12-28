@@ -96,6 +96,8 @@ void adjustDateByDays(uint16_t& year, uint8_t& month, uint8_t& day, const int da
 }  // namespace
 
 void HalClock::begin() {
+  // The first clock read allocates ESP-IDF's time locks and never frees them: do it before the heap fills.
+  (void)time(nullptr);
   // X4 Pro has a real BM8563 RTC (PCF8563-compatible) at 0x51 on the same
   // SDA39/SCL38 I2C bus as GT911 touch. Let the FreeInk board profile own the
   // bus/address details instead of hard-coding a second Pro-specific I2C driver.

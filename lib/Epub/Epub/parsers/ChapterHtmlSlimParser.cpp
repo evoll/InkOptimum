@@ -533,8 +533,27 @@ void ChapterHtmlSlimParser::flushPendingAnchor() {
   }
 
   // Record deferred anchor after previous block is flushed (and any TOC page break)
-  anchorData.push_back({std::move(pendingAnchorId), static_cast<uint16_t>(completedPageCount)});
-  pendingAnchorId.clear();
+  recordPendingAnchors();
+}
+
+void ChapterHtmlSlimParser::recordPendingAnchors() {
+  for (auto& id : pendingAliasIds) {
+    anchorData.push_back({std::move(id), static_cast<uint16_t>(completedPageCount)});
+  }
+  pendingAliasIds.clear();
+  if (!pendingAnchorId.empty()) {
+    anchorData.push_back({std::move(pendingAnchorId), static_cast<uint16_t>(completedPageCount)});
+    pendingAnchorId.clear();
+  }
+}
+
+void ChapterHtmlSlimParser::recordInlineAnchors(const int wordLimit) {
+  auto it = inlineAnchorIds.begin();
+  while (it != inlineAnchorIds.end() && it->first < wordLimit) {
+    anchorData.push_back({std::move(it->second), static_cast<uint16_t>(completedPageCount)});
+    ++it;
+  }
+  inlineAnchorIds.erase(inlineAnchorIds.begin(), it);
 }
 
 void ChapterHtmlSlimParser::addPendingPublisherPageMarker(const char* label) {
@@ -781,6 +800,8 @@ void ChapterHtmlSlimParser::finalizeCurrentTableCell() {
   cell.text = std::move(currentTextBlock);
   cell.footnotes = std::move(pendingFootnotes);
   pendingFootnotes.clear();
+  cell.anchors = std::move(inlineAnchorIds);
+  inlineAnchorIds.clear();
 
   if (cell.text && cell.text->size() > MAX_SIMPLE_TABLE_CELL_WORDS) {
     currentTableBuffer->unsupported = true;
@@ -858,10 +879,7 @@ void ChapterHtmlSlimParser::emitHorizontalRule(const BlockStyle& blockStyle) {
   currentPage->elements.push_back(pageRule);
   currentPageNextY = static_cast<int16_t>(currentPageNextY + ruleThickness + bottomSpacing);
 
-  if (!pendingAnchorId.empty()) {
-    anchorData.push_back({std::move(pendingAnchorId), static_cast<uint16_t>(completedPageCount)});
-    pendingAnchorId.clear();
-  }
+  recordPendingAnchors();
 }
 
 void ChapterHtmlSlimParser::emitBufferedTableAsParagraphs(BufferedTable& table) {
@@ -885,6 +903,7 @@ void ChapterHtmlSlimParser::emitBufferedTableAsParagraphs(BufferedTable& table) 
       }
 
       pendingFootnotes = std::move(cell.footnotes);
+      inlineAnchorIds = std::move(cell.anchors);
       currentTextBlock = std::move(cell.text);
       wordsExtractedInBlock = 0;
       paragraphTopSpacingApplied = false;
@@ -925,6 +944,7 @@ void ChapterHtmlSlimParser::emitBufferedTableAsFragments(BufferedTable& table) {
   struct PreparedRow {
     TableFragmentRow fragmentRow;
     std::vector<FootnoteEntry> footnotes;
+    std::vector<std::string> anchors;
   };
 
   struct PreparedSegment {
@@ -994,6 +1014,9 @@ void ChapterHtmlSlimParser::emitBufferedTableAsFragments(BufferedTable& table) {
         (void)wordIndex;
         prepared.footnotes.push_back(footnote);
       }
+      for (const auto& anchor : sourceCell.anchors) {
+        prepared.anchors.push_back(anchor.second);
+      }
 
       if (destCell.lines.size() > TableFragmentCell::MAX_SERIALIZED_LINES) {
         LOG_DBG("EHP", "Table layout fallback: cell line count %u exceeds fragment max %u",
@@ -1061,6 +1084,7 @@ void ChapterHtmlSlimParser::emitBufferedTableAsFragments(BufferedTable& table) {
 
       std::vector<TableFragmentRow> fragmentRows;
       std::vector<FootnoteEntry> fragmentFootnotes;
+      std::vector<std::string> fragmentAnchors;
       fragmentRows.reserve(std::min<size_t>(segment.rows.size() - nextRowIndex, INITIAL_TABLE_FRAGMENT_ROW_RESERVE));
       uint16_t fragmentHeight = 1;  // Bottom border.
 
@@ -1083,6 +1107,8 @@ void ChapterHtmlSlimParser::emitBufferedTableAsFragments(BufferedTable& table) {
         fragmentRows.push_back(std::move(segment.rows[nextRowIndex].fragmentRow));
         fragmentFootnotes.insert(fragmentFootnotes.end(), segment.rows[nextRowIndex].footnotes.begin(),
                                  segment.rows[nextRowIndex].footnotes.end());
+        fragmentAnchors.insert(fragmentAnchors.end(), segment.rows[nextRowIndex].anchors.begin(),
+                               segment.rows[nextRowIndex].anchors.end());
         nextRowIndex++;
       }
 
@@ -1091,6 +1117,8 @@ void ChapterHtmlSlimParser::emitBufferedTableAsFragments(BufferedTable& table) {
         fragmentRows.push_back(std::move(segment.rows[nextRowIndex].fragmentRow));
         fragmentFootnotes.insert(fragmentFootnotes.end(), segment.rows[nextRowIndex].footnotes.begin(),
                                  segment.rows[nextRowIndex].footnotes.end());
+        fragmentAnchors.insert(fragmentAnchors.end(), segment.rows[nextRowIndex].anchors.begin(),
+                               segment.rows[nextRowIndex].anchors.end());
         nextRowIndex++;
       }
 
@@ -1099,6 +1127,9 @@ void ChapterHtmlSlimParser::emitBufferedTableAsFragments(BufferedTable& table) {
                                               std::move(fragmentRows), table.blockStyle.leftInset(), currentPageNextY));
       for (const auto& footnote : fragmentFootnotes) {
         currentPage->addFootnote(footnote.number, footnote.href);
+      }
+      for (auto& id : fragmentAnchors) {
+        anchorData.push_back({std::move(id), static_cast<uint16_t>(completedPageCount)});
       }
       currentPageNextY += fragmentHeight;
 
@@ -1161,6 +1192,8 @@ void ChapterHtmlSlimParser::fallbackCurrentTableBufferToParagraphs(const char* r
 
   auto activeTextBlock = std::move(currentTextBlock);
   auto activeFootnotes = std::move(pendingFootnotes);
+  auto activeAnchors = std::move(inlineAnchorIds);
+  inlineAnchorIds.clear();
   const int activeWordsExtracted = wordsExtractedInBlock;
   const bool activeNextWordContinues = nextWordContinues;
   const bool activeTableCellIsHeader = currentTableCellIsHeader;
@@ -1171,6 +1204,7 @@ void ChapterHtmlSlimParser::fallbackCurrentTableBufferToParagraphs(const char* r
 
   currentTextBlock = std::move(activeTextBlock);
   pendingFootnotes = std::move(activeFootnotes);
+  inlineAnchorIds = std::move(activeAnchors);
   wordsExtractedInBlock = activeWordsExtracted;
   nextWordContinues = activeNextWordContinues;
   currentTableCellIsHeader = activeTableCellIsHeader;
@@ -1244,13 +1278,25 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
         if (!isTocAnchor && self->currentTextBlock && !self->currentTextBlock->isEmpty()) {
           // An id in the middle of a paragraph belongs to that paragraph's page, not to the next block's
           // (witchhunt c67fb6b7 / crosspoint #4328). It is recorded when the block is laid out (makePages);
-          // several such ids no longer overwrite one another. Approximation: the page where the block's
-          // remaining text starts.
+          // several such ids no longer overwrite one another. The page is the one that gets the word
+          // following the id, tracked the same way as footnotes.
           if (self->inlineAnchorIds.size() + self->anchorData.size() < MAX_ANCHORS_PER_CHAPTER) {
-            self->inlineAnchorIds.emplace_back(idValue);
+            self->inlineAnchorIds.emplace_back(
+                self->wordsExtractedInBlock + static_cast<int>(self->currentTextBlock->size()), idValue);
           }
-        } else if (isTocAnchor || self->anchorData.size() < MAX_ANCHORS_PER_CHAPTER) {
-          self->pendingAnchorId = idValue;
+        } else if (isTocAnchor || self->anchorData.size() + self->pendingAliasIds.size() < MAX_ANCHORS_PER_CHAPTER) {
+          // A wrapper and its paragraph often both carry an id: keep both (crosspoint 2ef913b). A TOC id stays
+          // the primary one, so its page break is not lost.
+          const bool keepPrevious = !isTocAnchor && std::find(self->tocAnchors.begin(), self->tocAnchors.end(),
+                                                              self->pendingAnchorId) != self->tocAnchors.end();
+          if (keepPrevious) {
+            self->pendingAliasIds.emplace_back(idValue);
+          } else {
+            if (!self->pendingAnchorId.empty()) {
+              self->pendingAliasIds.push_back(std::move(self->pendingAnchorId));
+            }
+            self->pendingAnchorId = idValue;
+          }
         }
       } else if (strcmp(atts[i], "dir") == 0) {
         dirAttr = atts[i + 1];
@@ -3157,14 +3203,7 @@ bool ChapterHtmlSlimParser::parseAndBuildPages() {
     if (lowMemoryAbort) {
       return false;
     }
-    for (auto& id : inlineAnchorIds) {
-      anchorData.push_back({std::move(id), static_cast<uint16_t>(completedPageCount)});
-    }
-    inlineAnchorIds.clear();
-    if (!pendingAnchorId.empty()) {
-      anchorData.push_back({std::move(pendingAnchorId), static_cast<uint16_t>(completedPageCount)});
-      pendingAnchorId.clear();
-    }
+    recordPendingAnchors();
     completePageFn(std::move(currentPage), xpathParagraphIndex, xpathListItemIndex);
     completedPageCount++;
     currentPage.reset();
@@ -3210,6 +3249,7 @@ void ChapterHtmlSlimParser::addLineToPage(std::shared_ptr<TextBlock> line) {
     ++footnoteIt;
   }
   pendingFootnotes.erase(pendingFootnotes.begin(), footnoteIt);
+  recordInlineAnchors(wordsExtractedInBlock);
   attachPendingPublisherPageMarkers(currentPageNextY);
 
   // Apply horizontal left inset (margin + padding) as x position offset
@@ -3233,11 +3273,6 @@ void ChapterHtmlSlimParser::makePages() {
       return;
     }
   }
-
-  for (auto& id : inlineAnchorIds) {
-    anchorData.push_back({std::move(id), static_cast<uint16_t>(completedPageCount)});
-  }
-  inlineAnchorIds.clear();
 
   const int lineHeight = renderer.getLineHeight(lineFontId(currentTextBlock->isHeading(), currentTextBlock->getFontFamily())) * lineCompression;
 
@@ -3309,6 +3344,7 @@ void ChapterHtmlSlimParser::makePages() {
     }
     pendingFootnotes.clear();
   }
+  recordInlineAnchors(INT32_MAX);  // ids after the last word of the block
   attachPendingPublisherPageMarkers(currentPageNextY);
 
   // Apply bottom spacing after the paragraph (stored in pixels)

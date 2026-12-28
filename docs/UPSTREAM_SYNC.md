@@ -245,3 +245,13 @@ touch-licorice-apps `a748122`. Report: `docs/UPSTREAM_REVIEW_2026-12-27.md`.
 
 **papyrix-reader: do not fetch, read or port.** Since 2026-12-20 (`f075d6d`) its license (MITNC-1.0) excludes
 Anthropic and Claude. Code taken earlier from MIT versions stays under MIT.
+
+## 2026-12-28
+
+- **PapyriX.** Only the MIT snapshot `28f6600` (2026-12-20) may be studied; report: `docs/PAPYRIX_STUDY.md`.
+  Do not fetch, read or port anything after it (`f075d6d` changed the licence to MITNC-1.0, which excludes
+  Anthropic and Claude). Nothing was ported from the snapshot yet.
+- **witchhunt `723ed7f7`, `1152e4ba`.** Ported: SdFat patches 0001-0012 (unchanged), the folder-removal order in
+  `SDCardManager::removeDir`, the host tests `SdFatAllocTest` and `SdFatPowerCutTest`.
+- **crosspoint `2ef913b`.** Adapted to our parser, not copied: an inline id is recorded at the page of its own
+  word; stacked ids are all kept.

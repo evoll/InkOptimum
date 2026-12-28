@@ -52,6 +52,9 @@ class ClippingStore {
   bool replaceAt(size_t index, const Clipping& clipping);
   void clearAll();
 
+  // Moves the highlights and notes of a renamed book to its new path.
+  static bool migrateForFilePath(const std::string& oldPath, const std::string& newPath);
+
   // Colour and note of this book's highlights (from a sync server), in a file of their own. They are read on demand:
   // together they can be too large to keep in memory while reading.
   std::vector<clippingnotes::Note> readNotes() const;

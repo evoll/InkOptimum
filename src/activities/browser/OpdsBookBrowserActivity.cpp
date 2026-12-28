@@ -434,7 +434,11 @@ void OpdsBookBrowserActivity::onEnter() {
     HttpDownloader::setRequestProfile(server.userAgent, header.name, header.value);
   }
 
-  sdFontSystem.releaseLoadedFont(renderer);
+  {
+    // The render task may be drawing with the SD font that is about to be freed.
+    RenderLock lock(RenderLock::Mode::IfNotHeld);
+    sdFontSystem.releaseLoadedFont(renderer);
+  }
 
   state = BrowserState::CHECK_WIFI;
   entryCount = 0;

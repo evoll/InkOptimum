@@ -852,10 +852,12 @@ void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, c
     const int displayCurrentPage = useBookWide ? bookWideCurrentPage : currentPage;
     const int displayPageCount = useBookWide ? bookWideTotalPages : pageCount;
 
+    // Not "%.0f": a float conversion keeps its buffers for the life of the task, splitting the heap.
+    const int bookPercent = static_cast<int>(bookProgress + 0.5f);
     if (SETTINGS.statusBarBookProgressPercentage && SETTINGS.statusBarChapterPageCount) {
-      snprintf(progressStr, sizeof(progressStr), "%d/%d  %.0f%%", displayCurrentPage, displayPageCount, bookProgress);
+      snprintf(progressStr, sizeof(progressStr), "%d/%d  %d%%", displayCurrentPage, displayPageCount, bookPercent);
     } else if (SETTINGS.statusBarBookProgressPercentage) {
-      snprintf(progressStr, sizeof(progressStr), "%.0f%%", bookProgress);
+      snprintf(progressStr, sizeof(progressStr), "%d%%", bookPercent);
     } else {
       snprintf(progressStr, sizeof(progressStr), "%d/%d", displayCurrentPage, displayPageCount);
     }

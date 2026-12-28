@@ -105,7 +105,11 @@ void KOReaderAuthActivity::performAuthentication() {
 
 void KOReaderAuthActivity::onEnter() {
   Activity::onEnter();
-  sdFontSystem.releaseLoadedFont(renderer);
+  {
+    // The render task may be drawing with the SD font that is about to be freed.
+    RenderLock lock(RenderLock::Mode::IfNotHeld);
+    sdFontSystem.releaseLoadedFont(renderer);
+  }
 
   // Check if already connected
   if (WiFi.status() == WL_CONNECTED) {

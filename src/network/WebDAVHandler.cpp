@@ -17,6 +17,7 @@
 
 #include "InkOptimumSettings.h"
 #include "util/BookCacheUtils.h"
+#include "util/BookMoveUtils.h"
 
 namespace {
 constexpr const char* HIDDEN_ITEMS[] = {"System Volume Information", "XTCache"};
@@ -95,6 +96,11 @@ void WebDAVHandler::raw(WebServer& server, const String& uri, HTTPRaw& raw) {
         return;
       }
     }
+
+    // Replacing a file keeps its spelling, and with it the reading position.
+    const std::string parent = lastSlash > 0 ? std::string(_putPath.substring(0, lastSlash).c_str()) : std::string();
+    _putPath = String((parent + "/").c_str()) +
+               BookMoveUtils::existingName(parent, _putPath.substring(lastSlash + 1).c_str()).c_str();
 
     if (_putFile) _putFile.close();
     _putExisted = Storage.exists(_putPath.c_str());
@@ -558,11 +564,12 @@ void WebDAVHandler::handleMove(WebServer& s) {
   }
   if (dstExists && answeredAsSameFile(s, srcPath, dstPath)) return;
 
-  clearBookCache(srcPath.c_str());
+  const bool movingFolder = file.isDirectory();
   bool success = file.rename(dstPath.c_str());
   file.close();
 
   if (success) {
+    BookMoveUtils::onPathMoved(srcPath.c_str(), dstPath.c_str(), movingFolder);
     s.send(dstExists ? 204 : 201);
   } else {
     s.send(500, "text/plain", "Move failed");

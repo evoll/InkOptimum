@@ -20,7 +20,11 @@ constexpr const char* HOSTNAME = "inkopt";
 
 void CalibreConnectActivity::onEnter() {
   Activity::onEnter();
-  sdFontSystem.releaseLoadedFont(renderer);
+  {
+    // The render task may be drawing with the SD font that is about to be freed.
+    RenderLock lock(RenderLock::Mode::IfNotHeld);
+    sdFontSystem.releaseLoadedFont(renderer);
+  }
 
   requestUpdate();
   state = CalibreConnectState::WIFI_SELECTION;

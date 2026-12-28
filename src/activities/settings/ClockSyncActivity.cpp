@@ -22,7 +22,11 @@
 
 void ClockSyncActivity::onEnter() {
   Activity::onEnter();
-  sdFontSystem.releaseLoadedFont(renderer);
+  {
+    // The render task may be drawing with the SD font that is about to be freed.
+    RenderLock lock(RenderLock::Mode::IfNotHeld);
+    sdFontSystem.releaseLoadedFont(renderer);
+  }
   syncedTime[0] = '\0';
   state = SYNCING;
 

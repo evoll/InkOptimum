@@ -586,6 +586,9 @@ RenderLock::RenderLock() {
 }
 
 RenderLock::RenderLock(const Mode mode) {
+  if (mode == Mode::IfNotHeld && xSemaphoreGetMutexHolder(activityManager.renderingMutex) == xTaskGetCurrentTaskHandle()) {
+    return;
+  }
   isLocked = xSemaphoreTake(activityManager.renderingMutex, mode == Mode::Try ? 0 : portMAX_DELAY) == pdTRUE;
 }
 

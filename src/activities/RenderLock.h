@@ -7,7 +7,8 @@ class RenderLock {
   bool isLocked = false;
 
  public:
-  enum class Mode { Wait, Try };
+  // IfNotHeld: waits unless the calling task already has the lock (for code reached both with and without it).
+  enum class Mode { Wait, Try, IfNotHeld };
   explicit RenderLock();
   // Try: never waits; ownsLock() says whether the lock was taken.
   explicit RenderLock(Mode mode);

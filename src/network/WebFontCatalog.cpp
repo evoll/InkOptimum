@@ -2,6 +2,7 @@
 // (no CORS header), so when the reader has internet (joined a network, not its own hotspot) the page asks it
 // to download. The browser never supplies a URL: only the two built-in sources and the base URL of the
 // manifest the reader fetched are used.
+#include <FileReplace.h>
 #include <ArduinoJson.h>
 #include <FontManifest.h>
 #include <HalStorage.h>
@@ -124,8 +125,8 @@ void InkOptimumWebServer::handleFontFetch() {
     server->send(502, "text/plain", "Download failed or file is damaged");
     return;
   }
-  Storage.remove(path);
-  if (!Storage.rename(part.c_str(), path)) {
+  // The old font stays until the new one has its name.
+  if (!FileReplace::replace(Storage, part.c_str(), path)) {
     Storage.remove(part.c_str());
     server->send(500, "text/plain", "Cannot save the file");
     return;

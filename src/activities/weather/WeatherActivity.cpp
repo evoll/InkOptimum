@@ -165,7 +165,11 @@ void WeatherActivity::runFetch() {
   fetching = true;
   requestUpdateAndWait();
   // TLS needs the heap the SD font cache would otherwise hold.
-  sdFontSystem.releaseLoadedFont(renderer);
+  {
+    // The render task may be drawing with the SD font that is about to be freed.
+    RenderLock lock(RenderLock::Mode::IfNotHeld);
+    sdFontSystem.releaseLoadedFont(renderer);
+  }
 
   auto fresh = WEATHER.fetch();
   fetching = false;

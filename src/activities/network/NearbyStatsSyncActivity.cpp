@@ -391,7 +391,11 @@ NearbyStatsSyncActivity::~NearbyStatsSyncActivity() {
 
 void NearbyStatsSyncActivity::onEnter() {
   Activity::onEnter();
-  sdFontSystem.releaseLoadedFont(renderer);
+  {
+    // The render task may be drawing with the SD font that is about to be freed.
+    RenderLock lock(RenderLock::Mode::IfNotHeld);
+    sdFontSystem.releaseLoadedFont(renderer);
+  }
   setState(State::STARTING);
 
   if (esp_efuse_mac_get_default(localDeviceMac_.data()) != ESP_OK) {

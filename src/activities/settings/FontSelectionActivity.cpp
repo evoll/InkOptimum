@@ -96,7 +96,11 @@ void FontSelectionActivity::onExit() {
   if (auto* fcm = renderer.getFontCacheManager()) {
     fcm->clearCache();
   }
-  sdFontSystem.releaseLoadedFont(renderer);
+  {
+    // The render task may be drawing with the SD font that is about to be freed.
+    RenderLock lock(RenderLock::Mode::IfNotHeld);
+    sdFontSystem.releaseLoadedFont(renderer);
+  }
   sdFontSystem.ensureLoaded(renderer);
   if (auto* fcm = renderer.getFontCacheManager()) {
     fcm->clearCache();
@@ -127,7 +131,11 @@ int FontSelectionActivity::previewFontId() {
   if (font.isBuiltin) {
     // loadPreviewFamily() owns the single SD-font slot. Explicitly release a
     // previous SD preview when the cursor moves back to the built-in face.
-    sdFontSystem.releaseLoadedFont(renderer);
+    {
+      // The render task may be drawing with the SD font that is about to be freed.
+      RenderLock lock(RenderLock::Mode::IfNotHeld);
+      sdFontSystem.releaseLoadedFont(renderer);
+    }
     previewFontId_ = BITTER_12_FONT_ID;
   } else {
     // Use a compact fixed preview size; the box itself remains fixed below.

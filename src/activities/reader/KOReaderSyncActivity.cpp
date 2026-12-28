@@ -757,7 +757,11 @@ void KOReaderSyncActivity::onEnter() {
   }
 
   // Past this point every path uses WiFi.
-  sdFontSystem.releaseLoadedFont(renderer);
+  {
+    // The render task may be drawing with the SD font that is about to be freed.
+    RenderLock lock(RenderLock::Mode::IfNotHeld);
+    sdFontSystem.releaseLoadedFont(renderer);
+  }
   wifiActivated = true;
 
   // Check if already connected (e.g. from settings page auth)

@@ -6,6 +6,9 @@
 // (EPUB, XTC, or TXT). Does nothing for other file types.
 void clearBookCache(const std::string& path);
 
+// The cache folder a book at this path uses, "" for a file that has none.
+std::string bookCachePath(const std::string& path);
+
 // Clears derived reading cache files while preserving user-owned state such as
 // progress and per-book stats. Returns false if the cache clear or state
 // preservation fails.

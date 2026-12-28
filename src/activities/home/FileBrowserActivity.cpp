@@ -487,23 +487,13 @@ void FileBrowserActivity::promptRenamePath(const std::string& fullPath, const st
                              return;
                            }
 
-                           RecentBook originalBook{};
-                           std::string oldCachePath;
-                           if (!isDirectory && FsHelpers::hasEpubExtension(fullPath)) {
-                             originalBook = RECENT_BOOKS.getDataFromBook(fullPath);
-                             const Epub epub(fullPath, "/.inkopt");
-                             oldCachePath = epub.getCachePath();
-                           }
-
                            const bool renamed = Storage.rename(fullPath.c_str(), newPath.c_str());
                            if (!renamed) {
                              LOG_ERR("FileBrowser", "Failed to rename: %s -> %s", fullPath.c_str(), newPath.c_str());
                              requestUpdate();
                              return;
                            }
-                           ShelfFile::onPathRenamed(
-                               (isDirectory ? stripTrailingSlash(fullPath) + "/" : fullPath).c_str(),
-                               (isDirectory ? stripTrailingSlash(newPath) + "/" : newPath).c_str());
+                           BookMoveUtils::onPathMoved(fullPath, newPath, isDirectory);
 
                            bool sleepImageStateChanged = false;
                            if (APP_STATE.favoriteSleepImagePath == fullPath) {
@@ -518,23 +508,6 @@ void FileBrowserActivity::promptRenamePath(const std::string& fullPath, const st
                            if (isDirectory && APP_STATE.preferredSleepFolderPath == normalizeDirectoryPath(fullPath)) {
                              APP_STATE.preferredSleepFolderPath = normalizeDirectoryPath(newPath);
                              APP_STATE.saveToFile();
-                           }
-
-                           if (!isDirectory) {
-                             if (FsHelpers::hasEpubExtension(fullPath)) {
-                               const std::string title = originalBook.title.empty() ? getFileName(initialName) : originalBook.title;
-                               BookMoveUtils::migrateMovedEpubState(fullPath, newPath, oldCachePath, title,
-                                                                    originalBook.author, true);
-                             } else if (FsHelpers::hasXtcExtension(fullPath)) {
-                               const RecentBook book = RECENT_BOOKS.getDataFromBook(newPath);
-                               RECENT_BOOKS.updatePath(fullPath, newPath, "", "");
-                               BookmarkStore::migrateForFilePath(fullPath, newPath,
-                                                                 book.title.empty() ? getFileName(newName) : book.title,
-                                                                 book.author, "xtc");
-                             } else if (FsHelpers::hasTxtExtension(fullPath) || FsHelpers::hasMarkdownExtension(fullPath)) {
-                               RECENT_BOOKS.updatePath(fullPath, newPath, "", "");
-                               BookmarkStore::migrateForFilePath(fullPath, newPath, getFileName(newName), "", "txt");
-                             }
                            }
 
                            loadFiles();

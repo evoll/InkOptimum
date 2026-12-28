@@ -4,6 +4,7 @@
 
 #include <HalStorage.h>
 #include <Logging.h>
+#include <SafeWrite.h>
 #include <Serialization.h>
 #include <uzlib.h>
 
@@ -22,6 +23,16 @@ bool writeFixed(FsFile& file, const void* data, const size_t size) {
 
 bool readFixed(FsFile& file, void* data, const size_t size) {
   return file.read(reinterpret_cast<uint8_t*>(data), size) == static_cast<int>(size);
+}
+}  // namespace
+
+namespace {
+// Removes a state file together with its side files, so that recover() cannot bring it back.
+void removeWithBackup(const std::string& path) {
+  for (const char* suffix : {".old", ".tmp", ""}) {
+    const std::string name = path + suffix;
+    if (Storage.exists(name.c_str())) Storage.remove(name.c_str());
+  }
 }
 }  // namespace
 
@@ -116,6 +127,7 @@ bool ClippingStore::randomQuote(ClippingQuote& quote, uint32_t (*randomBelow)(ui
 bool ClippingStore::load() {
   if (storePath_.empty()) return true;
 
+  safewrite::recover(Storage, storePath_);
   FsFile file;
   if (!Storage.openFileForRead("CLIP", storePath_, file)) return true;
 
@@ -161,14 +173,11 @@ bool ClippingStore::save() const {
   Storage.mkdir(CLIPPING_DIR, true);
 
   if (clippings_.empty()) {
-    if (Storage.exists(storePath_.c_str())) Storage.remove(storePath_.c_str());
+    removeWithBackup(storePath_);
     return true;
   }
 
-  const std::string tmpPath = storePath_ + ".tmp";
-  FsFile file;
-  if (!Storage.openFileForWrite("CLIP", tmpPath, file)) return false;
-
+  return safewrite::writeWith<FsFile>(Storage, "CLIP", storePath_, [this](FsFile& file) {
   const uint8_t version = CLIPPING_FILE_VERSION;
   const uint16_t count = static_cast<uint16_t>(clippings_.size());
   bool ok = serialization::tryWritePod(file, version) &&
@@ -181,19 +190,8 @@ bool ClippingStore::save() const {
     ok = writeFixed(file, &clipping, sizeof(clipping));
   }
 
-  const bool closed = file.close();
-  ok = ok && closed;
-
-  if (!ok) {
-    Storage.remove(tmpPath.c_str());
-    return false;
-  }
-  if (Storage.exists(storePath_.c_str())) Storage.remove(storePath_.c_str());
-  if (!Storage.rename(tmpPath.c_str(), storePath_.c_str())) {
-    Storage.remove(tmpPath.c_str());
-    return false;
-  }
-  return true;
+  return ok;
+  });
 }
 
 bool ClippingStore::appendKindleExport(const Clipping& clipping) const {
@@ -266,9 +264,73 @@ std::string notesPath(const std::string& storePath) {
 }
 }  // namespace
 
+bool ClippingStore::migrateForFilePath(const std::string& oldPath, const std::string& newPath) {
+  bool allMoved = true;
+  for (const char* type : {"epub", "fb2", "txt", "xtc"}) {
+    const std::string source = makeStorePath(oldPath, type);
+    const std::string target = makeStorePath(newPath, type);
+    safewrite::recover(Storage, source);
+    if (source == target || !Storage.exists(source.c_str())) continue;
+
+    FsFile in;
+    if (!Storage.openFileForRead("CLIP", source, in)) {
+      allMoved = false;
+      continue;
+    }
+    uint8_t version = 0;
+    uint16_t count = 0;
+    std::string title, author, path;
+    if (!serialization::tryReadPod(in, version) || !serialization::tryReadPod(in, count) ||
+        !serialization::tryReadString(in, title) || !serialization::tryReadString(in, author) ||
+        !serialization::tryReadString(in, path) || version != CLIPPING_FILE_VERSION) {
+      in.close();
+      allMoved = false;
+      continue;
+    }
+
+    // Highlights of an earlier book at the new name are set aside, not destroyed.
+    if (Storage.exists(target.c_str())) {
+      const std::string aside = target + ".replaced";
+      Storage.remove(aside.c_str());
+      Storage.rename(target.c_str(), aside.c_str());
+    }
+    // Copied record by record through a small buffer: the whole list may not fit in memory twice.
+    const bool written = safewrite::writeWith<FsFile>(Storage, "CLIP", target, [&](FsFile& out) {
+      if (!serialization::tryWritePod(out, version) || !serialization::tryWritePod(out, count) ||
+          !serialization::tryWriteString(out, title) || !serialization::tryWriteString(out, author) ||
+          !serialization::tryWriteString(out, newPath)) {
+        return false;
+      }
+      uint8_t buffer[256];
+      for (;;) {
+        const int got = in.read(buffer, sizeof(buffer));
+        if (got < 0) return false;
+        if (got == 0) return true;
+        if (!writeFixed(out, buffer, static_cast<size_t>(got))) return false;
+      }
+    });
+    in.close();
+    if (!written) {
+      allMoved = false;
+      continue;
+    }
+    removeWithBackup(source);
+
+    const std::string notes = notesPath(source);
+    safewrite::recover(Storage, notes);
+    if (Storage.exists(notes.c_str())) {
+      const std::string movedNotes = notesPath(target);
+      removeWithBackup(movedNotes);
+      if (!Storage.rename(notes.c_str(), movedNotes.c_str())) allMoved = false;
+    }
+  }
+  return allMoved;
+}
+
 std::vector<clippingnotes::Note> ClippingStore::readNotes() const {
   if (storePath_.empty()) return {};
   const std::string path = notesPath(storePath_);
+  safewrite::recover(Storage, path);
   FsFile file;
   if (!Storage.exists(path.c_str()) || !Storage.openFileForRead("CLIP", path, file)) return {};
   const size_t size = file.size();
@@ -286,22 +348,13 @@ bool ClippingStore::writeNotes(const std::vector<clippingnotes::Note>& notes) co
   if (storePath_.empty()) return false;
   const std::string path = notesPath(storePath_);
   if (notes.empty()) {
-    if (Storage.exists(path.c_str())) Storage.remove(path.c_str());
+    removeWithBackup(path);
     return true;
   }
   if (!Storage.ensureDirectoryExists(kNotesDir)) return false;
   const std::string blob = clippingnotes::serialize(notes);
-  const std::string tmp = path + ".tmp";
-  FsFile file;
-  if (!Storage.openFileForWrite("CLIP", tmp, file)) return false;
-  bool ok = writeFixed(file, blob.data(), blob.size());
-  ok = file.close() && ok;
-  if (!ok) {
-    Storage.remove(tmp.c_str());
-    return false;
-  }
-  if (Storage.exists(path.c_str())) Storage.remove(path.c_str());
-  return Storage.rename(tmp.c_str(), path.c_str());
+  return safewrite::writeWith<FsFile>(Storage, "CLIP", path,
+                                      [&blob](FsFile& file) { return writeFixed(file, blob.data(), blob.size()); });
 }
 
 void ClippingStore::dropNote(const Clipping& clipping) const {

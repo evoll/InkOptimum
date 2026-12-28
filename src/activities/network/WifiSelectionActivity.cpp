@@ -259,7 +259,11 @@ bool touchBottomAction(MappedInputManager& input, const Rect& screen) {
 void WifiSelectionActivity::onEnter() {
   BootLog::step("WIFI", "onEnter start");
   Activity::onEnter();
-  sdFontSystem.releaseLoadedFont(renderer);
+  {
+    // The render task may be drawing with the SD font that is about to be freed.
+    RenderLock lock(RenderLock::Mode::IfNotHeld);
+    sdFontSystem.releaseLoadedFont(renderer);
+  }
   ensureWifiEventLoggingRegistered();
 
   // Load saved WiFi credentials - SD card operations need lock as we use SPI

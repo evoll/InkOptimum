@@ -1,6 +1,7 @@
 #include "VocabLog.h"
 
 #include <FileReplace.h>
+#include <SafeWrite.h>
 #include <HalStorage.h>
 #include <Logging.h>
 
@@ -43,6 +44,7 @@ void ensureReady() {
   g_ready = true;
   g_seq = 0;
   g_count = 0;
+  safewrite::recover(Storage, PATH);  // a power cut during a rewrite can leave only the backup
   const String seqText = Storage.exists(SEQ_PATH) ? Storage.readFile(SEQ_PATH) : String();
   if (seqText.length()) g_seq = static_cast<uint32_t>(strtoul(seqText.c_str(), nullptr, 10));
   HalFile f;

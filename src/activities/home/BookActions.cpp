@@ -123,7 +123,6 @@ bool toggleEpubCompleted(const std::string& fullPath, const std::string& display
   }
 
   if (completed && SETTINGS.moveFinishedToReadFolder && fullPath.rfind("/Read/", 0) != 0) {
-    const std::string oldCachePath = epub.getCachePath();
     const std::string dstPath = BookMoveUtils::buildReadFolderDestination(fullPath);
     const std::string title = epub.getTitle();
     const std::string author = epub.getAuthor();
@@ -139,9 +138,7 @@ bool toggleEpubCompleted(const std::string& fullPath, const std::string& display
       return true;
     }
 
-    ShelfFile::onPathRenamed(fullPath.c_str(), dstPath.c_str());
-    BookMoveUtils::migrateMovedEpubState(fullPath, dstPath, oldCachePath, title, author,
-                                         !SETTINGS.removeReadBooksFromRecents);
+    BookMoveUtils::onPathMoved(fullPath, dstPath, false, !SETTINGS.removeReadBooksFromRecents, title, author);
   }
 
   return true;

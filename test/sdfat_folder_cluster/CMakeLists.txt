@@ -50,6 +50,7 @@ target_compile_definitions(sdfat_host PUBLIC
   ENABLE_ARDUINO_SERIAL=0
   ENABLE_ARDUINO_STRING=0
   USE_BLOCK_DEVICE_INTERFACE=1
+  USE_SEPARATE_FAT_CACHE=1
   MAINTAIN_FREE_CLUSTER_COUNT=1
   USE_UTF8_LONG_NAMES=1
   DESTRUCTOR_CLOSES_FILE=1
@@ -60,3 +61,10 @@ target_compile_options(sdfat_host PRIVATE -w)  # third-party code, as it ships
 add_executable(SdFatFolderClusterTest SdFatFolderClusterTest.cpp)
 target_link_libraries(SdFatFolderClusterTest PRIVATE sdfat_host GTest::gtest_main)
 gtest_discover_tests(SdFatFolderClusterTest)
+
+# Free cluster search and power cuts in the middle of a folder or rename operation (from witchhunt-reader).
+foreach(name SdFatAllocTest SdFatPowerCutTest)
+  add_executable(${name} ${name}.cpp)
+  target_link_libraries(${name} PRIVATE inkopt_test_common sdfat_host GTest::gtest_main)
+  gtest_discover_tests(${name})
+endforeach()

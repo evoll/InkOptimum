@@ -958,3 +958,66 @@ TEST(XtAppUi, BuiltOnFirstUseAndAbsentWithoutMemory) {
     EXPECT_EQ(cv.count() > 0, ui);
   }
 }
+
+// ---- sandbox escapes: every one of these used to hang the reader or reach the bytecode loader
+
+namespace {
+struct TickingEnv : MemEnv {
+  uint32_t millis() override { return now += 50; }
+};
+
+// Runs `body` in on_draw and returns the app's error, "" when it finished.
+std::string runSandboxed(const std::string& body) {
+  TickingEnv env;
+  MemCanvas cv;
+  env.pkg["index.lua"] = "function on_draw() " + body + " end";
+  App app(env, cv);
+  if (app.start(kManifest)) app.draw();
+  return app.error();
+}
+}  // namespace
+
+TEST(XtAppSandbox, LoadRefusesBytecode) {
+  EXPECT_EQ(runSandboxed("local f, e = load('\\27Lua') assert(f == nil and e:find('binary'), e)"), "");
+  EXPECT_EQ(runSandboxed("local f = load('return 7', 'c', 'b') assert(f() == 7)"), "");
+  EXPECT_EQ(runSandboxed("local f = load('return x', 'c', 't', {x = 3}) assert(f() == 3)"), "");
+  EXPECT_EQ(runSandboxed("local t = {'return ', '5'} local i = 0 "
+                         "assert(load(function() i = i + 1 return t[i] end)() == 5)"),
+            "");
+}
+
+TEST(XtAppSandbox, PcallCannotOutliveTheBudget) {
+  EXPECT_NE(runSandboxed("while true do pcall(function() while true do end end) end").find("time budget"),
+            std::string::npos);
+  EXPECT_NE(runSandboxed("while true do local co = coroutine.create(function() while true do end end) "
+                         "coroutine.resume(co) end")
+                .find("time budget"),
+            std::string::npos);
+}
+
+TEST(XtAppSandbox, XpcallHandlerIsStillWatched) {
+  EXPECT_NE(runSandboxed("xpcall(function() while true do end end, function() while true do end end)")
+                .find("time budget"),
+            std::string::npos);
+  EXPECT_EQ(runSandboxed("local ok, v = xpcall(function() error('x', 0) end, function(m) return m .. 'y' end) "
+                         "assert(not ok and v == 'xy') "
+                         "local ok2, a, b = xpcall(function(p) return p, 2 end, print, 1) "
+                         "assert(ok2 and a == 1 and b == 2)"),
+            "");
+}
+
+TEST(XtAppSandbox, NoFinalizers) {
+  EXPECT_NE(runSandboxed("setmetatable({}, {__gc = function() while true do end end})").find("__gc"),
+            std::string::npos);
+  EXPECT_EQ(runSandboxed("local t = setmetatable({}, {__index = function() return 4 end}) assert(t.a == 4)"), "");
+}
+
+TEST(XtAppSandbox, LongRunningLibraryCallsStop) {
+  EXPECT_NE(runSandboxed("string.find(string.rep('a', 3000), '.-.-.-b$')").find("too complex"), std::string::npos);
+  EXPECT_NE(runSandboxed("string.gsub(string.rep('a', 3000), '.-.-.-b$', '')").find("too complex"), std::string::npos);
+  EXPECT_NE(runSandboxed("table.move({}, 1, 1000000000, 2)").find("too many"), std::string::npos);
+  EXPECT_EQ(runSandboxed("assert(string.rep('', 1000000000) == '')"), "");
+  EXPECT_EQ(runSandboxed("local s = string.rep('ab,', 5000) local n = 0 "
+                         "for w in s:gmatch('(%a+),') do n = n + 1 end assert(n == 5000)"),
+            "");
+}

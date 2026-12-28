@@ -211,6 +211,8 @@ bool clearCacheDirectoryPreservingFiles(const std::string& cachePath, const Pres
 
 }  // namespace
 
+std::string bookCachePath(const std::string& path) { return getBookCachePath(path); }
+
 bool isBookCacheDirectoryName(const char* name) {
   if (!name) {
     return false;
