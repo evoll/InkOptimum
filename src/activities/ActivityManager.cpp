@@ -26,6 +26,7 @@
 #include "home/RecentBooksGridActivity.h"
 #include "network/InkOptimumWebServerActivity.h"
 #include "network/NearbyStatsSyncActivity.h"
+#include "network/LocalSendActivity.h"
 #include "reader/ReaderActivity.h"
 #include "settings/OpdsServerListActivity.h"
 #include "settings/SettingsActivity.h"
@@ -335,6 +336,10 @@ void ActivityManager::goToJoinNetworkFileTransfer(std::string returnBookPath) {
 void ActivityManager::goToHotspotFileTransfer(std::string returnBookPath) {
   replaceActivity(std::make_unique<InkOptimumWebServerActivity>(renderer, mappedInput, NetworkMode::CREATE_HOTSPOT,
                                                                 std::move(returnBookPath)));
+}
+
+void ActivityManager::goToLocalSend() {
+  replaceActivity(std::make_unique<LocalSendActivity>(renderer, mappedInput));
 }
 
 void ActivityManager::goToNearbyStatsSync() {

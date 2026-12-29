@@ -11,7 +11,7 @@
 #include "util/TouchListNavigation.h"
 
 namespace {
-constexpr int MENU_ITEM_COUNT = 4 + (FREEINK_CAP_USB_MSC ? 1 : 0);
+constexpr int MENU_ITEM_COUNT = 5 + (FREEINK_CAP_USB_MSC ? 1 : 0);
 }  // namespace
 
 void NetworkModeSelectionActivity::onEnter() {
@@ -58,8 +58,10 @@ void NetworkModeSelectionActivity::loop() {
       mode = NetworkMode::CREATE_HOTSPOT;
     } else if (selectedIndex == 3) {
       mode = NetworkMode::NEARBY_STATS_SYNC;
-#if FREEINK_CAP_USB_MSC
     } else if (selectedIndex == 4) {
+      mode = NetworkMode::LOCALSEND;
+#if FREEINK_CAP_USB_MSC
+    } else if (selectedIndex == 5) {
       mode = NetworkMode::USB_DRIVE;
 #endif
     }
@@ -98,8 +100,9 @@ void NetworkModeSelectionActivity::render(RenderLock&&) {
           case 1: return std::string(I18N.get(StrId::STR_CALIBRE_WIRELESS));
           case 2: return std::string(I18N.get(StrId::STR_CREATE_HOTSPOT));
           case 3: return std::string(I18N.get(StrId::STR_NEARBY_STATS_SYNC));
+          case 4: return std::string("LocalSend");
 #if FREEINK_CAP_USB_MSC
-          case 4: return std::string("USB-накопитель");
+          case 5: return std::string("USB-накопитель");
 #endif
           default: return std::string();
         }
@@ -110,18 +113,20 @@ void NetworkModeSelectionActivity::render(RenderLock&&) {
           case 1: return std::string(I18N.get(StrId::STR_CALIBRE_DESC));
           case 2: return std::string(I18N.get(StrId::STR_HOTSPOT_DESC));
           case 3: return std::string(I18N.get(StrId::STR_NEARBY_STATS_SYNC_DESC));
+          case 4: return std::string(I18N.get(StrId::STR_LOCALSEND_DESC));
 #if FREEINK_CAP_USB_MSC
-          case 4: return std::string("Показать SD-карту как USB-диск на компьютере");
+          case 5: return std::string("Показать SD-карту как USB-диск на компьютере");
 #endif
           default: return std::string();
         }
       },
       [](int index) {
 #if FREEINK_CAP_USB_MSC
-        if (index == 4) return UIIcon::Transfer;
+        if (index == 5) return UIIcon::Transfer;
 #endif
-        static constexpr UIIcon icons[4] = {UIIcon::Wifi, UIIcon::Library, UIIcon::Hotspot, UIIcon::Transfer};
-        return icons[index < 4 ? index : 0];
+        static constexpr UIIcon icons[5] = {UIIcon::Wifi, UIIcon::Library, UIIcon::Hotspot, UIIcon::Transfer,
+                                            UIIcon::Transfer};
+        return icons[index < 5 ? index : 0];
       });
 
   // Draw help text at bottom

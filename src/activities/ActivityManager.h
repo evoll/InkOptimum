@@ -141,6 +141,7 @@ class ActivityManager {
   void goToJoinNetworkFileTransfer(std::string returnBookPath = {});
   void goToHotspotFileTransfer(std::string returnBookPath = {});
   void goToNearbyStatsSync();
+  void goToLocalSend();
   void goToSettings();
   void goToFileBrowser(std::string path = {});
   void goToRecentBooks();

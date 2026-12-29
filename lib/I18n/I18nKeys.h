@@ -1181,6 +1181,15 @@ enum class StrId : uint16_t {
   STR_EMPTY_TRASH,
   STR_EMPTY_TRASH_WARNING,
   STR_TRASH_IS_EMPTY,
+  STR_LOCALSEND_DESC,
+  STR_LOCALSEND_ENCRYPTION,
+  STR_LOCALSEND_WAITING,
+  STR_LOCALSEND_INCOMING,
+  STR_LOCALSEND_ACCEPT,
+  STR_LOCALSEND_REJECT,
+  STR_LOCALSEND_RECEIVING,
+  STR_LOCALSEND_RECEIVED,
+  STR_LOCALSEND_FAILED,
   // Sentinel - must be last
   _COUNT
 };
@@ -1210,7 +1219,7 @@ inline LangStrings getLanguageStrings(Language lang) {
 }
 
 // FNV-1a hash of the ordered StrId names (SD language pack compatibility check)
-constexpr uint32_t I18N_KEY_HASH = 0x25529997u;
+constexpr uint32_t I18N_KEY_HASH = 0x6BAB2A57u;
 
 // Helper function to get language count
 constexpr uint8_t getLanguageCount() { return static_cast<uint8_t>(Language::_COUNT); }

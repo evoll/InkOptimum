@@ -170,6 +170,8 @@ void InkOptimumWebServerActivity::onNetworkModeSelected(const NetworkMode mode) 
     modeName = "Connect to Calibre";
   } else if (mode == NetworkMode::CREATE_HOTSPOT) {
     modeName = "Create Hotspot";
+  } else if (mode == NetworkMode::LOCALSEND) {
+    modeName = "LocalSend";
   } else if (mode == NetworkMode::NEARBY_STATS_SYNC) {
     modeName = "Nearby Stats Sync";
 #if FREEINK_CAP_USB_MSC
@@ -181,6 +183,11 @@ void InkOptimumWebServerActivity::onNetworkModeSelected(const NetworkMode mode) 
 
   networkMode = mode;
   isApMode = (mode == NetworkMode::CREATE_HOTSPOT);
+
+  if (mode == NetworkMode::LOCALSEND) {
+    activityManager.goToLocalSend();
+    return;
+  }
 
   if (mode == NetworkMode::NEARBY_STATS_SYNC) {
     activityManager.goToNearbyStatsSync();
