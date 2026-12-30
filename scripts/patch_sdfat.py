@@ -75,7 +75,7 @@ PATCHES = (
         "0005-zero-new-folder-cluster-fat.patch",
         "src/FatLib/FatFile.cpp",
         "c1757a57ea134df2aab650d2db109b7d731f66cf309e5a070a9b50667c258948",
-        "fdfa48ab72330e208f57e7cc5db971a5f0e59673a55fc83b2798a985bc76b0e1",
+        "021436010476e4eff98f39700956c9afd154ee8f7dd7ea91a90df2e579c6c65a",
     ),
     (
         "0006-zero-new-folder-cluster-exfat.patch",

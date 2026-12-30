@@ -35,6 +35,32 @@ struct Entry {
   uint32_t nextStart = 0;  // position of the entry after it
 };
 
+// Some books store an entry under its escaped name ("my%20picture.jpg") while the reader asks for the decoded one
+// (witchhunt 8bbe8f2c). Decodes the %XX escapes of `name` into `out` and returns the length; 0 when the name holds
+// no escape or is too long, so there is no second spelling to compare.
+inline size_t unescapedName(const char* name, const size_t len, char (&out)[kMaxNameLen]) {
+  if (len > kMaxNameLen || !std::memchr(name, '%', len)) return 0;
+  const auto digit = [](const char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    return c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+  };
+  size_t n = 0;
+  bool decoded = false;
+  for (size_t i = 0; i < len; ++i) {
+    const int high = name[i] == '%' && i + 2 < len ? digit(name[i + 1]) : -1;
+    const int low = high >= 0 ? digit(name[i + 2]) : -1;
+    if (low >= 0) {
+      out[n++] = static_cast<char>(high << 4 | low);
+      i += 2;
+      decoded = true;
+    } else {
+      out[n++] = name[i];
+    }
+  }
+  return decoded ? n : 0;
+}
+
 // A buffer for the window: 4 KB from the heap when it can be had, else a small one inside the object.
 class Buffer {
  public:

@@ -82,6 +82,7 @@ bool ZipFile::loadAllFileStatSlims() {
   fileStatSlimCache.reserve(zipDetails.totalEntries);
 
   // The directory is read in blocks and each entry parsed from RAM (see ZipCentralDirWindow.h).
+  std::vector<std::pair<std::string, FileStatSlim>> escapedNames;
   zip_cd::Buffer buffer;
   zip_cd::Window<HalFile> window(file, buffer.data(), buffer.size());
   window.begin(zipDetails.centralDirOffset);
@@ -94,7 +95,12 @@ bool ZipFile::loadAllFileStatSlims() {
     fileStat.uncompressedSize = entry.uncompressedSize;
     fileStat.localHeaderOffset = entry.localHeaderOffset;
     fileStatSlimCache.emplace(std::string(entry.name, entry.nameLen), fileStat);
+    char plain[zip_cd::kMaxNameLen];
+    const size_t plainLen = zip_cd::unescapedName(entry.name, entry.nameLen, plain);
+    // emplace() keeps an entry that really has the decoded name, wherever in the directory it is.
+    if (plainLen > 0) escapedNames.emplace_back(std::string(plain, plainLen), fileStat);
   }
+  for (const auto& alias : escapedNames) fileStatSlimCache.emplace(alias.first, alias.second);
 
   lastCentralDirPos = zipDetails.centralDirOffset;
   lastCentralDirPosValid = true;
@@ -151,6 +157,25 @@ bool ZipFile::loadFileStatSlim(const char* filename, FileStatSlim* fileStat) {
       fileStat->localHeaderOffset = entry.localHeaderOffset;
       lastCentralDirPos = entry.nextStart;
       lastCentralDirPosValid = true;
+      found = true;
+      break;
+    }
+  }
+
+  if (!found) {
+    // No entry has this very name. A second walk looks for one that is stored escaped; a book whose names are right
+    // never pays for it.
+    window.begin(zipDetails.centralDirOffset);
+    char plain[zip_cd::kMaxNameLen];
+    while (window.next(entry)) {
+      if (!entry.name || zip_cd::unescapedName(entry.name, entry.nameLen, plain) != wantedLen ||
+          memcmp(plain, filename, wantedLen) != 0) {
+        continue;
+      }
+      fileStat->method = entry.method;
+      fileStat->compressedSize = entry.compressedSize;
+      fileStat->uncompressedSize = entry.uncompressedSize;
+      fileStat->localHeaderOffset = entry.localHeaderOffset;
       found = true;
       break;
     }
@@ -344,20 +369,26 @@ int ZipFile::fillUncompressedSizes(std::deque<SizeTarget>& targets, std::deque<u
   while (window.next(entry)) {
     if (!entry.name) continue;
 
-    const uint64_t hash = fnvHash64(entry.name, entry.nameLen);
-    const SizeTarget key = {hash, entry.nameLen, 0};
+    const auto take = [&](const char* name, const uint16_t len) {
+      const uint64_t hash = fnvHash64(name, len);
+      const SizeTarget key = {hash, len, 0};
 
-    auto it = std::lower_bound(targets.begin(), targets.end(), key, [](const SizeTarget& a, const SizeTarget& b) {
-      return a.hash < b.hash || (a.hash == b.hash && a.len < b.len);
-    });
+      auto it = std::lower_bound(targets.begin(), targets.end(), key, [](const SizeTarget& a, const SizeTarget& b) {
+        return a.hash < b.hash || (a.hash == b.hash && a.len < b.len);
+      });
 
-    while (it != targets.end() && it->hash == hash && it->len == entry.nameLen) {
-      if (it->index < sizes.size()) {
-        sizes[it->index] = entry.uncompressedSize;
-        matched++;
+      while (it != targets.end() && it->hash == hash && it->len == len) {
+        if (it->index < sizes.size()) {
+          sizes[it->index] = entry.uncompressedSize;
+          matched++;
+        }
+        ++it;
       }
-      ++it;
-    }
+    };
+    take(entry.name, entry.nameLen);
+    char plain[zip_cd::kMaxNameLen];
+    const size_t plainLen = zip_cd::unescapedName(entry.name, entry.nameLen, plain);
+    if (plainLen > 0) take(plain, static_cast<uint16_t>(plainLen));
 
     if (matched >= targetCount) {
       break;

@@ -5,6 +5,7 @@
 #include <ArduinoJson.h>
 #include <HalStorage.h>
 #include <Logging.h>
+#include <SafeWrite.h>
 
 #include <algorithm>
 
@@ -18,7 +19,13 @@ constexpr const char* LOG_PATH = "/.crosspoint/reading_sessions.jsonl";
 constexpr const char* STATE_PATH = "/.crosspoint/reading_sessions_sync.json";
 constexpr uint32_t MAX_LOG_BYTES = 512 * 1024;  // beyond this the oldest acknowledged part is dropped
 
+bool writeState(const std::string& text) {
+  return safewrite::write<HalFile>(Storage, TAG, STATE_PATH, reinterpret_cast<const uint8_t*>(text.data()),
+                                   text.size());
+}
+
 uint32_t loadOffset() {
+  safewrite::recover(Storage, STATE_PATH);
   const String json = Storage.readFile(STATE_PATH);
   if (json.isEmpty()) return 0;
   JsonDocument doc;
@@ -97,10 +104,7 @@ bool markUploaded(const uint32_t offset) {
   std::string out;
   serializeJson(doc, out);
   Storage.mkdir(DIR);
-  const std::string tmp = std::string(STATE_PATH) + ".tmp";
-  if (!Storage.writeFile(tmp.c_str(), String(out.c_str()))) return false;
-  Storage.remove(STATE_PATH);
-  if (!Storage.rename(tmp.c_str(), STATE_PATH)) return false;
+  if (!writeState(out)) return false;
 
   // Keep the log bounded: once everything is acknowledged and the file is large, start over.
   HalFile f;
@@ -113,7 +117,7 @@ bool markUploaded(const uint32_t offset) {
       reset["offset"] = 0;
       std::string r;
       serializeJson(reset, r);
-      Storage.writeFile(STATE_PATH, String(r.c_str()));
+      writeState(r);
     }
   }
   return true;

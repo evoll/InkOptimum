@@ -58,6 +58,11 @@ The files in a folder with two names have no mark, and both names show them.
 rmdir() therefore takes a marked folder's name without asking for it to be
 empty first: whoever deletes a folder tries that before the files in it.
 
+A folder that grows is not marked as changed (from witchhunt-reader 28fee1a5):
+its entry holds neither its length nor its last cluster, and a marked handle
+wrote it again at every copy of a long-name lookup; for the root folder that
+write went to the card's first sector.
+
 ---
 --- a/src/FatLib/FatFile.cpp
 +++ b/src/FatLib/FatFile.cpp
@@ -70,17 +75,25 @@ empty first: whoever deletes a folder tries that before the files in it.
  #include "../common/DebugMacros.h"
  #include "FatLib.h"
  //------------------------------------------------------------------------------
-@@ -54,6 +56,7 @@ fail:
+@@ -54,6 +56,8 @@
  // Add a cluster to a directory file and zero the cluster.
  // Return with first sector of cluster in the cache.
  bool FatFile::addDirCluster() {
 +  const Cluster_t last = m_curCluster;
++  const uint8_t marked = m_flags & FILE_FLAG_DIR_DIRTY;
    Sector_t sector;
    uint8_t* pc;
  
-@@ -71,18 +74,45 @@ bool FatFile::addDirCluster() {
+@@ -70,19 +74,52 @@
+     DBG_FAIL_MACRO;
      goto fail;
    }
++  if (last) {
++    // A folder that grew has nothing new in its entry, only in the FAT. Marked
++    // by addCluster(), every copy of this handle would write the entry again
++    // when it is closed, and the root, which has none, would write sector 0.
++    m_flags = (m_flags & ~FILE_FLAG_DIR_DIRTY) | marked;
++  }
    sector = m_vol->clusterStartSector(m_curCluster);
 -  for (uint8_t i = 0; i < m_vol->sectorsPerCluster(); i++) {
 -    pc = m_vol->dataCachePrepare(sector + i, FsCache::CACHE_RESERVE_FOR_WRITE);
@@ -130,7 +143,7 @@ empty first: whoever deletes a folder tries that before the files in it.
  fail:
    return false;
  }
-@@ -387,7 +417,7 @@ bool FatFile::mkdir(FatFile* parent, FatName_t* fname) {
+@@ -387,7 +424,7 @@
    // allocate and zero first cluster
    if (!addDirCluster()) {
      DBG_FAIL_MACRO;
@@ -139,7 +152,7 @@ empty first: whoever deletes a folder tries that before the files in it.
    }
    m_firstCluster = m_curCluster;
    // Set to start of dir
-@@ -395,13 +425,13 @@ bool FatFile::mkdir(FatFile* parent, FatName_t* fname) {
+@@ -395,13 +432,13 @@
    // force entry to device
    if (!sync()) {
      DBG_FAIL_MACRO;
@@ -155,7 +168,7 @@ empty first: whoever deletes a folder tries that before the files in it.
    }
    // change directory entry attribute
    dir->attributes = FS_ATTRIB_DIRECTORY;
-@@ -419,7 +449,7 @@ bool FatFile::mkdir(FatFile* parent, FatName_t* fname) {
+@@ -419,7 +456,7 @@
    dir = reinterpret_cast<DirFat_t*>(pc);
    if (!dir) {
      DBG_FAIL_MACRO;
@@ -164,7 +177,7 @@ empty first: whoever deletes a folder tries that before the files in it.
    }
    // copy '.' to sector
    memcpy(&dir[0], &dot, sizeof(dot));
-@@ -430,7 +460,24 @@ bool FatFile::mkdir(FatFile* parent, FatName_t* fname) {
+@@ -430,7 +467,24 @@
    // copy '..' to sector
    memcpy(&dir[1], &dot, sizeof(dot));
    // write first sector
@@ -190,7 +203,7 @@ empty first: whoever deletes a folder tries that before the files in it.
  
  fail:
    return false;
-@@ -570,6 +617,7 @@ bool FatFile::openCachedEntry(FatFile* dirFile, uint16_t dirIndex,
+@@ -570,6 +624,7 @@
        break;
  
      case O_WRONLY:
@@ -198,7 +211,7 @@ empty first: whoever deletes a folder tries that before the files in it.
        m_flags = FILE_FLAG_WRITE;
        break;
  
-@@ -594,12 +642,21 @@ bool FatFile::openCachedEntry(FatFile* dirFile, uint16_t dirIndex,
+@@ -594,12 +649,21 @@
                   getLe16(dir->firstClusterLow);
  
    if (oflag & O_TRUNC) {
@@ -224,7 +237,7 @@ empty first: whoever deletes a folder tries that before the files in it.
    } else {
      m_firstCluster = firstCluster;
      m_fileSize = getLe32(dir->fileSize);
-@@ -671,8 +728,10 @@ bool FatFile::openNext(FatFile* dirFile, oflag_t oflag) {
+@@ -671,8 +735,10 @@
        lfnOrd = 0;
      } else if (isFatFileOrSubdir(dir)) {
        if (lfnOrd && checksum != lfnChecksum(dir->name)) {
@@ -237,7 +250,7 @@ empty first: whoever deletes a folder tries that before the files in it.
        }
        if (!openCachedEntry(dirFile, index, oflag, lfnOrd)) {
          DBG_FAIL_MACRO;
-@@ -938,11 +997,34 @@ bool FatFile::rename(const char* newPath) {
+@@ -938,11 +1004,34 @@
  //------------------------------------------------------------------------------
  bool FatFile::rename(FatFile* dirFile, const char* newPath) {
    DirFat_t entry;
@@ -273,7 +286,7 @@ empty first: whoever deletes a folder tries that before the files in it.
  
    // Must be an open file or subdirectory.
    if (!(isFile() || isSubDir())) {
-@@ -962,27 +1044,20 @@ bool FatFile::rename(FatFile* dirFile, const char* newPath) {
+@@ -962,27 +1051,20 @@
    // sync() and cache directory entry
    sync();
    oldFile.copy(this);
@@ -309,7 +322,7 @@ empty first: whoever deletes a folder tries that before the files in it.
    }
    // change to new directory entry
  
-@@ -996,66 +1071,65 @@ bool FatFile::rename(FatFile* dirFile, const char* newPath) {
+@@ -996,66 +1078,65 @@
  
    // cache new directory entry
    dir = cacheDirEntry(FsCache::CACHE_FOR_WRITE);
@@ -414,7 +427,7 @@ empty first: whoever deletes a folder tries that before the files in it.
      const DirFat_t* dir = readDirCache();
      if (!dir) {
        // EOF if no error.
-@@ -1315,7 +1389,9 @@ fail:
+@@ -1315,7 +1396,9 @@
  }
  //------------------------------------------------------------------------------
  bool FatFile::truncate() {
@@ -425,7 +438,7 @@ empty first: whoever deletes a folder tries that before the files in it.
    // error if not a normal file or read-only
    if (!isWritable()) {
      DBG_FAIL_MACRO;
-@@ -1325,34 +1401,45 @@ bool FatFile::truncate() {
+@@ -1325,34 +1408,45 @@
      return true;
    }
    if (m_curCluster) {

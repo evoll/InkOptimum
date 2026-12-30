@@ -6,6 +6,7 @@
 
 #include <HalStorage.h>
 #include <Logging.h>
+#include <SafeWrite.h>
 #include <Serialization.h>
 #include <uzlib.h>
 
@@ -428,6 +429,7 @@ std::string deletionLogPath(const std::string& storeFilePath) {
 std::string BookmarkStore::readDeletionLog() const {
   if (storeFilePath.empty()) return "";
   const std::string path = deletionLogPath(storeFilePath);
+  safewrite::recover(Storage, path);
   if (!Storage.exists(path.c_str())) return "";
   return std::string(Storage.readFile(path.c_str()).c_str());
 }
@@ -440,7 +442,7 @@ void BookmarkStore::writeDeletionLog(const std::string& text) const {
     return;
   }
   if (!Storage.ensureDirectoryExists(kDeletionDir)) return;
-  Storage.writeFile(path.c_str(), String(text.c_str()));
+  safewrite::write<HalFile>(Storage, "BKM", path, reinterpret_cast<const uint8_t*>(text.data()), text.size());
 }
 
 void BookmarkStore::clearDeletionLogs() {

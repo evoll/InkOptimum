@@ -3,6 +3,7 @@
 #include <HalStorage.h>
 #include <I18n.h>
 #include <Logging.h>
+#include <SafeWrite.h>
 
 #include "WeatherCache.h"
 #include "WeatherParser.h"
@@ -19,6 +20,7 @@ constexpr size_t MAX_RESPONSE_BYTES = 48 * 1024;
 }  // namespace
 
 void WeatherService::loadSettings() {
+  safewrite::recover(Storage, SETTINGS_FILE);
   if (!Storage.exists(SETTINGS_FILE)) return;
   const String text = Storage.readFile(SETTINGS_FILE);
   if (text.isEmpty()) return;
@@ -27,7 +29,9 @@ void WeatherService::loadSettings() {
 
 bool WeatherService::saveSettings() const {
   Storage.mkdir(DIR);
-  return Storage.writeFile(SETTINGS_FILE, String(weather::serializeSettings(cfg).c_str()));
+  const std::string text = weather::serializeSettings(cfg);
+  return safewrite::write<HalFile>(Storage, "WTH", SETTINGS_FILE, reinterpret_cast<const uint8_t*>(text.data()),
+                                   text.size());
 }
 
 WeatherService::Result WeatherService::loadCached() const {

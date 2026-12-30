@@ -228,3 +228,20 @@ TEST(ZipFileWindow, WalksCostBlocksNotEntries) {
   }
   EXPECT_LT(g_halCalls, 30 * 60);
 }
+
+TEST(ZipFileNames, AnEntryStoredEscapedIsFoundByItsPlainName) {
+  const std::vector<Item> items = {{"OEBPS/my%20picture.jpg", "abc"},
+                                   {"OEBPS/100%25.xhtml", "percent"},
+                                   {"OEBPS/a b.css", "real"},
+                                   {"OEBPS/a%20b.css", "escaped one"}};
+  ZipFile zip(writeTemp(makeZip(items), "escaped"));  // a temporary path: ZipFile keeps its own copy
+  size_t size = 0;
+  ASSERT_TRUE(zip.getInflatedFileSize("OEBPS/my picture.jpg", &size));
+  EXPECT_EQ(size, 3u);
+  ASSERT_TRUE(zip.getInflatedFileSize("OEBPS/100%.xhtml", &size));
+  EXPECT_EQ(size, 7u);
+  // The name as written still wins over an escaped one that decodes to it.
+  ASSERT_TRUE(zip.getInflatedFileSize("OEBPS/a b.css", &size));
+  EXPECT_EQ(size, 4u);
+  EXPECT_FALSE(zip.getInflatedFileSize("OEBPS/missing file.jpg", &size));
+}

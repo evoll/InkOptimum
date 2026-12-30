@@ -8,6 +8,7 @@
 #include <PluginItems.h>
 #include <PluginRequest.h>
 #include <ProtectedPaths.h>
+#include <SafeWrite.h>
 #include <WiFi.h>
 #include <esp_random.h>
 
@@ -172,6 +173,32 @@ void init() {
   LOG_INF("PEV", "%u plugin(s) subscribed to events", static_cast<unsigned>(subscriptions.size()));
 }
 
+namespace {
+// False when the queue exists but could not be read (card error): it must then be left alone, because
+// anything written back would replace the events that are still waiting. A file longer than a queue can
+// ever be is damaged and reads as empty, so that the next write replaces it.
+bool readOutbox(const std::string& path, std::string& box) {
+  box.clear();
+  safewrite::recover(Storage, path);
+  if (!Storage.exists(path.c_str())) return true;
+  HalFile file;
+  if (!Storage.openFileForRead("PEV", path, file)) return false;
+  const uint64_t size = file.fileSize64();
+  if (size == 0 || size > pluginevents::MAX_OUTBOX) return true;
+  box.resize(static_cast<size_t>(size));
+  if (file.read(&box[0], box.size()) != static_cast<int>(box.size())) {
+    box.clear();
+    return false;
+  }
+  return true;
+}
+
+// Writes the bytes as they are (no String copy that could come out empty) and keeps the old queue on failure.
+bool writeOutbox(const std::string& path, const std::string& box) {
+  return safewrite::write<HalFile>(Storage, "PEV", path, reinterpret_cast<const uint8_t*>(box.data()), box.size());
+}
+}  // namespace
+
 void emit(const char* name, const plugincat::Vars& vars) {
   if (subscriptions.empty() || !SETTINGS.pluginsEnabled || !pluginevents::isKnownEvent(name)) return;
   pluginevents::Event event;
@@ -188,12 +215,12 @@ void emit(const char* name, const plugincat::Vars& vars) {
   for (const auto& sub : subscriptions) {
     if (!wantsEvent(sub, event)) continue;
     std::string box;
-    if (Storage.exists(sub.outbox.c_str())) {
-      const String s = Storage.readFile(sub.outbox.c_str());
-      box.assign(s.c_str(), s.length());
+    if (!readOutbox(sub.outbox, box)) {
+      LOG_ERR("PEV", "queue of %s unreadable, event dropped", sub.name.c_str());
+      continue;
     }
     pluginevents::appendToOutbox(box, line);
-    Storage.writeFile(sub.outbox.c_str(), String(box.c_str()));
+    if (!writeOutbox(sub.outbox, box)) LOG_ERR("PEV", "queue of %s not saved", sub.name.c_str());
   }
 }
 
@@ -211,10 +238,8 @@ void drainQueues(int attempts, const PluginHttp::Cancel& expired) {
   draining = true;
   std::unique_ptr<PluginHttp> http;
   for (auto& sub : subscriptions) {
-    if (!Storage.exists(sub.outbox.c_str())) continue;
-    const String s = Storage.readFile(sub.outbox.c_str());
-    std::string box(s.c_str(), s.length());
-    if (box.empty()) continue;
+    std::string box;
+    if (!readOutbox(sub.outbox, box) || box.empty()) continue;
     if (!http) http = std::make_unique<PluginHttp>();
     const std::string before = box;
     pluginevents::drain(box, sub.handlers, [&](const pluginevents::Handler& h, const pluginevents::Event& e) {
@@ -226,7 +251,7 @@ void drainQueues(int attempts, const PluginHttp::Cancel& expired) {
     if (box.empty()) {
       Storage.remove(sub.outbox.c_str());
     } else {
-      Storage.writeFile(sub.outbox.c_str(), String(box.c_str()));
+      writeOutbox(sub.outbox, box);
     }
   }
   draining = false;
@@ -240,9 +265,8 @@ void drainAtSleepBounded() {
 // True when some outbox holds an event whose handler asked for `connect`.
 bool connectWanted() {
   for (const auto& sub : subscriptions) {
-    if (!Storage.exists(sub.outbox.c_str())) continue;
-    const String s = Storage.readFile(sub.outbox.c_str());
-    const std::string box(s.c_str(), s.length());
+    std::string box;
+    if (!readOutbox(sub.outbox, box)) continue;
     size_t pos = 0;
     while (pos < box.size()) {
       size_t nl = box.find('\n', pos);

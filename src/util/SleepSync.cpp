@@ -7,6 +7,7 @@
 #include <KOReaderCredentialStore.h>
 #include <KOReaderSyncClient.h>
 #include <Logging.h>
+#include <SafeWrite.h>
 #include <WiFi.h>
 #include <esp_mac.h>
 
@@ -25,6 +26,7 @@ constexpr const char* PATH = "/.crosspoint/sleep_sync.json";
 constexpr float SERVER_AHEAD_MARGIN = 0.0005f;
 
 bool loadSnapshot(Snapshot& s, bool& pending) {
+  safewrite::recover(Storage, PATH);
   const String json = Storage.readFile(PATH);
   if (json.isEmpty()) return false;
   JsonDocument doc;
@@ -59,10 +61,7 @@ bool writeSnapshot(const Snapshot& s, bool pending) {
   std::string out;
   serializeJson(doc, out);
   Storage.mkdir(DIR);
-  const std::string tmp = std::string(PATH) + ".tmp";
-  if (!Storage.writeFile(tmp.c_str(), String(out.c_str()))) return false;
-  Storage.remove(PATH);
-  return Storage.rename(tmp.c_str(), PATH);
+  return safewrite::write<HalFile>(Storage, "SSYNC", PATH, reinterpret_cast<const uint8_t*>(out.data()), out.size());
 }
 
 const WifiCredential* sleepNetwork() {
