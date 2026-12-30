@@ -210,3 +210,15 @@ TEST(ZipCdWindow, TooSmallABufferReadsNothing) {
   zip_cd::Entry e;
   EXPECT_FALSE(window.next(e));
 }
+
+TEST(ZipCdWindow, GivesBackslashNamesWithSlashes) {
+  FakeFile file(makeDirectory({{"OEBPS\\Images\\pic.png", 10}, {"OEBPS/Text/a.xhtml", 20}}));
+  uint8_t buffer[512];
+  zip_cd::Window<FakeFile> window(file, buffer, sizeof(buffer));
+  window.begin(0);
+  zip_cd::Entry entry;
+  ASSERT_TRUE(window.next(entry));
+  EXPECT_EQ(std::string(entry.name, entry.nameLen), "OEBPS/Images/pic.png");
+  ASSERT_TRUE(window.next(entry));
+  EXPECT_EQ(std::string(entry.name, entry.nameLen), "OEBPS/Text/a.xhtml");
+}

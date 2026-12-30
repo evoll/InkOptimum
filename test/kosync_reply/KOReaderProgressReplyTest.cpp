@@ -9,6 +9,7 @@ struct Progress {
   std::string document;
   std::string progress;
   float percentage = -1.0f;
+  bool hasPercentage = true;
   std::string device;
   std::string deviceId;
   int64_t timestamp = 0;
@@ -56,4 +57,12 @@ TEST(KOReaderProgressReply, ProgressWithoutPercentageStillCounts) {
   Progress p;
   ASSERT_TRUE(read(R"({"progress":"/body/DocFragment[1]/body/p[1]/text().0"})", p));
   EXPECT_FLOAT_EQ(p.percentage, 0.0f);
+}
+
+TEST(KosyncReply, KnowsARecordWithoutAPercentageFromOneAtZero) {
+  Progress out;
+  ASSERT_TRUE(read(R"({"progress":"/body/DocFragment[3]/body/p[2]"})", out));
+  EXPECT_FALSE(out.hasPercentage);
+  ASSERT_TRUE(read(R"({"progress":"/body","percentage":0.0})", out));
+  EXPECT_TRUE(out.hasPercentage);
 }

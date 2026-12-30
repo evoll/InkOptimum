@@ -45,6 +45,7 @@ TEST(FsHelpers, NormalisePathPreservesLegacySemanticsWithoutComponentAllocations
   EXPECT_EQ(FsHelpers::normalisePath("/OEBPS//Text/chapter.xhtml"), "OEBPS/Text/chapter.xhtml");
   EXPECT_EQ(FsHelpers::normalisePath("OEBPS/Text/../Images/cover.jpg"), "OEBPS/Images/cover.jpg");
   EXPECT_EQ(FsHelpers::normalisePath("../OEBPS/Text/chapter.xhtml"), "OEBPS/Text/chapter.xhtml");
+  EXPECT_EQ(FsHelpers::normalisePath("OEBPS/Text/..\\Images\\pic.png"), "OEBPS/Images/pic.png");
   EXPECT_EQ(FsHelpers::normalisePath("Книги/Раздел/../Глава.xhtml"), "Книги/Глава.xhtml");
 
   // Historical behavior: only a '..' terminated by '/' is resolved. Keep a

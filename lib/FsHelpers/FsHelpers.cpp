@@ -88,7 +88,7 @@ void normalisePath(const std::string_view path, std::string& result) {
 
   size_t componentStart = 0;
   for (size_t i = 0; i < path.size(); ++i) {
-    if (path[i] != '/') continue;
+    if (path[i] != '/' && path[i] != '\\') continue;  // FAT and ZIP names have no backslash of their own
 
     const size_t len = i - componentStart;
     if (len != 0) {

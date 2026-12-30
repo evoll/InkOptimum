@@ -32,6 +32,7 @@ bool readProgressRecord(const JsonDocument& doc, const std::string& documentHash
   out.document = documentHash;
   out.progress = progress;
   out.percentage = hasPercentage ? doc["percentage"].as<float>() : 0.0f;
+  out.hasPercentage = hasPercentage;
   out.device = doc["device"] | "";
   out.deviceId = doc["device_id"] | "";
   out.timestamp = doc["timestamp"].as<int64_t>();

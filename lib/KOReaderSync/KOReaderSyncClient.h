@@ -36,6 +36,7 @@ struct KOReaderProgress {
   std::string document;                          // Document hash
   std::string progress;                          // XPath-like progress string
   float percentage;                              // Progress percentage (0.0 to 1.0)
+  bool hasPercentage = true;                     // false: the reply had only an XPath, and percentage is not 0 %
   std::string device;                            // Device name
   std::string deviceId;                          // Device ID
   int64_t timestamp;                             // Unix timestamp of last update

@@ -324,6 +324,14 @@ void KOReaderSyncActivity::performSync() {
   } else {
     remotePosition = ProgressMapper::toInkOptimum(epub, koPos, currentSpineIndex, totalPagesInSpine);
   }
+  // A record without a percentage is not one at 0 %: the comparison below would call the other device behind and
+  // write over its place (witchhunt d9c04b11). Take the share of the book where its XPath landed.
+  if (!remoteProgress.hasPercentage) {
+    const float within = std::clamp(static_cast<float>(remotePosition.pageNumber) /
+                                        static_cast<float>(std::max(1, remotePosition.totalPages)),
+                                    0.0f, 1.0f);
+    remoteProgress.percentage = epub->calculateProgress(remotePosition.spineIndex, within);
+  }
 
   // InkOptimum -> InkOptimum on CrossPoint Sync: prefer the rich position captured
   // alongside the normal KOSync XPath when it points into the same logical

@@ -9,6 +9,7 @@
 // the rules are covered by native tests with an in-memory file.
 #include <cstddef>
 #include <cstdint>
+#include <algorithm>
 #include <cstring>
 #include <memory>
 #include <new>
@@ -80,6 +81,9 @@ class Window {
     e.uncompressedSize = le32(h + 24);
     e.localHeaderOffset = le32(h + 42);
     e.nameLen = nameLen;
+    // Some Windows programs write backslashes in entry names; a book refers to them with slashes (witchhunt 8bbe8f2c,
+    // 3f594d2e). Changed in the buffer, so every user of the walk sees the same name.
+    if (giveName) std::replace(buf_ + pos_ + kHeaderSize, buf_ + pos_ + kHeaderSize + nameLen, uint8_t{'\\'}, uint8_t{'/'});
     e.name = giveName ? reinterpret_cast<const char*>(h + kHeaderSize) : nullptr;
     e.start = base_ + static_cast<uint32_t>(pos_);
 

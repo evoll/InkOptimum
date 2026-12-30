@@ -102,6 +102,20 @@ bool deleteBookmarkStorePath(const std::string& path, const std::string& reasonT
   return true;
 }
 
+// A damaged file, or one of a newer version, would be overwritten by the next save with what was added since, and
+// everything in it lost: it is kept under another name, for the owner of the card to recover.
+void setUnreadAside(const std::string& path) {
+  FsFile file;
+  if (!Storage.openFileForRead("BKS", path, file)) return;  // the card's fault, not the file's
+  file.close();
+  for (unsigned number = 1; number <= 3; ++number) {
+    const std::string kept = path + ".unread" + std::to_string(number);
+    if (Storage.exists(kept.c_str())) continue;
+    if (!Storage.rename(path.c_str(), kept.c_str())) LOG_ERR("BKS", "Cannot keep the unread file: %s", path.c_str());
+    return;
+  }
+}
+
 std::string fileNameFromPath(const std::string& path) {
   const size_t lastSlash = path.rfind('/');
   return (lastSlash != std::string::npos) ? path.substr(lastSlash + 1) : path;
@@ -259,7 +273,7 @@ bool BookmarkStore::loadForBook(const std::string& filePath, const std::string& 
       for (const auto& name : Storage.listFiles(BOOKMARKS_DIR)) {
         BookmarkFileHeader header;
         const std::string fullPath = std::string(BOOKMARKS_DIR) + "/" + name.c_str();
-        if (name.endsWith(".old")) continue;
+        if (name.endsWith(".old") || name.indexOf(".unread") >= 0) continue;
         if (!readBookmarkFileHeader(fullPath, name.c_str(), header)) continue;
         if (header.bookType != bookType || header.count == 0 || Storage.exists(header.path.c_str())) continue;
         if (!title.empty() && !header.title.empty() && header.title != title) continue;
@@ -293,6 +307,7 @@ bool BookmarkStore::loadForBook(const std::string& filePath, const std::string& 
       needsRewrite = currentNeedsRewrite;
     } else {
       LOG_ERR("BKS", "Failed to load canonical bookmark file: %s", storeFilePath.c_str());
+      setUnreadAside(storeFilePath);
     }
   }
 
@@ -815,7 +830,7 @@ bool BookmarkStore::getAllBookmarkedBooks(std::vector<BookmarkedBookEntry>& out)
   const auto files = Storage.listFiles(BOOKMARKS_DIR);
   for (const auto& name : files) {
     const std::string fullPath = std::string(BOOKMARKS_DIR) + "/" + name.c_str();
-    if (name.endsWith(".old")) continue;
+    if (name.endsWith(".old") || name.indexOf(".unread") >= 0) continue;
 
     FsFile f;
     if (!Storage.openFileForRead("BKS", fullPath, f)) continue;
