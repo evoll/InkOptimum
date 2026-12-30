@@ -467,7 +467,9 @@ void KeyboardEntryActivity::loop() {
     confirmLongHandled = false;
   }
 
-  if (confirmHeld && !confirmLongHandled && mappedInput.isPressed(MappedInputManager::Button::Confirm) &&
+  // No hold acts in cursor mode, like the short press: a key stays selected there, but the buttons steer the cursor
+  // (witchhunt fa0a0c7d).
+  if (confirmHeld && !confirmLongHandled && !cursorMode && mappedInput.isPressed(MappedInputManager::Button::Confirm) &&
       mappedInput.getHeldTime() > DEL_LONG_PRESS_MS && isBottomRow(selectedRow) &&
       selectedCol == static_cast<int>(SpecialKeyType::Del)) {
     text.clear();
@@ -476,7 +478,7 @@ void KeyboardEntryActivity::loop() {
     requestUpdate();
   }
 
-  if (confirmHeld && !confirmLongHandled && mappedInput.isPressed(MappedInputManager::Button::Confirm) &&
+  if (confirmHeld && !confirmLongHandled && !cursorMode && mappedInput.isPressed(MappedInputManager::Button::Confirm) &&
       mappedInput.getHeldTime() > LONG_PRESS_MS) {
     if (isBottomRow(selectedRow) && selectedCol == static_cast<int>(SpecialKeyType::Mode) && !symMode &&
         !urlMode && inputType != InputType::Url) {

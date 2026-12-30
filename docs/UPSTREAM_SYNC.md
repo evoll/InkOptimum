@@ -283,4 +283,4 @@ Anthropic and Claude. Code taken earlier from MIT versions stays under MIT.
 ### 2026-12-30: отложенная группа witchhunt закрыта
 
 Перенесено: 28fee1a5 (патч SdFat 0005), 9e32c93d и 8bbe8f2c (по идее, своим кодом). Не относятся: 29e42cf4, ed52d618,
-3eef5d71, 648bd4c1, eeda7c94. Не смотрели: f9e83954, fa0a0c7d.
+3eef5d71, 648bd4c1, eeda7c94. Позже перенесены и f9e83954, fa0a0c7d (WORK_HISTORY 116).

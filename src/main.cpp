@@ -389,6 +389,8 @@ void restartToHomeAfterStorageHandoff() {
   silentRebootTarget = SILENT_REBOOT_TARGET_HOME;
   silentRebootMagic = SILENT_REBOOT_MAGIC;
   LOG_DBG("MAIN", "Restart after storage handoff (target=home)");
+  // Held to the restart: Back can come while the screen that offers it is still being drawn (witchhunt f9e83954).
+  RenderLock lock;
   GUI.drawPopup(renderer, tr(STR_LOADING_POPUP));
   delay(50);
   // X4 Pro USB MSC uses the ESP32-S3 OTG peripheral on the same physical
