@@ -41,6 +41,7 @@ class LocalSendActivity final : public Activity {
   std::string currentFile;
   std::string lastError;
   int offeredCount = 0;
+  int skippedCount = 0;
   uint64_t offeredBytes = 0;
   unsigned received = 0;
   uint32_t pendingSince = 0;

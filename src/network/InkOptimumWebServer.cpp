@@ -946,10 +946,12 @@ void InkOptimumWebServer::handleDownload() const {
     contentType = "application/epub+zip";
   }
 
-  char nameBuf[128] = {0};
-  String filename = "download";
-  if (file.getName(nameBuf, sizeof(nameBuf))) {
-    filename = nameBuf;
+  // The name comes from the path, however long it is: a fixed buffer turned a long Cyrillic name into "download".
+  // A quote, a backslash or a control character would end the name or the header early.
+  String filename = itemPath.substring(itemPath.lastIndexOf('/') + 1);
+  for (size_t i = 0; i < filename.length(); ++i) {
+    const auto byte = static_cast<unsigned char>(filename[i]);
+    if (byte == '"' || byte == '\\' || byte < 0x20 || byte == 0x7F) filename.setCharAt(i, '_');
   }
 
   server->setContentLength(file.size());
@@ -1208,7 +1210,10 @@ void InkOptimumWebServer::handleUpload(UploadState& state, const bool preparedBo
       if (!flushUploadBuffer(state)) {
         state.error = "Failed to write final data to SD card";
       }
-      state.file.close();
+      // close() writes the last sector and the directory entry: a failure there means the file is not on the card.
+      if (!state.file.close() && state.error.isEmpty()) {
+        state.error = "Failed to write final data to SD card";
+      }
 
       if (state.error.isEmpty()) {
         state.success = true;

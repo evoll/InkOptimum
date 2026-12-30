@@ -370,7 +370,9 @@ void ChapterHtmlSlimParser::drainCurrentTextBlockForStreaming() {
     currentTextBlock->setBlockStyle(floatStyle);
     currentTextBlock->layoutAndExtractLines(
         renderer, fontId, floatTextWidth,
-        [this](const std::shared_ptr<TextBlock>& textBlock) { addLineToPage(textBlock); }, true, floatLineCount, 1,
+        [this](const std::shared_ptr<TextBlock>& textBlock) {
+          addLineToPage(textBlock, currentTextBlock->lineEndsInsideWord());
+        }, true, floatLineCount, 1,
         wordsExtractedInBlock > 0);
     currentTextBlock->setBlockStyle(baseStyle);
     activeFloat.active = currentPageNextY < activeFloat.bottomY;
@@ -388,7 +390,9 @@ void ChapterHtmlSlimParser::drainCurrentTextBlockForStreaming() {
   if (!activeFloat.active || currentPageNextY >= activeFloat.bottomY) {
     currentTextBlock->layoutAndExtractLines(
         renderer, fontId, fullWidth,
-        [this](const std::shared_ptr<TextBlock>& textBlock) { addLineToPage(textBlock); }, false, SIZE_MAX, 1,
+        [this](const std::shared_ptr<TextBlock>& textBlock) {
+          addLineToPage(textBlock, currentTextBlock->lineEndsInsideWord());
+        }, false, SIZE_MAX, 1,
         wordsExtractedInBlock > 0);
   }
 }
@@ -3216,7 +3220,7 @@ bool ChapterHtmlSlimParser::parseAndBuildPages() {
   return true;
 }
 
-void ChapterHtmlSlimParser::addLineToPage(std::shared_ptr<TextBlock> line) {
+void ChapterHtmlSlimParser::addLineToPage(std::shared_ptr<TextBlock> line, const bool endsInsideWord) {
   if (lowMemoryAbort) {
     return;
   }
@@ -3242,7 +3246,9 @@ void ChapterHtmlSlimParser::addLineToPage(std::shared_ptr<TextBlock> line) {
   }
 
   // Track cumulative words to assign footnotes to the page containing their anchor
-  wordsExtractedInBlock += line->wordCount();
+  // A divided word is counted once, on the line that has its second part: anchors, footnotes and page markers
+  // are placed by the index of the word in the source text.
+  wordsExtractedInBlock += line->wordCount() - (endsInsideWord && line->wordCount() > 0 ? 1 : 0);
   auto footnoteIt = pendingFootnotes.begin();
   // A link starts at a zero-based word boundary. Equality means its first
   // visible word belongs to the NEXT line, possibly on the next page.
@@ -3322,7 +3328,9 @@ void ChapterHtmlSlimParser::makePages() {
     currentTextBlock->setBlockStyle(floatStyle);
     currentTextBlock->layoutAndExtractLines(
         renderer, fontId, floatTextWidth,
-        [this](const std::shared_ptr<TextBlock>& textBlock) { addLineToPage(textBlock); }, true, floatLineCount);
+        [this](const std::shared_ptr<TextBlock>& textBlock) {
+          addLineToPage(textBlock, currentTextBlock->lineEndsInsideWord());
+        }, true, floatLineCount);
     currentTextBlock->setBlockStyle(normalStyle);
     // A figright can contain a caption before the following paragraph.  The
     // caption consumes only one line, so keep the float reservation for the
@@ -3332,7 +3340,9 @@ void ChapterHtmlSlimParser::makePages() {
 
   currentTextBlock->layoutAndExtractLines(
       renderer, fontId, effectiveWidth,
-      [this](const std::shared_ptr<TextBlock>& textBlock) { addLineToPage(textBlock); }, true, SIZE_MAX, 1,
+      [this](const std::shared_ptr<TextBlock>& textBlock) {
+          addLineToPage(textBlock, currentTextBlock->lineEndsInsideWord());
+        }, true, SIZE_MAX, 1,
       wordsExtractedInBlock > 0);
   if (lowMemoryAbort) {
     return;

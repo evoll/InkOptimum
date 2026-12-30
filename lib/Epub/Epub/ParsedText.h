@@ -82,6 +82,16 @@ class ParsedText {
   std::vector<size_t> computeHyphenatedLineBreaks(const GfxRenderer& renderer, int fontId, int pageWidth,
                                                   std::vector<uint16_t>& wordWidths, std::vector<bool>& continuesVec,
                                                   bool paragraphContinuation = false);
+  // The words the layout divided: the index of the first part, and whether a hyphen was added to it.
+  struct SplitWord {
+    size_t index;
+    bool hyphenAdded;
+  };
+  std::vector<SplitWord> splitWords_;
+  // Puts the two parts of a word that no extracted line has taken back together.
+  void joinWord(const SplitWord& split);
+  void bidiJoinWord(size_t wordIndex);
+  bool lineEndsInsideWord_ = false;
   bool hyphenateWordAtIndex(size_t wordIndex, int availableWidth, const GfxRenderer& renderer, int fontId,
                             std::vector<uint16_t>& wordWidths, bool allowFallbackBreaks);
   bool splitPathologicalTokenAtIndex(size_t wordIndex, int availableWidth, const GfxRenderer& renderer, int fontId,
@@ -139,6 +149,9 @@ class ParsedText {
   void setHyphenationEnabled(const bool enabled) { hyphenationEnabled = enabled; }
   BlockStyle& getBlockStyle() { return blockStyle; }
   size_t size() const { return words.size(); }
+  // Valid inside the processLine callback: the line's last word is the first part of a word the layout divided, so
+  // the line counts one word more than the source text has given so far.
+  bool lineEndsInsideWord() const { return lineEndsInsideWord_; }
   bool isEmpty() const { return words.empty(); }
   void enableStreamingParagraphMode() { streamingParagraphMode = true; }
   bool isStreamingParagraphMode() const { return streamingParagraphMode; }

@@ -20,8 +20,11 @@ struct SdSpiConfig {
   SdSpiConfig(uint8_t, uint8_t, uint32_t) {}
   SdSpiConfig(uint8_t, uint8_t, uint32_t, void*) {}
 };
+struct print_t {};
+
 class FsBlockDeviceInterface {
  public:
+  int errorCode() const { return 0; }
   virtual ~FsBlockDeviceInterface() = default;
   virtual void end() {}
   virtual bool isBusy() { return false; }
@@ -61,9 +64,16 @@ inline unsigned rootSyncs = 0, volumeEnds = 0;
 inline std::vector<std::pair<std::string, std::string>> renameFailures;
 inline std::vector<std::string> removeFailures;
 inline bool cardBeginFails = false, volumeBeginFails = false;
+inline unsigned cardBeginCalls = 0, cardBeginFailAttempts = 0;
 inline uint8_t cardErrorCode = 0;
 inline bool blockReadFails = false;
 }  // namespace fakeSd
+
+// The SD Association formatter: here it only has to exist for SDCardManager::formatCard to build.
+class FsFormatter {
+ public:
+  bool format(FsBlockDeviceInterface*, uint8_t*, print_t* = nullptr) { return false; }
+};
 
 class FsVolume;
 class FsFile {
@@ -197,7 +207,14 @@ class SdFat : public FsVolume {
  public:
   FsBlockDeviceInterface* card() { return &card_; }
   bool begin(uint8_t, uint32_t) { return true; }
-  bool cardBegin(SdSpiConfig) { return !fakeSd::cardBeginFails; }
+  bool cardBegin(SdSpiConfig) {
+    ++fakeSd::cardBeginCalls;
+    if (fakeSd::cardBeginFailAttempts > 0) {
+      --fakeSd::cardBeginFailAttempts;
+      return false;
+    }
+    return !fakeSd::cardBeginFails;
+  }
   bool volumeBegin() { return !fakeSd::volumeBeginFails; }
   int sdErrorCode() const { return fakeSd::cardErrorCode; }
   int sdErrorData() const { return 0; }

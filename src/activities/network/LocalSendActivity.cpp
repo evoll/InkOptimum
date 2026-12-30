@@ -131,6 +131,8 @@ void LocalSendActivity::startServices() {
     state = State::Failed;
   } else {
     server->setNoDelay(true);
+    // Modem sleep loses multicast discovery packets and slows the transfer.
+    WiFi.setSleep(false);
     sendAnnounce(true);
     announcesLeft = 2;
     lastAnnounceMs = millis();
@@ -231,6 +233,17 @@ void LocalSendActivity::serveClient(NetworkClient& client) {
   deadline = millis() + REQUEST_MS;
   const std::string clientIp = client.remoteIP().toString().c_str();
 
+  // 0x16 opens a TLS handshake: the sender has encryption on, which would otherwise only time out here.
+  const uint32_t opened = millis();
+  while (client.available() <= 0) {
+    if (!waitForData(client, opened)) return;
+  }
+  if (client.peek() == 0x16) {
+    lastError = tr(STR_LOCALSEND_SENDER_ENCRYPTED);
+    requestUpdate();
+    return;
+  }
+
   char line[384];
   char method[8];
   char target[MAX_TARGET_LEN + 1];
@@ -289,9 +302,11 @@ void LocalSendActivity::handlePrepare(NetworkClient& client, const uint64_t leng
 
   LocalsendIncomingFile incoming[LocalsendService::MAX_FILES];
   int count = 0;
+  int totalFiles = 0;
   uint64_t bytes = 0;
   for (JsonPair item : doc["files"].as<JsonObject>()) {
-    if (count >= LocalsendService::MAX_FILES) break;
+    ++totalFiles;
+    if (count >= LocalsendService::MAX_FILES) continue;
     JsonObject file = item.value().as<JsonObject>();
     if (file.isNull()) continue;
     const uint64_t size = file["size"].as<uint64_t>();
@@ -318,6 +333,8 @@ void LocalSendActivity::handlePrepare(NetworkClient& client, const uint64_t leng
       break;
   }
   offeredCount = count;
+  // Files past the limit are not accepted: the question says how many of the offered ones are.
+  skippedCount = totalFiles - count;
   offeredBytes = bytes;
   sender = printable(doc["info"]["alias"] | "?", 40);
   currentFile = printable(incoming[0].fileName, 120);
@@ -487,13 +504,18 @@ void LocalSendActivity::render(RenderLock&&) {
     line(tr(STR_LOCALSEND_FAILED));
   } else if (state == State::Confirm) {
     char summary[64];
-    snprintf(summary, sizeof(summary), "%d / %u KB", offeredCount,
-             static_cast<unsigned>((offeredBytes + 1023) / 1024));
+    const auto kilobytes = static_cast<unsigned>((offeredBytes + 1023) / 1024);
+    if (skippedCount > 0) {
+      snprintf(summary, sizeof(summary), "%d / %d, %u KB", offeredCount, offeredCount + skippedCount, kilobytes);
+    } else {
+      snprintf(summary, sizeof(summary), "%d / %u KB", offeredCount, kilobytes);
+    }
     line(tr(STR_LOCALSEND_INCOMING));
     y += lineHeight / 2;
     line(sender);
     line(summary);
     line(currentFile);
+    if (skippedCount > 0) line(tr(STR_LOCALSEND_TOO_MANY));
     confirmLabel = tr(STR_LOCALSEND_ACCEPT);
     backLabel = tr(STR_LOCALSEND_REJECT);
     if (mappedInput.hasTouch()) {

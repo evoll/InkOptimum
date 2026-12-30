@@ -257,3 +257,24 @@ Anthropic and Claude. Code taken earlier from MIT versions stays under MIT.
   `SDCardManager::removeDir`, the host tests `SdFatAllocTest` and `SdFatPowerCutTest`.
 - **crosspoint `2ef913b`.** Adapted to our parser, not copied: an inline id is recorded at the page of its own
   word; stacked ids are all kept.
+
+## 2026-12-30: сверка репозиториев
+
+Состояние (старый коммит → новый):
+
+| Репозиторий | Коммит | Что взяли |
+|---|---|---|
+| crosspoint-reader | a61c79d9 → a4db019d (8) | #4999 сноски при переносах (своя реализация), #4959 `-fno-ipa-sra`, #4995 CSFC для второго BLE-пульта |
+| freeink-sdk | 92cf8d82 → 45ec66f3 (118) | 14aa4c4 (новый файл важнее старого `.bak`), 0a8c8a1 (повтор инициализации SD), 742b44b (SPI SD на X3 20 МГц). Пин SDK не двигали: перенесены только эти правки |
+| witchhunt-reader | f94b74fa → 793465ff (728) | d759ff37 (длинное имя при скачивании), 18ab06ed (по смыслу: ошибка `close()` при загрузке через веб) |
+| bookorbit | f0215bda → 1f971eca (25) | Ничего: в API KOReader добавлено только поле `device_name` в ответе |
+| touch-licorice-apps | a7481226 → 126ae023 | Ничего (документация) |
+| CrossInk, Paperio-Reader, folio-firmware, inkmod, inkemu, crossink-bookorbit | без изменений | — |
+| PapyriX | снимок 28f6600 (MIT, 2026-12-20) | Более новые версии не читаются: лицензия MITNC |
+
+Просмотрено по заголовкам коммитов, диффы открывались только у кандидатов.
+
+Отложено:
+- witchhunt d9c04b11: ответ синхронизации без процента читается у нас как 0 %. Обычные серверы процент присылают всегда; правка затрагивает сравнение позиций.
+- witchhunt e4b2b001, a46d36ce, 7f8f2193, 6a71a947, 8bbe8f2c, 431adeb0: не проверялись на нашем коде.
+- crosspoint #3856 (полки по авторам): у нас своя библиотека. #4994 (Ванкувер): такого пояса в списке нет.

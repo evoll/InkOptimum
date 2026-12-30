@@ -297,6 +297,44 @@ void ParsedText::bidiShiftAfterErase(const size_t consumed) {
   bidiMarks.resize(out);
 }
 
+void ParsedText::bidiJoinWord(const size_t wordIndex) {
+  BidiMark* own = nullptr;
+  BidiMark* tail = nullptr;
+  for (auto& m : bidiMarks) {
+    if (m.word == wordIndex) own = &m;
+    if (m.word == wordIndex + 1) tail = &m;
+  }
+  if (tail != nullptr) {
+    if (own != nullptr) {
+      own->nClose = tail->nClose;
+      for (uint8_t i = 0; i < tail->nClose; ++i) own->closes[i] = tail->closes[i];
+      bidiMarks.erase(bidiMarks.begin() + (tail - bidiMarks.data()));
+    } else {
+      tail->word = static_cast<uint32_t>(wordIndex);
+    }
+  }
+  for (auto& m : bidiMarks) {
+    if (m.word > wordIndex) --m.word;
+  }
+}
+
+void ParsedText::joinWord(const SplitWord& split) {
+  const size_t first = split.index;
+  const size_t second = first + 1;
+  if (second >= words.size()) return;
+  if (split.hyphenAdded && !words[first].empty()) words[first].pop_back();
+  words[first] += words[second];
+  words.erase(words.begin() + second);
+  wordStyles.erase(wordStyles.begin() + second);
+  wordContinues.erase(wordContinues.begin() + second);
+  wordIsBionicSuffix.erase(wordIsBionicSuffix.begin() + second);
+  wordIsGuideDot.erase(wordIsGuideDot.begin() + second);
+  wordBackgroundBlack.erase(wordBackgroundBlack.begin() + second);
+  if (rubyTexts.size() > second) rubyTexts.erase(rubyTexts.begin() + second);
+  if (wordDrawShift.size() > second) wordDrawShift.erase(wordDrawShift.begin() + second);
+  bidiJoinWord(first);
+}
+
 // Word `wordIndex` was split in two: its closers go to the second part, later marks move up by one.
 void ParsedText::bidiSplitWord(const size_t wordIndex) {
   if (bidiMarks.empty()) return;
@@ -734,6 +772,14 @@ void ParsedText::layoutAndExtractLines(const GfxRenderer& renderer, const int bo
     extractLine(i, pageWidth, wordWidths, wordContinues, lineBreakIndices, processLine, renderer, fontId, paragraphContinuation);
   }
 
+  // A line not taken is laid out again, perhaps at another width, so a word divided for it is made whole. From the
+  // end, so that the earlier indices stay true.
+  const size_t taken = lineCount > 0 ? lineBreakIndices[lineCount - 1] : 0;
+  for (auto split = splitWords_.rbegin(); split != splitWords_.rend(); ++split) {
+    if (split->index >= taken) joinWord(*split);
+  }
+  splitWords_.clear();
+
   // Remove consumed words so size() reflects only remaining words
   if (lineCount > 0) {
     const size_t consumed = lineBreakIndices[lineCount - 1];
@@ -1025,10 +1071,12 @@ std::vector<size_t> ParsedText::computeHyphenatedLineBreaks(const GfxRenderer& r
       const int availableWidth = effectivePageWidth - lineWidth - spacing;
       const bool allowFallbackBreaks = isFirstWord;  // Only for first word on line
 
+      const size_t wholeSize = words[currentIndex].size();
       if (availableWidth > 0 &&
           hyphenateWordAtIndex(currentIndex, availableWidth, renderer, fontId, wordWidths, allowFallbackBreaks)) {
         // Prefix now fits; append it to this line and move to next line
         lineWidth += spacing + wordWidths[currentIndex];
+        splitWords_.push_back({currentIndex, words[currentIndex].size() + words[currentIndex + 1].size() > wholeSize});
         ++currentIndex;
         break;
       }
@@ -1215,6 +1263,8 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
   const size_t lineBreak = lineBreakIndices[breakIndex];
   const size_t lastBreakAt = breakIndex > 0 ? lineBreakIndices[breakIndex - 1] : 0;
   const size_t lineWordCount = lineBreak - lastBreakAt;
+  lineEndsInsideWord_ = std::any_of(splitWords_.begin(), splitWords_.end(),
+                                    [lineBreak](const SplitWord& split) { return split.index + 1 == lineBreak; });
 
   const int firstLineIndent = resolveFirstLineIndent(breakIndex == 0 && !paragraphContinuation, renderer, fontId);
 

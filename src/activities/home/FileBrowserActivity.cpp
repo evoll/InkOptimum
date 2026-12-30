@@ -375,7 +375,11 @@ void FileBrowserActivity::emptyTrash() {
 }
 
 void FileBrowserActivity::restoreFromTrash(const std::string& fullPath, const bool isDirectory) {
-  if (!RecycleBin::restore(fullPath, isDirectory)) return;
+  RecycleBin::restore(fullPath, isDirectory);  // a folder may be restored in part, so the list is read again either way
+  if (RecycleBin::isInTrash(basepath) && !Storage.exists(basepath.c_str())) {
+    basepath = "/";
+    selectorIndex = 0;
+  }
   reloadKeepingPosition();
 }
 

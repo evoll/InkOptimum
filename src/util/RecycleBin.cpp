@@ -6,6 +6,7 @@
 #include "BookCacheUtils.h"
 #include "BookMoveUtils.h"
 #include "InkOptimumSettings.h"
+#include "RecycleRestore.h"
 #include "ShelfFile.h"
 #include "activities/home/BookActions.h"
 
@@ -55,6 +56,39 @@ void forgetBookState(const std::string& folder, const int depth) {
   dir.close();
 }
 
+bool isFolder(const std::string& path) {
+  HalFile dir = Storage.open(path.c_str());
+  return dir && dir.isDirectory();
+}
+
+// The card for RecycleRestore.h.
+struct CardFs {
+  bool isDirectory(const std::string& path) const { return isFolder(path); }
+  std::vector<std::pair<std::string, bool>> list(const std::string& folder) const {
+    std::vector<std::pair<std::string, bool>> entries;
+    HalFile dir = Storage.open(folder.c_str());
+    if (!dir || !dir.isDirectory()) return entries;
+    char name[256];
+    for (auto entry = dir.openNextFile(); entry; entry = dir.openNextFile()) {
+      entry.getName(name, sizeof(name));
+      const bool isDirectory = entry.isDirectory();
+      entry.close();
+      if (name[0] != '\0') entries.emplace_back(name, isDirectory);
+    }
+    return entries;
+  }
+  bool move(const std::string& source, const std::string& target, const bool isDirectory) const {
+    const std::string used = moveAway(source, target, isDirectory);
+    if (used.empty()) {
+      LOG_ERR("TRASH", "Cannot restore %s", source.c_str());
+      return false;
+    }
+    BookMoveUtils::onPathMoved(source, used, isDirectory, /*keepInRecents=*/false);
+    return true;
+  }
+  bool removeIfEmpty(const std::string& folder) const { return Storage.rmdir(folder.c_str()); }
+};
+
 }  // namespace
 
 namespace RecycleBin {
@@ -78,13 +112,12 @@ bool moveToTrash(const std::string& path, const bool isDirectory) {
 bool restore(const std::string& path, const bool isDirectory) {
   const std::string source = withoutSlash(path);
   if (!isRestorable(source)) return false;
-  const std::string target = moveAway(source, originalPathFor(source), isDirectory);
-  if (target.empty()) {
-    LOG_ERR("TRASH", "Cannot restore %s", source.c_str());
-    return false;
-  }
-  BookMoveUtils::onPathMoved(source, target, isDirectory, /*keepInRecents=*/false);
-  return true;
+  const std::string original = originalPathFor(source);
+  CardFs fs;
+  const bool restored = isDirectory && isFolder(original) ? mergeFolder(fs, source, original)
+                                                          : fs.move(source, original, isDirectory);
+  removeEmptyParents(fs, source);
+  return restored;
 }
 
 bool isEmpty() {

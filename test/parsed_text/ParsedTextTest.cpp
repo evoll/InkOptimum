@@ -67,6 +67,34 @@ TEST(ParsedText, WrapsEnglishAtTheViewportWidth) {
 }
 
 
+TEST(ParsedText, AWordDividedForALineNotTakenIsWholeAgain) {
+  GfxRenderer renderer;
+  auto text = leftAligned(true);
+  for (const char* word : {"aaaa", "bbbb", "cccc", "extraordinarily"}) text.addWord(word, EpdFontFamily::REGULAR);
+  std::vector<bool> endsInsideWord;
+  // Take only the first line of a narrow layout, as beside a drop capital, then the rest at a wide one.
+  text.layoutAndExtractLines(
+      renderer, 0, 90, [&](const std::shared_ptr<TextBlock>&) { endsInsideWord.push_back(text.lineEndsInsideWord()); },
+      true, 1);
+  EXPECT_EQ(text.size(), 2u);
+  const auto rest = layoutLines(text, renderer, 400);
+  ASSERT_EQ(rest.size(), 1u);
+  EXPECT_EQ(rest[0], "cccc extraordinarily");
+  ASSERT_EQ(endsInsideWord.size(), 1u);
+  EXPECT_FALSE(endsInsideWord[0]);
+}
+
+TEST(ParsedText, ALineSaysWhenItEndsInsideAWord) {
+  GfxRenderer renderer;
+  auto text = leftAligned(true);
+  for (const char* word : {"aaaa", "extraordinarily"}) text.addWord(word, EpdFontFamily::REGULAR);
+  size_t laidOut = 0;
+  text.layoutAndExtractLines(renderer, 0, 100, [&](const std::shared_ptr<TextBlock>& block) {
+    laidOut += block->getWords().size() - (text.lineEndsInsideWord() ? 1 : 0);
+  });
+  EXPECT_EQ(laidOut, 2u);
+}
+
 TEST(ParsedText, CjkWrapsAtTheViewportWidthWithOrWithoutHyphenation) {
   for (const bool hyphenation : {false, true}) {
     GfxRenderer renderer;
