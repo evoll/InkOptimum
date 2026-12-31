@@ -252,7 +252,8 @@ void XMLCALL ContentOpfParser::startElement(void* userData, const XML_Char* name
     serialization::writeString(self->tempItemStore, itemId);
     serialization::writeString(self->tempItemStore, href);
 
-    const bool isCoverItem = itemId.size() == self->coverItemId.size() &&
+    // An item without an id must not match a book that declares no cover: both would be "empty".
+    const bool isCoverItem = !itemId.empty() && itemId.size() == self->coverItemId.size() &&
                              std::memcmp(itemId.data(), self->coverItemId.data(), itemId.size()) == 0;
     if (isCoverItem) {
       if (startsWithImageMediaType(mediaType)) {
