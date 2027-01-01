@@ -628,6 +628,16 @@ void ChapterHtmlSlimParser::flushPartWordBuffer() {
     fontStyle = static_cast<EpdFontFamily::Style>(fontStyle | EpdFontFamily::SMALL_CAPS);
   }
 
+  // Text straight inside a <table> or <tr>, outside any cell, arrives with no block open (the previous cell took its
+  // own). Give it one, so it is laid out next to the table instead of crashing the reader.
+  if (!currentTextBlock) {
+    startNewTextBlock(BlockStyle());
+    if (!currentTextBlock) {
+      partWordBufferIndex = 0;
+      return;
+    }
+  }
+
   // flush the buffer
   partWordBuffer[partWordBufferIndex] = '\0';
   currentTextBlock->addWord(partWordBuffer, fontStyle, false, nextWordContinues, effectiveBackgroundBlack);

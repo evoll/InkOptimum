@@ -4,6 +4,7 @@
 #include <iostream>
 #include <limits>
 #include <string_view>
+#include <type_traits>
 
 namespace serialization {
 template <typename T>
@@ -27,13 +28,21 @@ static void readPod(std::istream& is, T& value) {
 }
 
 template <typename T>
-static void readPod(FsFile& file, T& value) {
-  file.read(reinterpret_cast<uint8_t*>(&value), sizeof(T));
+static bool tryReadPod(FsFile& file, T& value) {
+  if constexpr (std::is_same_v<T, bool>) {
+    // A damaged cache can hold any byte; a bool may only ever be 0 or 1.
+    uint8_t byte = 0;
+    if (file.read(&byte, 1) != 1) return false;
+    value = byte != 0;
+    return true;
+  } else {
+    return file.read(reinterpret_cast<uint8_t*>(&value), sizeof(T)) == sizeof(T);
+  }
 }
 
 template <typename T>
-static bool tryReadPod(FsFile& file, T& value) {
-  return file.read(reinterpret_cast<uint8_t*>(&value), sizeof(T)) == sizeof(T);
+static void readPod(FsFile& file, T& value) {
+  tryReadPod(file, value);
 }
 
 static void writeString(std::ostream& os, const std::string& s) {
