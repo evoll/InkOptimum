@@ -340,6 +340,9 @@ class Decoder {
   }
 
   bool parseSof2(size_t n) {
+    // One frame header per image: the coefficient store and row buffers are sized from it, so a second one with other
+    // dimensions would write past them.
+    if (frameReady_) return fail("second SOF2");
     if (n < 6) return fail("short SOF2");
     int p = readRaw();
     uint16_t h, w;
